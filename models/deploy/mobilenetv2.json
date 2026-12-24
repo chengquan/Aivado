@@ -1,0 +1,39 @@
+{
+  "name": "mobilenetv2-imagenet",
+  "port": "COM12",
+  "baud": 1000000,
+  "bit": "fpga/zcu102_psddr/zcu102_cnn_pso_pdw.bit",
+  "bit_md5": "f72ef3658183fc4d30abd41e03e5a5db",
+  "bit_build": "cd fpga/zcu102_psddr && vivado -mode batch -source build_cnn_pso_pdw.tcl   (几档并行时:powershell -File fpga/zcu102_psddr/run_cnn_ps.ps1 -Cfg pdw -Plat only,bit 出在 cnn_pso_pdw/ 子目录里)",
+  "prog": "sdk/baremetal/build/mbv2_vpad.bin",
+  "go": "0x80000000",
+  "until": "all-accelerator done",
+  "cap_sec": 150,
+  "selftest": true,
+  "loads": [
+    {
+      "tag": "blob",
+      "file": "models/mobilenetv2_im2col.bin",
+      "addr": "0x81000000",
+      "skippable": true
+    },
+    {
+      "tag": "x0",
+      "file": "models/mobilenetv2_x0_im2col.bin",
+      "addr": "0x83000000",
+      "skippable": true
+    }
+  ],
+  "golden": "pred=217 logit=99, tot_cyc=1,127,350 = 11.27 ms/img @100MHz with -DPROF (the working-counter fix costs about 2,000 cycles = 0.02ms; without -DPROF it is 1,125,344 = 11.25ms). Run-to-run spread on identical firmware and data is about 0.1% (three runs of the previous configuration: 1,160,187 / 1,160,906 / 1,161,343), so do not read a sub-0.1% delta as a change. ★The criterion is NOT pred: it is all 52 layers' full-byte sum32 equal to the integer reference. Build the firmware with -DTRACE_LAYER -DDUMP_LAYER -DDUMP_SUM and compare against fpga/zcu102_psddr/board/mbv2/py_sum52.txt (regenerate with `python3 models/ref_sum52.py 0`, needs WSL+torch). fpga/zcu102_psddr/board/mbv2/dumpcmp.sh does the capture and enforces exactly 52 layers.",
+  "expect": [
+    "pred=217 logit=99"
+  ],
+  "firmware_build": "bash sdk/baremetal/build_qwen.sh acc_gen_mobilenetv2_im2col '-DPROF -DCYC_PER_MS=100000 -DUART_BIT_DIV=99 -DUSE_DW_OP -DDW_VPAD' && cp sdk/baremetal/build/acc_gen_mobilenetv2_im2col.bin sdk/baremetal/build/mbv2_vpad.bin   (md5: see firmware_md5). ★No -DDW_ONE_GROUP: one call per depthwise layer instead of one per channel group (236 operator calls -> 17), worth 34,843 cycles = 0.35ms. That flag used to be the default because an earlier board A/B made multi-group look like a LOSS -- it was measured before delay-hiding, multi-row bursts and DW_VPAD existed, and the sign flipped once those landed. Verified: 52/52 layers full-byte == models/ref_sum52.py.. Regenerate the .c first with `python models/gen_model.py models/fw_specs/mobilenetv2_im2col.json`. MUST build in WSL -- native gcc miscompiles this firmware.",
+  "firmware_md5": "ab2f98ebefc9e5bb1517e619c576a53c",
+  "firmware_md5_note": "★2026-12-09:depthwise 驱动(acc_ops_depthwise.h,gen_ops 生成)等 done 时看到「err 且不 busy」就不再等满超时(dw 的配置检查接进了起跑检查,不合法的配置起跑时就拒);新 md5 见 firmware_md5,还没上板。★md5 = 用本清单 firmware_build 那条命令、在 2026-09-22 的工具链(WSL + xPack riscv-none-elf-gcc 14.2.0-3)下重编出来的值,每一个都当天在板上验过(见 verified)。⚠ 换工具链或改 sdk/baremetal/link.ld 都会改变 md5(2026-09-22 就因为 ISA28 往公用 link.ld 加了 .text 8B 对齐,让 deit/gpt2 等的 md5 集体漂移,见踩坑总账 §9.28)。 2026-12-01:INT8 卷积超时时把配置错误寄存器(reg 39)打出来,固件重编,md5 随之更新;只改了超时那一条路径,正常运行的输出不变。新 md5 2026-12-02 在硬件分支 hw-fixes 重建的 bit 上上板验证过,结果与 golden 相同(原始输出 formal/board/data-2026-12-02/demos/,记录 docs/archive/全部demo板级验证-2026-12-02.md)。 2026-12-02 又改一次:正常结束时跑完回装载器(sdk/baremetal/bm.h 的 finish_to_loader),板上不用重烧 bit 就能再跑;md5 随之更新。当天在硬件分支的 bit 上烧一次 bit、连着 deploy 两次,两次都与 golden 相同(formal/board/data-2026-12-02/demos/r41ldr_*)。 2026-12-06:sdk/baremetal/bm.h 的 dcache_invalidate() 改成不丢任何行(现有 bit 上 `csrw 0x3a2` 丢的是 CPU 最后碰过的那一行,见 docs/性能优化与问题定位-台账.md §2),固件重编,firmware_md5 随之更新;这一版还没上板,板验待排。",
+  "bit_program": "xsct fpga/zcu102_psddr/board/boot_ps_program.tcl fpga/zcu102_psddr/zcu102_cnn_pso_pdw.bit   (FSBL 拉起 PS-DDR,再烧 bit;之后 deploy 经串口把程序和数据写进 PS-DDR)",
+  "verified": "2026-12-07 晚板验(从 2c3289d8 重建的 bit:CSR 的 err 改成只认上升沿;post-route WNS +0.110 ns;firmware_md5 那份固件;fpga/zcu102_psddr/board/run_all_manifests.ps1 跑,日志 formal/board/data-2026-12-07/csrfix/,记录 docs/rtl-cleanup/2026-12-07-cache-fix.md §10):bit self-test OK(multi-group byte-exact);一次推理 1,195,511 拍(conv 785,650 / pool 11,546 / dw 280,881)(verdict PASS)。下面是上一颗 bit(从 6f5128f4 建的那颗,已归档,不在仓库里)的板验:2026-12-07 板验(从 6f5128f4 重建的 bit:CPU 缓存维护两处修复 + C3 / C4 / C5,post-route WNS +0.029 ns;firmware_md5 那份固件;fpga/zcu102_psddr/board/run_all_manifests.ps1 跑,日志 formal/board/data-2026-12-07/cachefix/,记录 docs/rtl-cleanup/2026-12-07-cache-fix.md):pred=217 logit=99;1,195,763 拍(verdict PASS)。",
+  "blob_build": "python models/pack_mobilenetv2.py --dw-taps --stem-im2col  (-> mobilenetv2_im2col.bin, tap-layout depthwise weights + im2col stem) and python models/pack_mobilenetv2_x0.py 4 --stem-im2col  (-> mobilenetv2_x0_im2col.bin, 4 images already im2col'd: 0.41MB/img instead of 1.62MB)",
+  "note": "2026-12-05 起默认交付的是**纯 PS 平台**这颗(zcu102_cnn_pso_pdw.bit,post-route WNS +0.158 ns):板上不用 PL DDR4,SoC 的全部 DRAM 地址都经 S_AXI_HP0 进 PS-DDR(0x8000_0000.. → PS 0x4000_0000..,0xC000_0000.. → PS 0x0..,fpga/zcu102_psddr/fpga_rtl_psonly/axi_router_psonly.v)。固件、装载地址、算子侧宏集都与 PL 版相同,golden 判据也相同;PL DDR4 那颗留在 models/deploy/mobilenetv2_pl.json(2026-12-08 删了:PL 平台已被纯 PS 取代,那份清单的固件和 bit 早已不配套)。记录:docs/PS-DDR统一-CNN迁移.md。以下是 PL 时期写的说明,算子/固件部分照样成立:  PL DDR4 平台版(2026-12-05 之前的交付,留着让旧平台可复现):默认交付 models/deploy/mobilenetv2.json 已换成纯 PS 平台的 zcu102_cnn_pso_pdw.bit(同一份固件、同样的装载地址,见 docs/PS-DDR统一-CNN迁移.md)。 Three regions, unlike the other two CNNs: the input images live in their own x0 blob, not inside the weight blob. Needs a bit with the dw_shell operator (here zcu102_cnn_pso_pdw.bit; on the PL platform zcu102_cnn_dw.bit) -- the CNN bits without it hang at the first depthwise layer because the CSR window is absent. The firmware returns to the resident loader (finish_to_loader), so a re-run needs no re-programming; on 2026-12-05 both loads were skipped on a re-run and the result still matched. Without -DDW_VPAD the operator does no vertical padding and the firmware clears border rows instead -- same result, 17.37 ms.",
+  "first_time": "5.5MB over serial at 1Mbaud is about a minute. Both loads are skippable: the firmware only writes its activation buffers (0x82000000..0x82C1xxxx) and never the blob or the packed input, so after one full load `--skip-weights` re-runs in seconds until the bit is re-programmed (checked on the board 2026-12-05: pred=217 logit=99 with both loads skipped)."
+}

@@ -1,0 +1,32 @@
+{
+  "name": "vgg16-cifar100-t32-int8",
+  "port": "COM12",
+  "baud": 1000000,
+  "bit": "fpga/zcu102_psddr/zcu102_cnn_pso_p32.bit",
+  "bit_md5": "a60222ce2beb5d8495876a6d33cf903f",
+  "bit_build": "cd fpga/zcu102_psddr && vivado -mode batch -source build_cnn_pso_p32.tcl   (几档并行时:powershell -File fpga/zcu102_psddr/run_cnn_ps.ps1 -Cfg p32 -Plat only,bit 出在 cnn_pso_p32/ 子目录里)",
+  "prog": "sdk/baremetal/build/acc_vgg16_pc_t32.bin",
+  "go": "0x80000000",
+  "until": "VGG-PC feat",
+  "cap_sec": 120,
+  "selftest": true,
+  "loads": [
+    {
+      "tag": "blob",
+      "file": "models/vgg16_pc_t32_4k.bin",
+      "addr": "0x81000000",
+      "skippable": true
+    }
+  ],
+  "golden": "VGG-PC feat byte-exact: 2/2 -> PASS (512-dim conv features of the first NRUN images == golden)",
+  "expect": [
+    "VGG-PC feat byte-exact: 2/2  ->  PASS"
+  ],
+  "firmware_build": "bash sdk/baremetal/build_qwen.sh acc_vgg16_pc_t32 '-DDATREUSE=1'   (MUST build in WSL; add -DPROF -DCYC_PER_MS=100000 for timing, -DNRUN=20 for a longer byte-exact run)",
+  "firmware_md5": "437df37ce53c5a2d6a3eed9d580bef44",
+  "firmware_md5_note": "★md5 = 用本清单 firmware_build 那条命令重编出来的值。2026-09-23 起 vgg16 系列改用 `sdk/baremetal/link_lowstack.ld`(栈顶 0x80FFFFF0,压到 blob 起点 0x81000000 之下 —— 修掉「blob 盖住裸机栈」那条隐患,踩坑总账 §9.32),所以这两个 md5 与 2026-09-22 那版不同;**其余 7 个固件一个字节没动**。⚠ 换工具链或改链接脚本都会让 md5 变。 2026-12-01:INT8 卷积超时时把配置错误寄存器(reg 39)打出来,固件重编,md5 随之更新;只改了超时那一条路径,正常运行的输出不变。新 md5 2026-12-02 在硬件分支 hw-fixes 重建的 bit 上上板验证过,结果与 golden 相同(原始输出 formal/board/data-2026-12-02/demos/,记录 docs/archive/全部demo板级验证-2026-12-02.md)。 2026-12-02 又改一次:正常结束时跑完回装载器(sdk/baremetal/bm.h 的 finish_to_loader),板上不用重烧 bit 就能再跑;md5 随之更新。当天在硬件分支的 bit 上烧一次 bit、连着 deploy 两次,两次都与 golden 相同(formal/board/data-2026-12-02/demos/r41ldr_*)。 2026-12-05(integ-1205):固件开机横幅由旧项目名改成「==== Aivado …」,只改了这一串字,md5 随之更新;新 md5 当天在 integ-1205 重建的纯 PS bit 上板验(见 verified)。 2026-12-06:sdk/baremetal/bm.h 的 dcache_invalidate() 改成不丢任何行(现有 bit 上 `csrw 0x3a2` 丢的是 CPU 最后碰过的那一行,见 docs/性能优化与问题定位-台账.md §2),固件重编,firmware_md5 随之更新;这一版还没上板,板验待排。",
+  "bit_program": "xsct fpga/zcu102_psddr/board/boot_ps_program.tcl fpga/zcu102_psddr/zcu102_cnn_pso_p32.bit   (FSBL 拉起 PS-DDR,再烧 bit;之后 deploy 经串口把程序和数据写进 PS-DDR)",
+  "verified": "2026-12-07 晚板验(从 2c3289d8 重建的 bit:CSR 的 err 改成只认上升沿;post-route WNS +0.123 ns;firmware_md5 那份固件;fpga/zcu102_psddr/board/run_all_manifests.ps1 跑,日志 formal/board/data-2026-12-07/buf32/,记录 docs/rtl-cleanup/2026-12-07-cache-fix.md §10):feat byte-exact 2/2;测时固件 acc_vgg16_pc_t32_hwcnt.bin 971,602 拍 / 张(verdict PASS)。下面是上一颗 bit(从 6f5128f4 建的那颗,已归档,不在仓库里)的板验:2026-12-07 板验(从 6f5128f4 重建的 bit:CPU 缓存维护两处修复 + C3 / C4 / C5,post-route WNS +0.063 ns;firmware_md5 那份固件;fpga/zcu102_psddr/board/run_all_manifests.ps1 跑,日志 formal/board/data-2026-12-07/cachefix/,记录 docs/rtl-cleanup/2026-12-07-cache-fix.md):feat byte-exact 2/2(verdict PASS)。",
+  "blob_build": "models/vgg16_pc_t32_4k.bin = the t32 pack realigned by models/realign_blob_4k.py (4KB-aligned segments)",
+  "note": "2026-12-09 起是 INT8 对照清单,不再交付:按「每个模型交付容许损失内最快的精度」(top-1 掉不超过 0.5 个点),这个模型交付的是 INT4 权重(GPTQ,激活仍是 INT8)那份 models/deploy/vgg16_t32.json;本清单留着做 INT8 的对照和板上测时基准(同一个模型、同一份固件源码、同样的装载地址),记录 docs/rtl-cleanup/2026-12-09-cnn-w4.md。以下是改名前的说明,原样保留:  2026-12-05 起默认交付的是**纯 PS 平台**这颗(zcu102_cnn_pso_p32.bit,post-route WNS +0.144 ns):板上不用 PL DDR4,SoC 的全部 DRAM 地址都经 S_AXI_HP0 进 PS-DDR(0x8000_0000.. → PS 0x4000_0000..,0xC000_0000.. → PS 0x0..,fpga/zcu102_psddr/fpga_rtl_psonly/axi_router_psonly.v)。固件、装载地址、算子侧宏集都与 PL 版相同,golden 判据也相同;PL DDR4 那颗留在 models/deploy/vgg16_t32_pl.json(2026-12-08 删了:PL 平台已被纯 PS 取代,那份清单的固件和 bit 早已不配套)。记录:docs/PS-DDR统一-CNN迁移.md。以下是 PL 时期写的说明,算子/固件部分照样成立:  PL DDR4 平台版(2026-12-05 之前的交付,留着让旧平台可复现):默认交付 models/deploy/vgg16_t32.json 已换成纯 PS 平台的 zcu102_cnn_pso_p32.bit(同一份固件、同样的装载地址,见 docs/PS-DDR统一-CNN迁移.md)。 VGG 的 **32×32(Tin=32)** 档,9.33 ms/张(932,840 拍)。2026-09-23 之前这是 `deploy vgg16` 的默认 —— 但那不是权衡的结果,而是 build_config 把 DSE 选的 base_Tin=64 覆盖成了 Tout;现在默认已切到 64×32(models/deploy/vgg16.json)。**这一条保留不是为了跑得快**,而是因为:①`models/verify_calib.py` 里 VGG 的逐算子板级锚点(conv 851,285 / pool 16,835 / tot 932,840)就是在这颗 bit 上量的,删了那些数字就没出处;②固件 codegen 的验证也引用这颗(docs/firmware-codegen.md)。⚠ 仍须用 4KB 对齐的 blob(vgg16_pc_t32_4k.bin)+ from_src bit,否则 stem 卡死(256bit conv DMA 突发跨 4KB 页会把 fabric 锁死)。"
+}

@@ -1,0 +1,58 @@
+{
+  "spec": "aivado-csr/1",
+  "op": "gemm",
+  "version": 2,
+  "rtl_dir": "src/operator/ops/gemm",
+  "desc": "矩阵乘 C = A·W(子功能 aw)或 C = A·Bᵀ(子功能 abt),FP16;可选 INT4 权重、偏置、GELU。heads 个批(B 的 head),每批 m 行 × 归约 k × 输出 n。权重格式由 FMT.wt_fmt 选(INT4 / FP16,复位 FP16)。寄存器按矩阵口径(CSR v2)。",
+  "start_guard": "heads 不为 0(为 0 时批循环永远不结束);m 不为 0(进 common_dma_nest,0 会让那一层走 2^CW 次、地址越过缓冲区);k、n 在 1 … 65520(组数放得进 12 位);开偏置时 n ≤ TOUT(一批只读一拍偏置);一批的 B 装得进权重缓存:⌈n/TOUT⌉ × (k 取整到 TOUT) ≤ 缓存行数(交付配置 TOUT 16 是 512 行;WT BUF 不是环,装不下的由固件切);一批的 A 装得进激活缓存:⌈k/TOUT⌉ × (act_per_wt_minus1 + 1) × m ≤ 缓存行数(交付配置 4096 行)",
+  "subfuncs": [
+    {"code": 0, "name": "aw", "desc": "C = A·W:W 按输出组存 [⌈n/16⌉ 组][k][16],即权重;v1 叫 f2w"},
+    {"code": 1, "name": "abt", "desc": "C = A·Bᵀ:B 像激活一样存 [⌈k/16⌉ 组][n][16],即注意力里的 K;v1 叫 trp"}
+  ],
+  "fmt_set": {"act": ["FP16"], "wt": ["INT4", "FP16"], "out": ["FP16"]},
+  "fmt_reset": {"wt": "FP16"},
+  "groups": {
+    "addr": [
+      {"name": "act_base", "index": 0, "desc": "A 的首地址;A 排成 [批][⌈k/16⌉ 组][m 行][16 路] FP16",
+       "fields": [{"name": "act_base", "lsb": 0, "width": 32, "v1": "`in_base`", "legacy": {"name": "feature_in_base_addr", "reg": 3, "lsb": 0, "where": "Matrix 窗口(192+)"}}]},
+      {"name": "act_gstride", "index": 1, "desc": "A 相邻通道组(16 路)的字节距离(紧排时 = m × 32)",
+       "fields": [{"name": "act_gstride", "lsb": 0, "width": 32, "v1": "`in_line_stride`", "legacy": {"name": "feature_in_line_stride", "reg": 5, "lsb": 0, "where": "Matrix 窗口(192+)"}}]},
+      {"name": "act_hstride", "index": 2, "desc": "A 相邻 head 的字节距离;0 = 各批共用同一份 A(激活复用)",
+       "fields": [{"name": "act_hstride", "lsb": 0, "width": 32, "v1": "`in_surface_stride`", "legacy": {"name": "feature_in_surface_stride", "reg": 4, "lsb": 0, "where": "Matrix 窗口(192+)"}}]},
+      {"name": "wt_base", "index": 3, "desc": "W(或 B)的首地址",
+       "fields": [{"name": "wt_base", "lsb": 0, "width": 32, "legacy": {"name": "wt_base_addr", "reg": 2, "lsb": 0, "where": "Matrix 窗口(192+)"}}]},
+      {"name": "wt_gstride", "index": 4, "desc": "W 相邻 16 路组的字节距离:aw 时组沿输出(n)方向,abt 时组沿归约(k)方向",
+       "fields": [{"name": "wt_gstride", "lsb": 0, "width": 32, "v1": "`wt_line_stride`", "legacy": {"name": "WT_line_stride", "reg": 10, "lsb": 0, "where": "Matrix 窗口(192+)"}}]},
+      {"name": "wt_hstride", "index": 5, "desc": "W 相邻 head(批)的字节距离",
+       "fields": [{"name": "wt_hstride", "lsb": 0, "width": 32, "v1": "`wt_head_stride`", "legacy": {"name": "WT_head_stride", "reg": 9, "lsb": 0, "where": "Matrix 窗口(192+)"}}]},
+      {"name": "out_base", "index": 6, "desc": "C 的首地址;C 排成 [⌈n/16⌉ 组][批][m 行][16 路];两个步长都给,排法由软件定",
+       "fields": [{"name": "out_base", "lsb": 0, "width": 32, "legacy": {"name": "feature_out_base_addr", "reg": 6, "lsb": 0, "where": "Matrix 窗口(192+)"}}]},
+      {"name": "out_gstride", "index": 7, "desc": "C 相邻输出组的字节距离",
+       "fields": [{"name": "out_gstride", "lsb": 0, "width": 32, "v1": "`out_line_stride`", "legacy": {"name": "feature_out_line_stride", "reg": 8, "lsb": 0, "where": "Matrix 窗口(192+)"}}]},
+      {"name": "out_hstride", "index": 8, "desc": "C 相邻 head 的字节距离",
+       "fields": [{"name": "out_hstride", "lsb": 0, "width": 32, "v1": "`out_surface_stride`", "legacy": {"name": "feature_out_surface_stride", "reg": 7, "lsb": 0, "where": "Matrix 窗口(192+)"}}]},
+      {"name": "bias_base", "index": 9, "desc": "偏置首地址(mode.post.bias_en = 1 时用):n 个 FP16 紧排,第 j 个输出组读第 j 拍(16 个)",
+       "fields": [{"name": "bias_base", "lsb": 0, "width": 32, "legacy": {"name": "bias_base_addr", "reg": 16, "lsb": 0, "where": "Matrix 窗口(192+)"}}]}
+    ],
+    "shape": [
+      {"name": "m", "index": 0, "desc": "每个 A head 的行数(token 数)",
+       "fields": [{"name": "m", "lsb": 0, "width": 16, "v1": "`feature_win`", "legacy": {"name": "Feature_Win", "reg": 13, "lsb": 0, "where": "Matrix 窗口(192+)"}}]},
+      {"name": "k", "index": 1, "desc": "归约长度(元素个数)",
+       "fields": [{"name": "k", "lsb": 0, "width": 16, "v1": "aw 时是 `weight_win`,abt 时是 `ch`(随子功能对调,v2 不再对调)",
+                   "legacy": {"by_subfunc": {"aw": {"name": "Weight_Win", "reg": 12, "lsb": 0}, "abt": {"name": "CH", "reg": 11, "lsb": 0}}, "where": "Matrix 窗口(192+)"}}]},
+      {"name": "n", "index": 2, "desc": "输出个数(元素个数)",
+       "fields": [{"name": "n", "lsb": 0, "width": 16, "v1": "aw 时是 `ch`,abt 时是 `weight_win`(随子功能对调,v2 不再对调)",
+                   "legacy": {"by_subfunc": {"aw": {"name": "CH", "reg": 11, "lsb": 0}, "abt": {"name": "Weight_Win", "reg": 12, "lsb": 0}}, "where": "Matrix 窗口(192+)"}}]},
+      {"name": "heads", "index": 3, "desc": "批",
+       "fields": [{"name": "heads", "lsb": 0, "width": 8, "desc": "B 的 head 数(= 批数),不能为 0", "v1": "`weight_head`", "legacy": {"name": "head_cfg[7:0] Weight_Head", "reg": 15, "lsb": 0, "where": "Matrix 窗口(192+)"}},
+         {"name": "act_per_wt_minus1", "lsb": 16, "width": 8, "desc": "每个 B head 对应的 A head 数 - 1(GQA)", "v1": "`head_ratio_minus1`", "legacy": {"name": "head_cfg[23:16] FeatureHead_div_WtHead_minus1", "reg": 15, "lsb": 16, "where": "Matrix 窗口(192+)"}}]}
+    ],
+    "mode": [
+      {"name": "scale", "index": 0, "desc": "输出缩放",
+       "fields": [{"name": "out_scale", "lsb": 0, "width": 20, "desc": "输出乘的系数(FP20;注意力里是 1/sqrt(d),别处写 1.0 = 0x3E000)", "v1": "`fp20_rsqrt`", "legacy": {"name": "FP20_rsqrt", "reg": 14, "lsb": 0, "where": "Matrix 窗口(192+)"}}]},
+      {"name": "post", "index": 1, "desc": "后处理",
+       "fields": [{"name": "gelu_en", "lsb": 0, "width": 1, "desc": "1 = 输出过 GELU", "legacy": {"name": "head_cfg[24] gelu_en", "reg": 15, "lsb": 24, "where": "Matrix 窗口(192+)"}},
+         {"name": "bias_en", "lsb": 1, "width": 1, "desc": "1 = 加偏置(addr.bias_base)", "legacy": {"name": "head_cfg[25] bias_en", "reg": 15, "lsb": 25, "where": "Matrix 窗口(192+)"}}]}
+    ]
+  }
+}

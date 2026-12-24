@@ -1,0 +1,95 @@
+{
+ "_doc": "dse_loto.py 的分档卷积网格拟合(CONV_GRID,目标同 dse_validation.py 第 1 节);改了数据 / 网格 / 式子要重跑 python models/dse_loto.py",
+ "conv": {
+  "arr=Tin64": {
+   "score": 2.6527203980630105,
+   "params": {
+    "CAL_CONV_BW": 28.5,
+    "CAL_CONV_BW_ACT": 16.0,
+    "CAL_CONV_BW_OUT": 29.0,
+    "CAL_CONV_OVL": 0.1,
+    "CAL_CONV_BW_REUSE": 36.0,
+    "CAL_CONV_SEG": 30,
+    "CAL_CONV_CALL": 1500,
+    "CAL_CONV_BW_REUSE_T64": 26.0
+   },
+   "free": [
+    "CAL_CONV_BW_REUSE_T64"
+   ]
+  },
+  "arr=Tin32": {
+   "score": 1.5552805255848203,
+   "params": {
+    "CAL_CONV_BW": 21.5,
+    "CAL_CONV_BW_ACT": 18.0,
+    "CAL_CONV_BW_OUT": 27.0,
+    "CAL_CONV_OVL": 0.4,
+    "CAL_CONV_BW_REUSE_T64": 26.0,
+    "CAL_CONV_SEG": 40,
+    "CAL_CONV_CALL": 2000,
+    "CAL_CONV_BW_REUSE": 34.0
+   },
+   "free": [
+    "CAL_CONV_BW_REUSE"
+   ]
+  },
+  "buf=1M": {
+   "score": 2.480999093380127,
+   "params": {
+    "CAL_CONV_BW": 33.5,
+    "CAL_CONV_BW_ACT": 14.0,
+    "CAL_CONV_BW_OUT": 25.0,
+    "CAL_CONV_OVL": 0.2,
+    "CAL_CONV_BW_REUSE": 36.0,
+    "CAL_CONV_BW_REUSE_T64": 24.0,
+    "CAL_CONV_SEG": 20,
+    "CAL_CONV_CALL": 1750
+   },
+   "free": []
+  },
+  "buf=512K": {
+   "score": 3.1722957389176965,
+   "params": {
+    "CAL_CONV_BW": 26.5,
+    "CAL_CONV_BW_ACT": 18.0,
+    "CAL_CONV_BW_OUT": 29.0,
+    "CAL_CONV_OVL": 0.1,
+    "CAL_CONV_BW_REUSE": 36.0,
+    "CAL_CONV_BW_REUSE_T64": 24.0,
+    "CAL_CONV_SEG": 30,
+    "CAL_CONV_CALL": 1500
+   },
+   "free": []
+  },
+  "buf=256K": {
+   "score": 1.9311638328475365,
+   "params": {
+    "CAL_CONV_BW": 22.5,
+    "CAL_CONV_BW_ACT": 18.0,
+    "CAL_CONV_BW_OUT": 31.0,
+    "CAL_CONV_OVL": 0.25,
+    "CAL_CONV_BW_REUSE_T64": 26.0,
+    "CAL_CONV_SEG": 30,
+    "CAL_CONV_CALL": 1750,
+    "CAL_CONV_BW_REUSE": 34.0
+   },
+   "free": [
+    "CAL_CONV_BW_REUSE"
+   ]
+  },
+  "buf=128K": {
+   "score": 2.633470850047955,
+   "params": {
+    "CAL_CONV_BW": 24.5,
+    "CAL_CONV_BW_ACT": 16.0,
+    "CAL_CONV_BW_OUT": 27.0,
+    "CAL_CONV_OVL": 0.3,
+    "CAL_CONV_BW_REUSE": 34.0,
+    "CAL_CONV_BW_REUSE_T64": 24.0,
+    "CAL_CONV_SEG": 40,
+    "CAL_CONV_CALL": 1500
+   },
+   "free": []
+  }
+ }
+}

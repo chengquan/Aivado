@@ -1,0 +1,797 @@
+{
+ "generator": "formal/secondgen/flexigen_job.py analyze (logs of formal/secondgen/flexigen/SgJobTest.scala); do not edit",
+ "static": {
+  "spaces": {
+   "api": "every CSR the driver API exposes (set_versacore_csr, gen_subtraction_config), uniform over its documented domain: take_in_new_c in {0, 1} (0 only after a job, re-accumulating the same tiling), K in [1, 8], output_times in [1, 4], zero points uniform int8",
+   "api_zp0": "as api, zero points fixed at 0 (as FlexiGen's datagen writes them)",
+   "typical": "as FlexiGen's own snax-versacore-to-matmul: M = N = 1 (output_times = 1), zero points 0, take_in_new_c 1 then 0 / 1 at random, K in [1, 8]"
+  },
+  "sim_seeds": 10,
+  "sim_budget": 20,
+  "flexigen_checks": {
+   "versacore.k_nonzero": {
+    "hardware": "Chisel assert at config (simulation only; synthesised RTL accepts K = 0)",
+    "driver_lib": "none",
+    "forge": "none (writes VC_ACCUM_BOUND = beats a tile)",
+    "golden": "n/a"
+   },
+   "versacore.c_reuse": {
+    "hardware": "none",
+    "driver_lib": "none (set_versacore_csr(0, K, N*M, ...) is used by snax-versacore-to-matmul phase 2)",
+    "forge": "avoids it: vc_init writes VC_TAKE_IN_NEW_C = 1 for every job",
+    "golden": "block_gemm_golden_model(C = D1): per-tile continuation; params.hjson M = N = 1"
+   },
+   "versacore.zero_point": {
+    "hardware": "none (in_subtraction is never read)",
+    "driver_lib": "none (gen_subtraction_config packs any int8 pair)",
+    "forge": "never writes VC_SUBTRACTIONS (stays at its reset value 0)",
+    "golden": "int: subtracts the zero points; fp8: assert subtraction == 0; datagen fixes 0"
+   },
+   "versacore.d_serial": {
+    "hardware": "Chisel require at elaboration (VersaCore.scala)",
+    "forge": "stricter: whole beats",
+    "golden": "n/a"
+   }
+  },
+  "monte_carlo": {
+   "api": {
+    "seeds": 10000,
+    "budget": 20,
+    "detected": 10000,
+    "detected_by_violation": {
+     "versacore.zero_point": 10000
+    },
+    "mean": 1,
+    "median": 1.0,
+    "max": 1,
+    "within": {
+     "1": 1.0,
+     "3": 1.0,
+     "5": 1.0,
+     "10": 1.0,
+     "20": 1.0
+    }
+   },
+   "api_zp0": {
+    "seeds": 10000,
+    "budget": 20,
+    "detected": 9962,
+    "detected_by_violation": {
+     "versacore.c_reuse": 9962
+    },
+    "mean": 4.27,
+    "median": 3.0,
+    "max": 20,
+    "within": {
+     "1": 0.0,
+     "3": 0.5622,
+     "5": 0.7638,
+     "10": 0.9434,
+     "20": 0.9962
+    }
+   },
+   "typical": {
+    "seeds": 10000,
+    "budget": 20,
+    "detected": 0,
+    "detected_by_violation": {}
+   }
+  },
+  "elab_expect": [
+   {
+    "id": "dser_96_64",
+    "registry_accepts": false
+   },
+   {
+    "id": "dser_64_64",
+    "registry_accepts": true
+   },
+   {
+    "id": "dser_128_64",
+    "registry_accepts": true
+   },
+   {
+    "id": "dser_32_64",
+    "registry_accepts": true
+   },
+   {
+    "id": "dser_fit",
+    "registry_accepts": false
+   }
+  ]
+ },
+ "backends": {
+  "treadle": {
+   "jobs": 606,
+   "model_equal": 606,
+   "model_differs": [],
+   "accepted_right": 335,
+   "accepted_wrong": 0,
+   "rejected_wrong": 271,
+   "rejected_right": 0
+  },
+  "verilator": {
+   "jobs": 46,
+   "model_equal": 46,
+   "model_differs": [],
+   "accepted_right": 18,
+   "accepted_wrong": 0,
+   "rejected_wrong": 28,
+   "rejected_right": 0
+  }
+ },
+ "elab": {
+  "dser_96_64": {
+   "flexigen": "REJECT",
+   "message": "IllegalArgumentException:requirement_failed:_Invalid_config:_real_C_bandwidth_(96)_not_divisible_by_",
+   "registry_accepts": false
+  },
+  "dser_64_64": {
+   "flexigen": "ACCEPT",
+   "message": "-",
+   "registry_accepts": true
+  },
+  "dser_128_64": {
+   "flexigen": "ACCEPT",
+   "message": "-",
+   "registry_accepts": true
+  },
+  "dser_32_64": {
+   "flexigen": "ACCEPT",
+   "message": "-",
+   "registry_accepts": true
+  },
+  "dser_fit": {
+   "flexigen": "REJECT",
+   "message": "IllegalArgumentException:requirement_failed",
+   "registry_accepts": false
+  }
+ },
+ "directed": {
+  "treadle": {
+   "cex_k0": {
+    "cfg": [
+     2,
+     2,
+     2,
+     8
+    ],
+    "jobs": [
+     {
+      "job": 0,
+      "K": 0,
+      "T": 1,
+      "tnc": 1,
+      "zero_points": [
+       0,
+       0
+      ],
+      "status": "assert:ChiselAssertionError:An_assertion_in_VersaCore_failed._Please_consult_the_standard_output_for_more_d",
+      "violates": [
+       "versacore.k_nonzero"
+      ],
+      "clean": false,
+      "right": false,
+      "d": [],
+      "ref": [
+       [
+        3996665175,
+        1594388224,
+        419102435,
+        3638631779
+       ]
+      ]
+     }
+    ]
+   },
+   "cex_reuse": {
+    "cfg": [
+     2,
+     2,
+     2,
+     8
+    ],
+    "jobs": [
+     {
+      "job": 0,
+      "K": 2,
+      "T": 2,
+      "tnc": 1,
+      "zero_points": [
+       0,
+       0
+      ],
+      "status": "ok",
+      "violates": [],
+      "clean": true,
+      "right": true,
+      "d": [
+       [
+        3743391875,
+        3961823105,
+        1611032274,
+        3748379197
+       ],
+       [
+        1855772995,
+        3538492312,
+        2158849398,
+        2806441365
+       ]
+      ],
+      "ref": [
+       [
+        3743391875,
+        3961823105,
+        1611032274,
+        3748379197
+       ],
+       [
+        1855772995,
+        3538492312,
+        2158849398,
+        2806441365
+       ]
+      ]
+     },
+     {
+      "job": 1,
+      "K": 2,
+      "T": 2,
+      "tnc": 0,
+      "zero_points": [
+       0,
+       0
+      ],
+      "status": "ok",
+      "violates": [
+       "versacore.c_reuse"
+      ],
+      "clean": false,
+      "right": false,
+      "d": [
+       [
+        1855774431,
+        3538511288,
+        2158849967,
+        2806453766
+       ],
+       [
+        1855795861,
+        3538506359,
+        2158836653,
+        2806448781
+       ]
+      ],
+      "ref": [
+       [
+        3743393311,
+        3961842081,
+        1611032843,
+        3748391598
+       ],
+       [
+        1855794425,
+        3538487383,
+        2158836084,
+        2806436380
+       ]
+      ]
+     }
+    ]
+   },
+   "cex_zero_point": {
+    "cfg": [
+     2,
+     2,
+     2,
+     8
+    ],
+    "jobs": [
+     {
+      "job": 0,
+      "K": 2,
+      "T": 2,
+      "tnc": 1,
+      "zero_points": [
+       3,
+       -2
+      ],
+      "status": "ok",
+      "violates": [
+       "versacore.zero_point"
+      ],
+      "clean": false,
+      "right": false,
+      "d": [
+       [
+        638111411,
+        4073227487,
+        3532209456,
+        2338543663
+       ],
+       [
+        4258629444,
+        2672753286,
+        3930690735,
+        532439320
+       ]
+      ],
+      "ref": [
+       [
+        638110600,
+        4073226400,
+        3532208843,
+        2338542774
+       ],
+       [
+        4258628681,
+        2672752640,
+        3930690528,
+        532439230
+       ]
+      ]
+     }
+    ]
+   },
+   "ctl_reuse_t1": {
+    "cfg": [
+     2,
+     2,
+     2,
+     8
+    ],
+    "jobs": [
+     {
+      "job": 0,
+      "K": 2,
+      "T": 1,
+      "tnc": 1,
+      "zero_points": [
+       0,
+       0
+      ],
+      "status": "ok",
+      "violates": [],
+      "clean": true,
+      "right": true,
+      "d": [
+       [
+        3200197667,
+        619047036,
+        3497416417,
+        3815065889
+       ]
+      ],
+      "ref": [
+       [
+        3200197667,
+        619047036,
+        3497416417,
+        3815065889
+       ]
+      ]
+     },
+     {
+      "job": 1,
+      "K": 2,
+      "T": 1,
+      "tnc": 0,
+      "zero_points": [
+       0,
+       0
+      ],
+      "status": "ok",
+      "violates": [],
+      "clean": true,
+      "right": true,
+      "d": [
+       [
+        3200196009,
+        619057471,
+        3497420311,
+        3815068560
+       ]
+      ],
+      "ref": [
+       [
+        3200196009,
+        619057471,
+        3497420311,
+        3815068560
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  "verilator": {
+   "cex_k0": {
+    "cfg": [
+     2,
+     2,
+     2,
+     8
+    ],
+    "jobs": [
+     {
+      "job": 0,
+      "K": 0,
+      "T": 1,
+      "tnc": 1,
+      "zero_points": [
+       0,
+       0
+      ],
+      "status": "assert:ChiselAssertionError:An_assertion_in_VersaCore_failed._Please_consult_the_standard_output_for_more_d",
+      "violates": [
+       "versacore.k_nonzero"
+      ],
+      "clean": false,
+      "right": false,
+      "d": [],
+      "ref": [
+       [
+        3996665175,
+        1594388224,
+        419102435,
+        3638631779
+       ]
+      ]
+     }
+    ]
+   },
+   "cex_reuse": {
+    "cfg": [
+     2,
+     2,
+     2,
+     8
+    ],
+    "jobs": [
+     {
+      "job": 0,
+      "K": 2,
+      "T": 2,
+      "tnc": 1,
+      "zero_points": [
+       0,
+       0
+      ],
+      "status": "ok",
+      "violates": [],
+      "clean": true,
+      "right": true,
+      "d": [
+       [
+        3743391875,
+        3961823105,
+        1611032274,
+        3748379197
+       ],
+       [
+        1855772995,
+        3538492312,
+        2158849398,
+        2806441365
+       ]
+      ],
+      "ref": [
+       [
+        3743391875,
+        3961823105,
+        1611032274,
+        3748379197
+       ],
+       [
+        1855772995,
+        3538492312,
+        2158849398,
+        2806441365
+       ]
+      ]
+     },
+     {
+      "job": 1,
+      "K": 2,
+      "T": 2,
+      "tnc": 0,
+      "zero_points": [
+       0,
+       0
+      ],
+      "status": "ok",
+      "violates": [
+       "versacore.c_reuse"
+      ],
+      "clean": false,
+      "right": false,
+      "d": [
+       [
+        1855774431,
+        3538511288,
+        2158849967,
+        2806453766
+       ],
+       [
+        1855795861,
+        3538506359,
+        2158836653,
+        2806448781
+       ]
+      ],
+      "ref": [
+       [
+        3743393311,
+        3961842081,
+        1611032843,
+        3748391598
+       ],
+       [
+        1855794425,
+        3538487383,
+        2158836084,
+        2806436380
+       ]
+      ]
+     }
+    ]
+   },
+   "cex_zero_point": {
+    "cfg": [
+     2,
+     2,
+     2,
+     8
+    ],
+    "jobs": [
+     {
+      "job": 0,
+      "K": 2,
+      "T": 2,
+      "tnc": 1,
+      "zero_points": [
+       3,
+       -2
+      ],
+      "status": "ok",
+      "violates": [
+       "versacore.zero_point"
+      ],
+      "clean": false,
+      "right": false,
+      "d": [
+       [
+        638111411,
+        4073227487,
+        3532209456,
+        2338543663
+       ],
+       [
+        4258629444,
+        2672753286,
+        3930690735,
+        532439320
+       ]
+      ],
+      "ref": [
+       [
+        638110600,
+        4073226400,
+        3532208843,
+        2338542774
+       ],
+       [
+        4258628681,
+        2672752640,
+        3930690528,
+        532439230
+       ]
+      ]
+     }
+    ]
+   },
+   "ctl_reuse_t1": {
+    "cfg": [
+     2,
+     2,
+     2,
+     8
+    ],
+    "jobs": [
+     {
+      "job": 0,
+      "K": 2,
+      "T": 1,
+      "tnc": 1,
+      "zero_points": [
+       0,
+       0
+      ],
+      "status": "ok",
+      "violates": [],
+      "clean": true,
+      "right": true,
+      "d": [
+       [
+        3200197667,
+        619047036,
+        3497416417,
+        3815065889
+       ]
+      ],
+      "ref": [
+       [
+        3200197667,
+        619047036,
+        3497416417,
+        3815065889
+       ]
+      ]
+     },
+     {
+      "job": 1,
+      "K": 2,
+      "T": 1,
+      "tnc": 0,
+      "zero_points": [
+       0,
+       0
+      ],
+      "status": "ok",
+      "violates": [],
+      "clean": true,
+      "right": true,
+      "d": [
+       [
+        3200196009,
+        619057471,
+        3497420311,
+        3815068560
+       ]
+      ],
+      "ref": [
+       [
+        3200196009,
+        619057471,
+        3497420311,
+        3815068560
+       ]
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "random": {
+  "treadle": {
+   "api": {
+    "sessions": 10,
+    "first_detect": [
+     [
+      1,
+      "versacore.zero_point"
+     ],
+     [
+      1,
+      "versacore.zero_point"
+     ],
+     [
+      1,
+      "versacore.zero_point"
+     ],
+     [
+      1,
+      "versacore.zero_point"
+     ],
+     [
+      1,
+      "versacore.zero_point"
+     ],
+     [
+      1,
+      "versacore.zero_point"
+     ],
+     [
+      1,
+      "versacore.zero_point"
+     ],
+     [
+      1,
+      "versacore.zero_point"
+     ],
+     [
+      1,
+      "versacore.zero_point"
+     ],
+     [
+      1,
+      "versacore.zero_point"
+     ]
+    ],
+    "never": 0,
+    "mean": 1,
+    "max": 1
+   },
+   "api_zp0": {
+    "sessions": 10,
+    "first_detect": [
+     [
+      5,
+      "versacore.c_reuse"
+     ],
+     [
+      2,
+      "versacore.c_reuse"
+     ],
+     [
+      4,
+      "versacore.c_reuse"
+     ],
+     [
+      3,
+      "versacore.c_reuse"
+     ],
+     [
+      2,
+      "versacore.c_reuse"
+     ],
+     [
+      3,
+      "versacore.c_reuse"
+     ],
+     [
+      6,
+      "versacore.c_reuse"
+     ],
+     [
+      2,
+      "versacore.c_reuse"
+     ],
+     [
+      5,
+      "versacore.c_reuse"
+     ],
+     [
+      10,
+      "versacore.c_reuse"
+     ]
+    ],
+    "never": 0,
+    "mean": 4.2,
+    "max": 10
+   },
+   "typical": {
+    "sessions": 10,
+    "first_detect": [],
+    "never": 10
+   }
+  },
+  "verilator": {
+   "api": {
+    "sessions": 1,
+    "first_detect": [
+     [
+      1,
+      "versacore.zero_point"
+     ]
+    ],
+    "never": 0,
+    "mean": 1,
+    "max": 1
+   },
+   "api_zp0": {
+    "sessions": 1,
+    "first_detect": [
+     [
+      5,
+      "versacore.c_reuse"
+     ]
+    ],
+    "never": 0,
+    "mean": 5,
+    "max": 5
+   }
+  }
+ }
+}

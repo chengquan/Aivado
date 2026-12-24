@@ -1,0 +1,60 @@
+{
+  "name": "resnet20-cifar100-pc",
+  "variant": "INT8 逐通道 PTQ(models/resnet20_pc_ptq.py):权重按输出通道 INT8、BN 并进逐通道重量化,激活按张量 INT8;CIFAR-100 测试集 1 万张整数参考 top-1 66.44%(FP32 68.83%)。逐张量 QAT 那份是 resnet20.json(23.94%),留着对照",
+  "port": "COM12",
+  "baud": 1000000,
+  "bit": "fpga/zcu102_psddr/zcu102_cnn_pso_p32.bit",
+  "bit_md5": "a60222ce2beb5d8495876a6d33cf903f",
+  "bit_build": "cd fpga/zcu102_psddr && vivado -mode batch -source build_cnn_pso_p32.tcl   (几档并行时:powershell -File fpga/zcu102_psddr/run_cnn_ps.ps1 -Cfg p32 -Plat only,bit 出在 cnn_pso_p32/ 子目录里;和 resnet50_t32_int8 / vgg16_t32_int8 同一颗)",
+  "prog": "sdk/baremetal/build/acc_gen_resnet20_pc.bin",
+  "go": "0x80000000",
+  "until": "all-accelerator done",
+  "cap_sec": 60,
+  "selftest": true,
+  "loads": [
+    {
+      "tag": "blob",
+      "file": "models/resnet20_pc.bin",
+      "addr": "0x84100000",
+      "skippable": true
+    },
+    {
+      "tag": "x0",
+      "file": "models/resnet20_pc_x0.bin",
+      "addr": "0x83000000",
+      "skippable": true
+    }
+  ],
+  "golden": "CIFAR-100 测试集前 20 张(和 resnet20_int8.npz 同一批)的整数参考:resnet50_ref.forward 跑 models/resnet20_pc.npz,pack_resnet20_pc.py 打出 20 行 pred / logit 和第 19 张的 logits sum32(14/20 判对,这是模型自己的 top-1,不是对错判据)。完整判据是逐层 sum32:加 -DTRACE_LAYER -DDUMP_SUM 编,python3 models/pack_resnet20_pc.py --sum <日志>(2026-12-15 板上 460/460 相同)",
+  "expect": [
+    "img 0: pred=68 logit=57",
+    "img 1: pred=33 logit=47",
+    "img 2: pred=72 logit=65",
+    "img 3: pred=51 logit=58",
+    "img 4: pred=71 logit=84",
+    "img 5: pred=79 logit=74",
+    "img 6: pred=15 logit=50",
+    "img 7: pred=74 logit=39",
+    "img 8: pred=71 logit=59",
+    "img 9: pred=0 logit=75",
+    "img 10: pred=12 logit=45",
+    "img 11: pred=75 logit=76",
+    "img 12: pred=90 logit=122",
+    "img 13: pred=69 logit=76",
+    "img 14: pred=40 logit=89",
+    "img 15: pred=43 logit=113",
+    "img 16: pred=92 logit=113",
+    "img 17: pred=97 logit=77",
+    "img 18: pred=70 logit=113",
+    "img 19: pred=53 logit=72",
+    "logits sum=0x87a82bd0 (image 19)"
+  ],
+  "firmware_build": "bash sdk/baremetal/build_qwen.sh acc_gen_resnet20_pc '-DPROF -DCYC_PER_MS=100000 -DUART_BIT_DIV=99 -DNRUN=20'   (MUST build in WSL)。先重新生成 .c:`python models/gen_model.py models/fw_specs/resnet20_pc.json`(规格由 pack_resnet20_pc.py 写出;ResNet 固件族 cnn_resnet,和 ResNet-50 同一个模板)",
+  "firmware_md5": "0e68c9a9a86629c5a80b335e525ed239",
+  "firmware_md5_note": "用 firmware_build 那条命令、WSL + xPack riscv-none-elf-gcc 14.2.0-3 编出来的值(2026-12-15,分支 final)。",
+  "bit_program": "xsct fpga/zcu102_psddr/board/boot_ps_program.tcl fpga/zcu102_psddr/zcu102_cnn_pso_p32.bit   (FSBL 拉起 PS-DDR,再烧 bit;之后 deploy 经串口把程序和数据写进 PS-DDR)",
+  "blob_build": "WSL:python3 models/resnet20_pc_ptq.py 256 && python3 models/pack_resnet20_pc.py   (PTQ 读 chenyaofo 的 cifar100_resnet20 FP32 checkpoint 和 CIFAR-100,标定用训练集前 256 张、抽样种子 0,写 models/resnet20_pc.npz(入库,md5 c356fb98);打包写 resnet20_pc.bin 475,136 字节 md5 318f122a sum32 0236a887、resnet20_pc_x0.bin 696,320 字节 md5 3d3c73dc、规格 models/fw_specs/resnet20_pc.json)",
+  "verified": "2026-12-15 板验(改进清单第 89 条):bit a60222ce、本清单固件 0e68c9a9:开机自检 OK(2 个输出组),21/21 expect 行,3,118,160 拍 / 20 = 1.559 ms/张;加 -DTRACE_LAYER -DDUMP_SUM 的固件 e19ccecc 逐层 sum32 460/460 和参考相同。日志 formal/board/data-2026-12-15/resnet20_pc/。",
+  "note": "2026-12-15 定:ResNet-20 交付这份逐通道 INT8(66.44%,1.559 ms/张),逐张量 QAT 的 resnet20.json(23.94%,1.077 ms/张)留着对照。bit 用 32×32 的 p32:逐通道重量化要 I8_PC_GRP_FROM_DAT / I8_PC_PARAM_INTERLOCK / I8_DAT_ADDR 三个宏,resnet20.json 那颗 p32fb64rd512 没有;DSE 不建模逐通道重量化,它给 ResNet-20 选的还是 p32fb64rd512(scripts/check_recipe_vs_deploy.py 里登记了这处不同)。比逐张量那份慢 45%:每层一次 CPU 缓存维护、20 张共 440 次调用,CPU 占 23%,没调。",
+  "first_time": "权重 0.5 MB + 图像 0.7 MB 走 1 Mbaud 串口约 15 秒;两项都标了 skippable,烧一次 bit 后再跑可以 --skip-weights(重烧 bit 会重跑 FSBL、清 PS-DDR)"
+}

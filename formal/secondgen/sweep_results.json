@@ -1,0 +1,247 @@
+{
+ "registry": "formal/secondgen/hls4ml_premises.json",
+ "rf": {
+  "range": "n_in, n_out in [1, 32], RF in [1, n_in*n_out]",
+  "counts": {
+   "configs": 278784,
+   "tool_accept": 6592,
+   "registry_accept": 19680,
+   "tool_acc_reg_rej": 0,
+   "tool_rej_reg_acc": 13088,
+   "cassert_acc_reg_rej": 771,
+   "cassert_acc_reg_rej_leq": 771,
+   "cassert_acc_reg_rej_rem0": 0
+  },
+  "simulation": {
+   "simulated": 1274,
+   "reg_accept_wrong": 0,
+   "reg_reject_cassert_pass_wrong": 62,
+   "reg_reject_cassert_pass_right": 0,
+   "tool_rej_reg_acc_right": 516,
+   "tool_rej_reg_acc_sim": 516,
+   "range": "n_in, n_out <= 12, C loops transcribed, random int inputs"
+  },
+  "examples": {
+   "tool_rej_reg_acc": [
+    [
+     1,
+     3,
+     2
+    ],
+    [
+     1,
+     4,
+     3
+    ],
+    [
+     1,
+     5,
+     2
+    ],
+    [
+     1,
+     5,
+     3
+    ],
+    [
+     1,
+     5,
+     4
+    ],
+    [
+     1,
+     6,
+     4
+    ],
+    [
+     1,
+     6,
+     5
+    ],
+    [
+     1,
+     7,
+     2
+    ]
+   ],
+   "cassert_acc_reg_rej": [
+    [
+     3,
+     1,
+     2
+    ],
+    [
+     4,
+     1,
+     3
+    ],
+    [
+     5,
+     1,
+     2
+    ],
+    [
+     5,
+     1,
+     3
+    ],
+    [
+     5,
+     1,
+     4
+    ],
+    [
+     5,
+     2,
+     3
+    ],
+    [
+     6,
+     1,
+     4
+    ],
+    [
+     6,
+     1,
+     5
+    ]
+   ]
+  }
+ },
+ "accum": {
+  "space": "35 input types x 15 weight types x 2 bias types x n_in in [1, 3, 4, 16, 17, 64, 256, 1024]",
+  "by_accum_source": {
+   "auto": {
+    "configs": 8400,
+    "tool_reject": 0,
+    "registry_reject": 0,
+    "reject_frac": 0,
+    "reject_range": 0,
+    "oracle_overflow": 0,
+    "range_reject_and_overflow": 0,
+    "range_reject_no_overflow": 0,
+    "overflow_not_range_rejected": 0,
+    "frac_ok": 8400,
+    "frac_ok_range_ne_oracle": 0
+   },
+   "auto_max_24_12": {
+    "configs": 8400,
+    "tool_reject": 0,
+    "registry_reject": 5664,
+    "reject_frac": 1934,
+    "reject_range": 5446,
+    "oracle_overflow": 4556,
+    "range_reject_and_overflow": 4556,
+    "range_reject_no_overflow": 890,
+    "overflow_not_range_rejected": 0,
+    "frac_ok": 6466,
+    "frac_ok_range_ne_oracle": 0
+   },
+   "model_default_16_6": {
+    "configs": 8400,
+    "tool_reject": 0,
+    "registry_reject": 8171,
+    "reject_frac": 3184,
+    "reject_range": 8125,
+    "oracle_overflow": 7842,
+    "range_reject_and_overflow": 7842,
+    "range_reject_no_overflow": 283,
+    "overflow_not_range_rejected": 0,
+    "frac_ok": 5216,
+    "frac_ok_range_ne_oracle": 0
+   },
+   "explicit_24_12": {
+    "configs": 8400,
+    "tool_reject": 0,
+    "registry_reject": 6018,
+    "reject_frac": 2288,
+    "reject_range": 5417,
+    "oracle_overflow": 4556,
+    "range_reject_and_overflow": 4556,
+    "range_reject_no_overflow": 861,
+    "overflow_not_range_rejected": 0,
+    "frac_ok": 6112,
+    "frac_ok_range_ne_oracle": 0
+   },
+   "explicit_32_16": {
+    "configs": 8400,
+    "tool_reject": 0,
+    "registry_reject": 3856,
+    "reject_frac": 1152,
+    "reject_range": 3118,
+    "oracle_overflow": 2808,
+    "range_reject_and_overflow": 2808,
+    "range_reject_no_overflow": 310,
+    "overflow_not_range_rejected": 0,
+    "frac_ok": 7248,
+    "frac_ok_range_ne_oracle": 0
+   }
+  }
+ },
+ "tool_selection": {
+  "range": "n_in, n_out in [1, 32], requested RF in [1, n_in*n_out]",
+  "counts": {
+   "requests": 278784,
+   "kept": 6592,
+   "moved": 272192,
+   "chosen_registry_reject": 0,
+   "request_registry_ok": 19680,
+   "request_registry_ok_moved": 13088,
+   "request_registry_reject": 259104,
+   "request_registry_reject_moved": 259104,
+   "layers": 1024,
+   "layers_tool_valid_eq_registry_valid": 64,
+   "registry_ok_moved_max_distance": 480
+  },
+  "examples_registry_ok_moved": [
+   [
+    1,
+    3,
+    2,
+    1
+   ],
+   [
+    1,
+    4,
+    3,
+    2
+   ],
+   [
+    1,
+    5,
+    2,
+    1
+   ],
+   [
+    1,
+    5,
+    3,
+    1
+   ],
+   [
+    1,
+    5,
+    4,
+    5
+   ],
+   [
+    1,
+    6,
+    4,
+    3
+   ],
+   [
+    1,
+    6,
+    5,
+    6
+   ],
+   [
+    1,
+    7,
+    2,
+    1
+   ]
+  ]
+ }
+}

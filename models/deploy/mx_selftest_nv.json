@@ -1,0 +1,26 @@
+{
+  "name": "mx-selftest-nv",
+  "kind": "op-selftest",
+  "port": "COM12",
+  "baud": 1000000,
+  "bit": "fpga/zcu102_psddr/zcu102_llm_mx_nv_pso.bit",
+  "bit_build": "cd fpga/zcu102_psddr && vivado -mode batch -source build_llm_mx_nv_pso.tcl   (或 powershell -File fpga/zcu102_psddr/run_cnn_ps.ps1 -Cfg llm_mx_nv,bit 出在 llm_mx_nv_pso/ 子目录里)",
+  "bit_program": "xsct fpga/zcu102_psddr/board/boot_ps_program.tcl fpga/zcu102_psddr/zcu102_llm_mx_nv_pso.bit   (FSBL 拉起 PS-DDR,再烧 bit;自测不需要权重)",
+  "prog": "sdk/baremetal/build/mx/acc_mx_selftest_nv_board.bin",
+  "go": "0x80000000",
+  "until": "MX selftest done",
+  "cap_sec": 120,
+  "selftest": false,
+  "loads": [],
+  "first_time": "GEMM 的 MX 档编进 NVFP4(MX_WT_FMT_SET = 0x3080,B6-2)之后的算子自测:5 组 NVFP4(Qwen 的 K = 896 / 4864、量化器出的权重、随机码和缩放、NaN 块缩放)+ 4 组 MXINT8 / MXFP4 + 配置错误,与逐位参考模型(models/mx/mx_mac_ref.py、mx_gemv_ref.py)比对。要编进 NVFP4 的那颗 bit;不需要权重。kind=op-selftest:不计入「部署清单 / 不同模型」两个数。记录 docs/rtl-cleanup/2026-12-06-B6-2-NVFP4.md。",
+  "golden": "[MXTEST] RESULT PASS",
+  "expect": [
+    "[MXTEST] RESULT PASS"
+  ],
+  "firmware_build": "bash sdk/baremetal/build_mx_selftest.sh BOARD_NV",
+  "firmware_md5": "e5633dc56657587545bdf59bfe320161",
+  "verified": "pending-rebuild(2026-12-09 统一重建,docs/重建清单-2026-12-09.md):bit 在统一重建里第一次建(或第一次从定稿的树建),建好后填 bit_md5、上板。 之前的记录:还没上板(研究 bit 2026-12-09 起读口 512 位(入口 = 交付 MX 宏集 + 格式掩码,交付换成 512 位之后跟着换),等整批重建时从本分支建、填 bit_md5、上板;在那之前没有板验)。上板前单元台的 selftest_nv 档(同一组形状、对应的格式掩码)在读口 512 位直连和经 axi_rd_2path 拆两路下都过,MXFP4 K = 1088 / K = 0 都被拒绝。",
+  "note": "不是交付 bit:交付的 MX 档(zcu102_llm_mx_pso.bit)掩码是默认的 MXINT8 | MXFP4,网表与 B6 之前逐字节相同;这颗是 DSE 选到 NVFP4 时 build_llm_mx_nv_pso.tcl 建的那颗。",
+  "bit_md5_note": "研究 bit 2026-12-09 起读口 512 位(入口 = 交付 MX 宏集 + 格式掩码,交付换成 512 位之后跟着换),等整批重建时从本分支建、填 bit_md5、上板;在那之前没有板验",
+  "bit_md5": ""
+}

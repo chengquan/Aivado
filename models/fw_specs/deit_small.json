@@ -1,0 +1,28 @@
+{
+  "name": "DeiT-Small (ImageNet-1k, FP16, T=197)",
+  "family": "transformer",
+  "subfamily": "encoder",
+  "layout_header": "deit_layout.h",
+  "banner": "DeiT-Small encoder (generated)",
+  "dims": {
+    "D": 384,
+    "NBLK": 12,
+    "NH": 6,
+    "HD": 64,
+    "FFN": 1536,
+    "T": 197,
+    "NCLS": 1000
+  },
+  "variants": {
+    "norm": "layernorm",
+    "activation": "gelu",
+    "embed": "patch_x0",
+    "attention": "bidirectional",
+    "head": "classify_top5"
+  },
+  "note": "ViT-Small shares this firmware/layout (same 12L/D384/6h/FFN1536 backbone) -- generate with layout_header=deit_layout.h, then load ViT weights + vit_small_x0_t16.bin at runtime.",
+  "op_specs": [
+    "ops/matrix.json"
+  ],
+  "build": "-DBOARD -DINVAL_FENCE -DTRP_QKT -DTRP_BARRIER -DTOUT16 -DGELU_LUT -DHW_ELEM_GELU -DMULTITILE -DRED_MAX=320 -DOFFLOAD_QCOPY -DOFFLOAD_RESID -DBIAS_HOIST -DPROF -DCYC_PER_MS=100000 -DUART_BIT_DIV=99"
+}

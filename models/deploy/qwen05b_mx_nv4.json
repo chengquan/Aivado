@@ -1,0 +1,41 @@
+{
+  "name": "qwen2.5-0.5b",
+  "variant": "mxint8 + nvfp4 (gate/up)",
+  "port": "COM12",
+  "baud": 1000000,
+  "bit": "fpga/zcu102_psddr/zcu102_llm_mx_nv_pso.bit",
+  "bit_build": "cd fpga/zcu102_psddr && vivado -mode batch -source build_llm_mx_nv_pso.tcl   (或 powershell -File fpga/zcu102_psddr/run_cnn_ps.ps1 -Cfg llm_mx_nv;和 mx_selftest_nv 同一颗)",
+  "prog": "sdk/baremetal/build/acc_qwen_mx_nv4.bin",
+  "go": "0x80000000",
+  "until": "Qwen done",
+  "cap_sec": 900,
+  "selftest": false,
+  "loads": [
+    {
+      "tag": "weights",
+      "file": "models/qwen_mx_nv4_512.bin",
+      "addr": "0xC0000000",
+      "skippable": true
+    }
+  ],
+  "first_time": "权重 qwen_mx_nv4_512.bin(711,962,624 字节,sum32 d41fdcf0):MX_DW=512 MX_FFN=nvfp4 MX_DOWN=mxint8 MX_HDR=sdk/baremetal/examples/qwen_layout_mx_nv4.h python3 models/pack_qwen_mx.py <qwen 的 model.safetensors> models/qwen_mx_nv4_512.bin(gate/up NVFP4 直接舍入,每个矩阵一个 FP32 张量缩放写进版图头;其余 MXINT8;按 MX 读口 512 位排)。首选 SD 快载:拷到 SD 卡根目录、改名 qwen_n5.bin,然后 xsct fpga/zcu102_psddr/board/load_sd_any.tcl qwennv4(按 sum32 d41fdcf0 核对;还没拷上卡);JTAG:load_jtag_any.tcl qwennv4。2026-12-09 之前的 256 位布局 qwen_mx_nv4.bin / 卡上 qwen_n4.bin 不再用。",
+  "golden": "8 first tokens: 12095, 13, 1084, 374, 279, 7772, 3283, 304  (\" Paris. It is the largest city in\",和全 MXINT8 的 qwen05b_mx 相同)",
+  "expect": [
+    "gen id=12095 ",
+    "gen id=13 ",
+    "gen id=1084 ",
+    "gen id=374 ",
+    "gen id=279 ",
+    "gen id=7772 ",
+    "gen id=3283 ",
+    "gen id=304 "
+  ],
+  "firmware_build": "python3 models/gen_llm_firmware.py models/fw_specs/llm/acc_qwen.json && bash sdk/baremetal/build_qwen.sh acc_qwen '-DINVAL_FENCE -DBOARD -DMULTITILE -DHW_RMS -DKV_CACHE -DKT_CACHE -DNO_SETTLE -DHW_ARGMAX -DHW_SILU -DROPE_TAB -DMXW -DMXNV4' acc_qwen_mx_nv4   (WSL 里编;-DMXNV4 选 qwen_layout_mx_nv4.h,gate/up 走 mxv_run_fmt(MX_FMT_NVFP4, S2_*))",
+  "firmware_md5": "016feab1ba1c5c354e79fe4180e5c173",
+  "bit_program": "xsct fpga/zcu102_psddr/board/load_sd_any.tcl qwennv4   (SD 卡上的 qwen_n5.bin 灌权重 + 烧 MX_NV_BIT;权重已在板上时只换 bit:xsct fpga/zcu102_psddr/board/reprogram_keep_weights.tcl qwennv4;JTAG 等价路径 load_jtag_any.tcl qwennv4)",
+  "verified": "pending-rebuild(2026-12-09 统一重建,docs/重建清单-2026-12-09.md):bit 在统一重建里第一次建(或第一次从定稿的树建),建好后填 bit_md5、上板。 之前的记录:还没上板(研究 bit 2026-12-09 起读口 512 位(入口 = 交付 MX 宏集 + 格式掩码,交付换成 512 位之后跟着换),等整批重建时从本分支建、填 bit_md5、上板;在那之前没有板验)。256 位读口时代的板验记录见 git 历史。",
+  "note": "B6-2(2026-12-07)的 NVFP4 整模型路:和 qwen05b_mx 是同一个模型、同一条提示词,只是 gate/up 换成 NVFP4。golden 来自 models/mx/qwen_mx_nv4_ref_tokens.py rtn(电脑上照 blob 的量化算,逐步 top-1 / top-2 差最小 0.12,在第 3 个 token);困惑度 gate/up NVFP4 直接舍入 19.97(全 MXINT8 19.13,gate/up MXFP4 直接舍入 20.74;GPTQ 后 NVFP4 19.62、MXFP4 19.63,但 NVFP4 + GPTQ 的贪心序列有差 0.01 的步,不拿它当板上 golden),见 docs/rtl-cleanup/2026-12-06-B6-2-NVFP4.md §10。不是交付清单。",
+  "bit_md5_note": "研究 bit 2026-12-09 起读口 512 位(入口 = 交付 MX 宏集 + 格式掩码,交付换成 512 位之后跟着换),等整批重建时从本分支建、填 bit_md5、上板;在那之前没有板验",
+  "bit_md5": "",
+  "firmware_md5_note": "2026-12-17:MX 固件提示阶段的偏置改走硬件(MX 输出按 token 主序进 A_PART、逐元素引擎逐 token 加,模板 qwen2_decoder.c.tmpl hw_elem_add_tok / mx_proj_bias),firmware_md5 换成新编的这份(WSL + xPack riscv-none-elf-gcc 14.2.0-3;新老两份的值见 docs/paper-data-2026-12-17/mx-bias-hw.md);板上 2026-12-17 PASS(代码整理后重跑),formal/board/data-2026-12-17/mxbias/board_X_qwen_mx_nv4.txt;加 -DMX_BIAS_TILE 编出来逐字节等于之前那份。以下是之前的记录: 2026-12-09(DSE 定稿,改进清单第 38 条):模板 qwen2_decoder.c.tmpl 的 CYC_PER_MS 缺省 50000 → 100000(交付 bit 都是 100 MHz,串口印的 prefill / decode 毫秒数以前是实际的 2 倍;TTFT_RAW 等原始拍数不变),固件重新生成,固件换了(旧的是 f9946d61,新的见 firmware_md5)(只差这一个常数:同一棵树换回旧模板重编,6 份 Qwen 清单都重现旧 md5)。新固件还没上板,和统一重建后的 bit 一起验。"
+}

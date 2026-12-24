@@ -1,0 +1,102 @@
+{
+ "__doc__": "CSR-contract specs for ResNet-50 on the CNN bit (convint8 per-channel path + pool). run_ci8_pcr = ops/mobilenet.json's run_ci8_pc plus reg28[0] ResAdd_relu (a bottleneck's add is followed by ReLU). run_pool = the pool engine with a square KxK window, stride S and symmetric padding P in either mode (max for the 3x3 stride-2 pool after the stem, avg for the 7x7 global pool), with explicit channel-group strides so it can read and write the bordered feature layout.",
+ "ops": [
+  {
+   "name": "run_ci8_pcr",
+   "ret": "void",
+   "op": "convi8",
+   "profile": "conv_pc",
+   "prof": "p_conv",
+   "timeout": "200000000",
+   "on_timeout": "uart_puts(\"[ci8 TIMEOUT] cfg_err=\"); uart_puthex(CONVI8_RD(CFG_ERR)); uart_puts(\"\\n\"); for(;;){}",
+   "prologue": [
+    "g_nb++;"
+   ],
+   "args": "uint32_t in_base,uint32_t wt_base,uint32_t out_base,int CHIN,int CHOUT,int Hin,int Win,int Hstride,int HOstride,int Kx,int Ky,int Sx,int Sy,int Px,int Py,int relu,int split,uint32_t param_base,uint32_t res_base,int res_relu,int dat_reuse",
+   "derived": ["int CHIN_PAD=((CHIN+C8_TIN-1)/C8_TIN)*C8_TIN, CHOUT_PAD=((CHOUT+C8_POUT-1)/C8_POUT)*C8_POUT;", "int WT_CHIN_DT_TIN=((CHIN+C8_TIN-1)/C8_TIN), WT_BITS=Kx*Ky*CHOUT_PAD*(WT_CHIN_DT_TIN*C8_TIN)*C8_WTDW;", "int HOUT=(Hin+2*Py-Ky)/Sy+1, WOUT=(Win+2*Px-Kx)/Sx+1;"],
+   "csr": [
+    ["CHIN", "CHIN_PAD"],
+    ["WIN", "Win"],
+    ["HIN", "Hin"],
+    ["WOUT", "WOUT"],
+    ["HOUT", "HOUT"],
+    ["CHOUT", "CHOUT_PAD"],
+    ["EFFECT_PIXEL", "WOUT*HOUT"],
+    ["IN_BASE", "in_base"],
+    ["WT_BASE", "wt_base"],
+    ["WT_SIZE_BITS", "WT_BITS"],
+    ["OUT_BASE", "out_base"],
+    ["CHOUT_SPLIT_MINUS1", "split-1"],
+    ["ACT", "CI_REG16(relu,0)|CI_PCBIT"],
+    ["PAD", "ACC_FLD(CONVI8_PY, Py) | ACC_FLD(CONVI8_PX, Px)"],
+    ["STRIDE", "ACC_FLD(CONVI8_SX, Sx) | ACC_FLD(CONVI8_SY, Sy)"],
+    ["KERNEL", "ACC_FLD(CONVI8_KX, Kx) | ACC_FLD(CONVI8_KY, Ky)"],
+    ["REUSE", "dat_reuse ? 0x2u : 0u"],
+    ["BN_BASE", "param_base"],
+    ["RESADD_BASE", "res_base"],
+    ["POST_RELU", "res_relu"],
+    ["IN_SURFACE_STRIDE", "C8_PIN*Win*Hstride"],
+    ["IN_LINE_STRIDE", "C8_PIN*Win"],
+    ["OUT_SURFACE_STRIDE", "C8_POUT*WOUT*HOstride"],
+    ["OUT_LINE_STRIDE", "C8_POUT*WOUT"],
+    ["LAUNCH", "res_base ? 0x51Fu : 0x11Fu"]
+   ],
+   "start": [
+    "CONV"
+   ],
+   "doc": "per-channel-requant INT8 conv with full geometry, optional residual add (res_base != 0) and optional ReLU after the add (res_relu, reg28[0]). Hstride/HOstride are the input/output channel-group strides in ROWS (the bordered layout passes H+2). split = CHout split passes (reg14 = split-1), always 1 here: a layer whose weights exceed the weight buffer is run as several calls by the driver. dat_reuse (reg25 bit1): skip the activation DMA and compute from what the previous call left in the activation buffer -- the driver sets it for the 2nd and later weight batches of one strip; with the activations resident the weights stream while the array computes instead of before it. cache_guard: the driver hoists cache maintenance to once per layer and sets g_cache_hoisted.",
+   "cache_guard": "!g_cache_hoisted"
+  },
+  {
+   "name": "run_pool",
+   "ret": "void",
+   "op": "pool",
+   "profile": "pool",
+   "prof": "p_pool",
+   "timeout": "40000000",
+   "on_timeout": "uart_puts(\"[pool TIMEOUT]\\n\"); for(;;){}",
+   "args": "uint32_t in_base,uint32_t in_sstride,uint32_t out_base,uint32_t out_sstride,int CHIN,int H,int W,int K,int S,int P,int method",
+   "derived": [
+    "int KX=K,KY=K,SX=S,SY=S,P_left=P,P_up=P,P_right=0,P_down=0;",
+    "int WOUT=(W+2*P-KX)/SX+1, HOUT=(H+2*P-KY)/SY+1, overlap_x=KX-SX, overlap_y=KY-SY;",
+    "int max_ow=(POOL_1D_DEP-KX)/SX+1, split_w=(WOUT+max_ow-1)/max_ow;",
+    "int fwo,fwi,mwo,mwi,lwo,lwi;",
+    "if(split_w==1){ fwo=WOUT; fwi=W; } else { fwo=max_ow; fwi=(fwo-1)*SX+KX-P_left; }",
+    "mwo=max_ow; mwi=max_ow*SX+overlap_x;",
+    "if((WOUT-fwo)%mwo==0){ split_w=(WOUT-fwo)/mwo+1; lwo=mwo; } else { split_w=(WOUT-fwo)/mwo+2; lwo=(WOUT-fwo)%mwo; }",
+    "if(split_w==1){ lwi=fwi; lwo=fwo; } else { lwi=W-fwi+overlap_x-(split_w-2)*(mwi-overlap_x); }",
+    "int need=KX+(lwo-1)*SX-(split_w==1?P_left:0);",
+    "if(lwi<need) P_right=need-lwi;",
+    "int m1=mwo*KX, f1=fwo*KX-P_left-((split_w==1&&fwo>1)?P_right:0), l1=(split_w==1)?f1:(lwo*KX-P_right);",
+    "int split_h=HOUT, fhi=KY-P_up, mhi=KY, lhi=H-fhi+KY-SY-(split_h-2)*SY; if(lhi>mhi) lhi=mhi;",
+    "if(split_h>1 && lhi<KY) P_down=KY-lhi;"
+   ],
+   "csr": [
+    ["IN_BASE", "in_base"],
+    ["IN_SURFACE_STRIDE", "in_sstride"],
+    ["IN_LINE_STRIDE", "POOL_PIX*W"],
+    ["OUT_BASE", "out_base"],
+    ["OUT_SURFACE_STRIDE", "out_sstride"],
+    ["OUT_LINE_STRIDE", "POOL_PIX*WOUT"],
+    ["CH_DIV_TOUT", "(CHIN+POOL_TOUT-1)/POOL_TOUT"],
+    ["H_OUT", "HOUT"],
+    ["KERNEL", "ACC_FLD(POOL_KX, KX) | ACC_FLD(POOL_SX, SX)"],
+    ["PAD", "ACC_FLD(POOL_P_LEFT, P_left) | ACC_FLD(POOL_P_UP, P_up) | ACC_FLD(POOL_P_DOWN, P_down) | ACC_FLD(POOL_P_RIGHT, P_right)"],
+    ["WIDTH_IN", "ACC_FLD(POOL_FIRST_WIDTH_IN, fwi) | ACC_FLD(POOL_MIDDLE_WIDTH_IN, mwi)"],
+    ["LAST_WIDTH_IN", "lwi"],
+    ["WIDTH_OUT", "ACC_FLD(POOL_FIRST_WIDTH_OUT, fwo) | ACC_FLD(POOL_MIDDLE_WIDTH_OUT, mwo)"],
+    ["LAST_WIDTH_OUT", "lwo"],
+    ["RD1D", "ACC_FLD(POOL_FIRST_1D_RD_NUM, f1) | ACC_FLD(POOL_MIDDLE_1D_RD_NUM, m1) | ACC_FLD(POOL_LAST_1D_RD_NUM, l1)"],
+    ["SPLIT", "ACC_FLD(POOL_SPLIT_W_NUM, split_w) | ACC_FLD(POOL_SPLIT_H_NUM, split_h)"],
+    ["HEIGHT_IN", "ACC_FLD(POOL_FIRST_HEIGHT_IN, fhi) | ACC_FLD(POOL_MIDDLE_HEIGHT_IN, mhi)"],
+    ["LAST_HEIGHT_IN", "lhi"],
+    ["OVERLAP", "ACC_FLD(POOL_OVERLAP_X, overlap_x) | ACC_FLD(POOL_OVERLAP_Y, overlap_y)"],
+    ["OUT_BITS", "1"],
+    ["AVG", "(1<<8)/(KX*KY)"],
+    ["START", "method"]
+   ],
+   "doc": "pool engine, square KxK window, stride S, padding P on all four sides; method 1 = max, 2 = avg ((sum * (256/(K*K))) >> 8, an INTEGER reciprocal). in_sstride / out_sstride are the channel-group strides in BYTES (reg4 / reg7), so the bordered layout can be read and written in place: pass the address of the first REAL row and (H+2)*W*POOL_PIX. The tiling registers follow formal/AivadoFormal/Pool.lean (PlCfg): reg37-39 are the exact per-row read counts (the first column's window is K-P_left wide, the last one K-P_right), and P_down is set when the last height tile is short. models/gen_firmware.py re-derives these numbers for every pool the spec uses and checks them against PlCfg.ok before it emits the firmware.",
+   "cache_guard": "!g_cache_hoisted"
+  }
+ ]
+}

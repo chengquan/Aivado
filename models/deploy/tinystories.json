@@ -1,0 +1,35 @@
+{
+  "name": "tinystories-8m",
+  "port": "COM12",
+  "baud": 1000000,
+  "bit": "fpga/zcu102_psddr/zcu102_deit_pso.bit",
+  "bit_md5": "5e7877b41d29b6a4b01f18538bd3546f",
+  "bit_build": "cd fpga/zcu102_psddr && vivado -mode batch -source build_deit_pso.tcl   (和 deit_small / vit_small 是同一颗纯 PS bit;几档并行时:powershell -File fpga/zcu102_psddr/run_cnn_ps.ps1 -Cfg deit,bit 出在 deit_pso/ 子目录里)",
+  "prog": "sdk/baremetal/build/acc_tinystories.bin",
+  "go": "0x80000000",
+  "until": "<<DONE>>",
+  "cap_sec": 120,
+  "selftest": true,
+  "loads": [
+    {
+      "tag": "weights",
+      "file": "models/build_ts/ts_weights_prune.bin",
+      "addr": "0x88000000",
+      "skippable": true
+    }
+  ],
+  "golden": "prompt \"Once upon a time, there was a little cat named Tom.\"(13 个 token,固件内置)→ 前 20 个生成 token = \" Tom was a very intelligent cat. He liked to play with his friends in the park. One day\";来源:以前 PL 平台的 zcu102_ts.bit(2026-12-09 删了)2026-12-03 板上同一 prompt 的故事(formal/board/data-2026-12-03/demos/r42_ts_run1.txt 开头)",
+  "expect": [
+    "<<GEN>>",
+    " Tom was a very intelligent cat. He liked to play with his friends in the park. One day",
+    "tokens=19]"
+  ],
+  "firmware_build": "bash sdk/baremetal/build_qwen.sh acc_tinystories '-DTOUT=16 -DTS_CHAT -DKV_CACHE -DKV_CACHE_DIRECT -DQ_ROW1 -DPREFILL_ROWWISE -DVOCAB_PRUNE -DRED_MAX=512 -DTILE_GAP_OFF -DTS_AUTO=20 -DWT_BLOB_BASE=0x88000000u'   (WSL 里编;前九个宏就是 PL 平台聊天固件 ts_pfrow 那一组(fpga/genesys2/scripts/tinystories/build_kv.sh);-DTS_AUTO=20 开机先用内置 prompt 跑一轮 20 个 token 给清单判,再进聊天循环;-DWT_BLOB_BASE 把权重挪到 0x88000000)",
+  "firmware_md5": "663c4ade90310843af662469313114d6",
+  "firmware_md5_note": "md5 = 用本清单 firmware_build 那条命令、2026-12-09 在 WSL + xPack riscv-none-elf-gcc 14.2.0-3 下编出来的值(仿真跑的就是这一份,见 verified);板上还没跑过。build_qwen.sh 比 build_kv.sh 多 -fno-strict-aliasing:不加时 gcc 对 h2f() 报 'x' is used uninitialized(类型双关),交付固件用 build_qwen.sh 编。",
+  "bit_program": "xsct fpga/zcu102_psddr/board/boot_ps_program.tcl fpga/zcu102_psddr/zcu102_deit_pso.bit   (FSBL 拉起 PS-DDR,再烧 bit;之后 deploy 经串口把权重和程序写进 PS-DDR)",
+  "blob_build": "cd models && TS_TOUT=16 python export_tinystories.py --hwblob && TS_TOUT=16 python pack_ts_blob.py && TS_TOUT=16 python prune_vocab_pack.py   (docs/REPRODUCE-TinyStories.md 第 1–2 步;产 models/build_ts/ts_weights_prune.bin,41,904,624 字节,与 sdk/baremetal/examples/ts_layout_prune.h 同源)",
+  "first_time": "权重包 42 MB 经串口约 7 分钟;标了 skippable,灌过一次以后 --skip-weights 就能重跑,直到重烧 bit(重烧会重跑 FSBL、PS-DDR 清掉)。清单这一轮跑完固件停在聊天循环(<<READY>>):接着可以用 fpga/genesys2/scripts/chat_tinystories.py --port COM12 --baud 1000000 聊(不带 --prog)。",
+  "verified": "not yet on board (pure-PS port, 2026-12-09; simulation only: tb/tb_soc_mvm 按 build_deit_pso.tcl 的宏集编、跑本清单这份固件(md5 同 firmware_md5),20 个 token 与 golden 逐字相同,until / expect 全过;TTFT_RAW 12,449,386 拍、decode 22,843,430 拍 / 19 token,是不带 DDR 延迟的行为模型下的数,不是板上数;命令 python3 tb/tb_soc_mvm/ts_manifest_sim.py,见 docs/rtl-cleanup/2026-12-09-pl-ddr-rm-ts.md) (bit_md5 changed on 2026-12-18 to the bit rebuilt in the 2026-12-10 batch; deit_small passed on this bit that day, see that manifest.)",
+  "note": "2026-12-09 起 TinyStories 从 PL DDR4 平台(zcu102_ts.bit,fpga/zcu102/scripts/tinystories/)搬到纯 PS 平台,不新建 bit:烧 DeiT / ViT 那颗 zcu102_deit_pso.bit(transformer 16×16,aivado_acc_flat.v,elem=2 / gemm=3 / softmax=6 / ln=7 窗口与固件的 acc_addr_map.h 一致,TOUT_T16 + s_WT_BUF_LOG2BITS=17 与 RED_MAX=512 配套,SoC 100 MHz、UART_BIT_DIV=99,上位机仍 1000000 波特)。DSE 对 models/nets/tinystories.json 推荐的也是这颗(build_deit_pso.tcl)。GELU 走 gemm 的 post-fusion(GEMM_GELU_EN),bit 里的 ELEM_GELU 这条固件不用。地址:权重从 0x82000000 挪到 0x88000000(原位置 41.9 MB 会盖住 bm.h 的 SIM_EXIT_ADDR 0x84000000;0x88000000 = PS 0x48000000,在 0x8 窗口的 1 GiB 里、低于 0x8F000000 的 ROM 窗口);程序 0x80000000、激活 / 临时 0x80100000..0x81Axxxxx、KV cache 0x86800000..0x8718xxxx 都没动,和 PL 平台一样。"
+}

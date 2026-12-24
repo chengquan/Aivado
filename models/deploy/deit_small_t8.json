@@ -1,0 +1,43 @@
+{
+  "name": "deit-small",
+  "port": "COM12",
+  "baud": 1000000,
+  "bit": "fpga/zcu102_psddr/zcu102_deit_t8_pso.bit",
+  "bit_md5": "",
+  "bit_build": "cd fpga/zcu102_psddr && vivado -mode batch -source build_deit_t8_pso.tcl   (= 交付的 zcu102_deit_pso.bit 那套宏集去掉 TOUT_T16 / MATRIX_TOUT_T16 / EL_TOUT_T16:矩阵 / 逐元素阵列 8×8;或 powershell -File fpga/zcu102_psddr/run_cnn_ps.ps1 -Cfg deit_t8,bit 出在 deit_t8_pso/ 子目录里;混合平台上的同一套宏集 build_deit_t8.tcl 2026-12-09 删了)",
+  "prog": "sdk/baremetal/build/acc_deit_t8.bin",
+  "go": "0x80000000",
+  "until": "DeiT done",
+  "cap_sec": 120,
+  "selftest": false,
+  "loads": [
+    {
+      "tag": "weights",
+      "file": "models/deit_small_hw.bin",
+      "addr": "0xC0000000",
+      "skippable": true
+    },
+    {
+      "tag": "x0",
+      "file": "models/deit_small_x0_t8.bin",
+      "addr": "0x85000000",
+      "skippable": false
+    }
+  ],
+  "blob_build": "TS_TOUT=8 python3 models/pack_deit.py <deit_small_patch16_224.pth> models/deit_small_hw.bin   (44,701,312 字节,版图 models/deit_small_hw_layout.json 入库;2026-12-09 在 WSL 里重打,与 2026-07 那份逐字节相同)",
+  "golden": "top-1 cls=258 logit 8.76;Tout 8 的 top-5 是 876 / 488 / 354 / 324 / 317(logit×100,2026-12-02 / 12-03 混合平台 Tout 8 bit 上两次板测),和 Tout 16 的 876 / 489 / 354 / 324 / 318 差在 FP16 累加次序",
+  "expect": [
+    "cls=258 logit*100=876",
+    "cls=259 logit*100=488",
+    "cls=261 logit*100=354",
+    "cls=257 logit*100=324",
+    "cls=248 logit*100=317"
+  ],
+  "firmware_build": "python3 models/gen_llm_firmware.py models/fw_specs/llm/acc_deit.json && bash sdk/baremetal/build_qwen.sh acc_deit '-DBOARD -DINVAL_FENCE -DTRP_QKT -DTRP_BARRIER -DVIT_LAYOUT=deit_layout_t8.h -DGELU_LUT -DHW_ELEM_GELU -DMULTITILE -DRED_MAX=320 -DOFFLOAD_QCOPY -DOFFLOAD_RESID -DBIAS_HOIST -DPROF -DCYC_PER_MS=100000 -DUART_BIT_DIV=99' acc_deit_t8",
+  "firmware_md5": "1eaf1c13dce2e34b8091349489d6b005",
+  "firmware_md5_note": "acc_deit.c 的 deit_small_t8 变体(models/fw_specs/llm/acc_deit.json:阵列钉成 Tout 8,版图 sdk/baremetal/examples/deit_layout_t8.h = python3 models/gen_deit_layout.py models/deit_small_hw_layout.json <输出>,WT_BLOB_BASE 0xC0000000)。宏与交付的 deit_small 只差两处:不带 -DTOUT16,多 -DVIT_LAYOUT=deit_layout_t8.h。同一组宏、同一个版图在 2026-12-02 的源码(494a0c8)上编出来就是当天上板那份(9d949e6d…);之后固件源码的改动(dcache_invalidate 修复等)让值变成 firmware_md5 这一个。工具链同交付清单(WSL + xPack riscv-none-elf-gcc 14.2.0-3)。",
+  "bit_program": "AIVADO_BLOB=models/deit_small_hw.bin xsct fpga/zcu102_psddr/board/load_jtag_any.tcl deit fpga/zcu102_psddr/zcu102_deit_t8_pso.bit   (JTAG 灌 Tout 8 的权重包再烧这颗 bit;SD 卡上没有 Tout 8 的包)",
+  "verified": "还没上板(纯 PS 平台的移植,2026-12-09;pl-ddr-rm-deit8 分支)。仿真(tb_soc_mvm,bit 的宏集,Tout 8,整次前向):top-5 与本清单 expect 逐字相同,PROF 879 ms(仿真 DRAM 比板上快,不当板测数);见 docs/rtl-cleanup/2026-12-09-pl-ddr-rm-deit8.md。以前混合平台上同一套宏集的 bit(build_deit_t8.tcl,2026-12-09 删了)2026-12-03 板测:top-5 与本清单 expect 相同,915 ms / 张(formal/board/data-2026-12-03/demos/r42_deit_t8_run1.txt)。",
+  "first_time": "Tout 8 的权重包(deit_small_hw.bin,44.7 MB,按 8 路打)和交付的 deit_small_hw16.bin 不是同一个文件,要单独灌:`AIVADO_BLOB=models/deit_small_hw.bin xsct fpga/zcu102_psddr/board/load_jtag_any.tcl deit fpga/zcu102_psddr/zcu102_deit_t8_pso.bit`(约 3.5 分钟,灌完回读 4 个字和文件比);之后换 bit / 固件都不用重灌,deploy 带 --skip-weights。全字节 sum32 与 Tout 16 的包相同(28e348ca:同一组 FP16 数换了排列),所以 sum32 分不出这两个包,要看文件大小。",
+  "note": "**研究清单,不是交付件**:论文的 Tout 8 实验(DeiT-Small 在 8×8 矩阵 / 逐元素阵列上的整次前向)和 DSE 的 Tout 8 锚点在纯 PS 平台上重测用。和 deit_small.json 同一个模型、同一份 acc_deit.c,换的是 bit(build_deit_t8_pso.tcl)、固件变体(deit_small_t8)、权重包(TS_TOUT=8)和 x0 的排列(models/deit_small_x0_t8.bin:特征图 [D/8][T][8],由 deit_small_x0_t16.bin 换排列得到,与 2026-07 那份 deit_small_patch16_224_x0.bin 逐字节相同)。expect 是 Tout 8 自己的板测值,不是 Tout 16 的:FP16 累加的次序随 Tout 变(一拍 8 路 / 16 路的加法树),logit 末位会差。"
+}

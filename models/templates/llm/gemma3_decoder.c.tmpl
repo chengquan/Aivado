@@ -1,0 +1,996 @@
+@@GENERATED_HEADER@@
+//-----------------------------------------------------------------------------------------------------
+// acc_gemma.c —— Gemma-3-270m(FP16)在 Aivado 加速器上做前向和贪心生成的裸机固件
+//
+// 跑在哪:   ZCU102,zcu102_gpt2_pso.bit(纯 PS 平台,16×16 矩阵阵列,LN 算子的 rms_mode 位,elem 查 tanh 式 GELU 表;
+//           清单 models/deploy/gemma3_270m.json)
+@@HOWTO@@
+// 权重:     离线打好的 FP16 F2W 权重包(models/pack_gemma.py → gemma_hw.bin)在 PS-DDR 0xC0000000(WT_BLOB);
+//           偏移和维度来自 gemma_layout.h。用 SD 卡灌:xsct fpga/zcu102_psddr/board/load_sd_any.tcl gemma(约 48 秒)。
+@@GOLDEN_COMMENT@@
+// 主要的宏: KV_CACHE   解码时复用 K / V 缓存(每 token 约 0.48 s,不带时随长度变慢)
+//           MULTITILE  投影按多个 tile 一次发
+//           NGEN=n     生成几个 token;TMAX = 64 是提示 + 生成的上限
+//           PROF       逐算子原始拍数([RAWcyc] 一行),口径和 acc_qwen.c / acc_gpt2.c 相同
+//           NO_SETTLE  不在每次算子调用后等串口发完(交付构建没有带)
+//           HW_ARGMAX  argmax 走 softmax 引擎旁路(不带时 CPU 扫 262,144 个 logit,每 token 约 1,000 万拍)
+//           HW_ELEM_GELU_NEW  GELU 走 elem 查表(要烧 GPT-2 那颗);不带时用 CPU 查权重包里的表
+//           ELEM_SLICED  逐元素调用按通道片形状发(对照用);ELEMTEST 开机先做 elem 大调用的逐位自检
+//           MXW        混合精度权重包(models/pack_gemma_mx.py → gemma_layout_mx.h):每个投影按版图头的 WF_* 走 MX 算子
+//                      (MXINT8 / MXFP4,激活在算子里量化成 MXINT8)或留在 FP16 GEMM;要带 MX 算子的 bit(zcu102_gpt2_mx_pso.bit)。
+//                      -DMX_LAYOUT=<头文件名> 换一份版图(整层仿真用)
+//
+//   ADAPTS acc_qwen.c / acc_deit.c: the CSR macros and drivers (mvm_tile / mvm_tile_multi / mvm_f2w /
+//   hw_elem_{add,mul} / hw_softmax / hw_rmsnorm) are reused.
+//
+//   Gemma-3 specifics handled here (validated off-board by models/verify_pack_gemma.py, 3/3 vs HF golden):
+//     * token embed reconstructed from the TIED lm_head F2W, then x sqrt(D) (Gemma input normalizer).
+//     * RMSNorm on HARDWARE (LN op rms_mode); gamma pre-baked as (1+w) in the blob -> HW LN gamma*normed.
+//     * 4 RMSNorms/layer: input / post-attn(on o) / pre-ffn / post-ffn(on down); + final; all HW.
+//     * QK-norm: per-head HW RMSNorm over HD before RoPE (q: NH heads, k: 1 head).
+//     * DUAL RoPE: sliding layers use local table (base 1e4), full layers global (1e6); pick by SLIDING[].
+//     * query scale = query_pre_attn_scalar^-.5 = 1/16 = 2^-4 folded into K (exact FP16 exponent shift).
+//     * GQA 4 query heads / 1 kv head; NO projection bias.
+//     * GeGLU: down( gelu_tanh(gate) (*) up ). GELU is a tanh lookup table: elem mode 3 (gelu_new_lut.hex)
+//       under -DHW_ELEM_GELU_NEW, else a CPU table load (no soft-float). The DeiT bit's fused/elem GELU is a
+//       2nd-order erf-poly whose ~1e-2 error FLIPS Gemma tokens (verify_pack GEMMA_HWGELU=1 -> 1/3); a tanh
+//       table is byte-faithful to gelu_pytorch_tanh (3/3).
+//       Everything else (all matmuls, norms, softmax, RoPE, hadamard, residual, argmax) is on the array.
+//     * sliding window 512: a NO-OP for T<=512, so short-context uses the plain causal softmax.
+//   Board result (ZCU102, 100 MHz):
+//     Count "1 2 3 4 5" -> 236743 236825 236743 236832 236743 236828 236743 236819 == golden BYTE-EXACT 8/8.
+//     France -> " Paris"(9079)+coherent; Once -> first 3 == golden. France/Once greedy diverges ONLY at
+//     borderline near-tie tokens (e.g. '.' vs ',' differ by 0.054 logit @21) where fp16(board) vs
+//     fp32(golden) flips -- expected precision, not a defect (GELU/gate dumps confirm tanh-GELU exact).
+//     The fp16 floor is intrinsic to Gemma: its residual stream runs near the fp16 ceiling (~55000, where
+//     fp16 spacing is 32), so PyTorch's OWN torch.float16 forward returns all-zeros (activations overflow)
+//     -- this board is a BETTER-than-reference fp16 Gemma. Byte-exact on all prompts would need >fp16 HW.
+//   Performance: no-KV 0.64 tok/s -> KV-cache (-DKV_CACHE) decode ~0.48s/tok=2.1 tok/s (flat), TTFT@32~3.3s;
+//     token stream byte-identical to no-KV. INT4 (~6 tok/s) is HW-feasible on this bit but NOT used:
+//     it adds weight-quant error to an already fp16-marginal model -> weights stay FP16 (quality over speed).
+//   Bring-up and measurements: docs/Gemma3-上板部署-ZCU102.md, docs/DSE-逐算子标定.md section 1.5.
+//-----------------------------------------------------------------------------------------------------
+#include "../bm.h"
+#if defined(MXW)
+#if defined(MX_LAYOUT)
+#define GEMMA_STR_(x) #x
+#define GEMMA_STR(x) GEMMA_STR_(x)
+#include GEMMA_STR(MX_LAYOUT)        // 另一份 MX 版图(整层仿真:只打前几层、权重 / 激活放进仿真台的 DRAM 范围)
+#else
+#include "gemma_layout_mx.h"         // 混合精度包(pack_gemma_mx.py):WF_* = 每个投影的格式;FP16 的 lm_head 仍在(查嵌入用)
+#endif
+#else
+#include "@@LAYOUT_HEADER@@"
+#endif
+
+typedef unsigned short u16;
+#define TOUT 16
+#define PIX  32
+#ifndef TMAX
+#define TMAX 64
+#endif
+#ifndef NGEN
+#define NGEN 16
+#endif
+#ifndef RED_MAX
+#define RED_MAX 512
+#endif
+
+#include "acc_addr_map.h"   // 窗口号的唯一来源(交付 SoC 的默认值;导出工程用它自己的那份)
+#include "acc_csr.h"         // 各算子寄存器表 + 访问宏(B4)
+#ifdef MXW
+#include "mx_ops.h"          // MX 算子(窗口 4)的驱动 mxv_run
+#ifdef MX_TRACE
+#include "mx_trace.h"        // 整层仿真:旁路抄下每次 MX 调用的输入 / 原始输出(mx_layer_check.py 逐位比)
+#endif
+#endif
+#ifndef TO_POLL
+#define TO_POLL 20000000
+#endif
+
+#define WT_BLOB  WT_BLOB_BASE
+// ---- activation buffers (PL-DDR), 1MB each. QD=1024/FFN=2048 @ T<=TMAX(64) all < 1MB. ----
+#define A_X      (A_BASE + 0u*A_STRIDE)    // token stream [T,D]
+#define A_LN     (A_BASE + 1u*A_STRIDE)    // norm output [T,D]
+#define A_Q      (A_BASE + 2u*A_STRIDE)    // q_proj [T,QD]
+#define A_K      (A_BASE + 3u*A_STRIDE)    // k_proj [T,KVD]
+#define A_V      (A_BASE + 4u*A_STRIDE)    // v_proj [T,KVD]
+#define A_QN     (A_BASE + 5u*A_STRIDE)    // QK-normed + RoPE'd Q [T,QD]
+#define A_KN     (A_BASE + 6u*A_STRIDE)    // QK-normed + RoPE'd + scaled K [T,KVD]
+#define A_SCORE  (A_BASE + 7u*A_STRIDE)    // attention scores [T,T]  / RoPE rotate temp
+#define A_SMAX   (A_BASE + 8u*A_STRIDE)    // softmax [T,T]           / RoPE cos temp
+#define A_OHEAD  (A_BASE + 9u*A_STRIDE)    // RoPE sin temp
+#define A_ATTN   (A_BASE +10u*A_STRIDE)    // attention concat [T,QD]
+#define A_GATE   (A_BASE +11u*A_STRIDE)    // GeGLU gate [T,FFN]
+#define A_UP     (A_BASE +12u*A_STRIDE)    // GeGLU up   [T,FFN]
+#define A_TMP    (A_BASE +13u*A_STRIDE)    // o_proj / down output [T,max(QD,D)]
+#define A_PART   (A_BASE +14u*A_STRIDE)    // reduction partial-sum scratch
+#define A_HEADIN (A_BASE +15u*A_STRIDE)    // last-token gathered [1,D]
+#define A_LOGIT  (A_BASE +16u*A_STRIDE)    // head logits [1,VOCAB]  (262144*2=512KB<1MB)
+#define A_KT     (A_BASE +17u*A_STRIDE)    // per-head K^T arranged as F2W weight [HD,T]
+#define GELU_LUT ((volatile u16*)0x87000000u)   // 128KB FP16->FP16 tanh-GELU table
+//   RoPE 的 cos / sin 广播张量缓存:cos / sin 只取决于(位置, j),和 head、和层都无关(只分 sliding / global 两张表),
+//     所以两种表各建一次、跨层留着,不在每层的 Q / K 上重建(重建时 RoPE 占 T = 63 预填充的 46.6%;踩坑总账 §9.45)。
+//     缓冲放在 A 槽(止于 0x86200000)和 GB_BASE(0x86400000)之间的 2 MB 空当里:每槽 256 KB、4 槽共 1 MB,
+//     止于 0x86300000;最大需求 = TMAX(64) × QD(1024) × 2 字节 = 128 KB / 槽。
+#define ROPE_CS_BASE   0x86200000u
+#define ROPE_CS_STRIDE 0x40000u
+#define CS_COS(v) (ROPE_CS_BASE + ((unsigned)(v)*2u+0u)*ROPE_CS_STRIDE)
+#define CS_SIN(v) (ROPE_CS_BASE + ((unsigned)(v)*2u+1u)*ROPE_CS_STRIDE)
+#ifndef GB_BASE
+#define GB_BASE  0x86400000u               // [gamma|bias] scratch for the HW LN op (< GELU_LUT 0x87000000)
+#endif
+
+#define HEAD_COUT VOCAB                    // VOCAB=262144 = 16*16384 (already TOUT-aligned)
+
+// ---- FP16 <-> float (CPU side) ----
+static inline u16 f2h(float f){
+    unsigned x=*(unsigned*)&f; unsigned s=(x>>16)&0x8000;
+    int e=((x>>23)&0xff)-127+15; unsigned m=x&0x7fffff;
+    if(e<=0) return (u16)s;
+    if(e>=31) return (u16)(s|0x7c00);
+    return (u16)(s|(e<<10)|(m>>13));
+}
+static inline float h2f(u16 h){
+    unsigned s=(h&0x8000)<<16; int e=(h>>10)&0x1f; unsigned m=h&0x3ff; unsigned x;
+    if(e==0){ if(m==0){x=s;} else { e=1; while(!(m&0x400)){m<<=1;e--;} m&=0x3ff; x=s|((e+112)<<23)|(m<<13);} }
+    else if(e==31){ x=s|0x7f800000|(m<<13); }
+    else { x=s|((e+112)<<23)|(m<<13); }
+    return *(float*)&x;
+}
+static void pdec(int v){
+    unsigned u; if(v<0){uart_putc('-'); u=(unsigned)(-v);} else u=(unsigned)v;
+    if(u==0){uart_putc('0');return;}
+    unsigned p=1000000000u; int st=0;
+    while(p){ unsigned d=u/p; u%=p; if(d||st){uart_putc('0'+(int)d); st=1;} p/=10; }
+}
+static inline uint32_t tnow(void){ uint32_t c; __asm__ volatile("csrr %0, 0xc00":"=r"(c)); return c; }
+#ifdef PROF
+//   -DPROF 时也记 cache_wb(D-cache 全回写 + 作废 + fence)的总拍数 / 次数 —— 和 acc_gpt2.c 的 p_cwb 同口径。
+//   纯 PS 平台上 cache_wb 的回写目的地是经 HP0 的 PS DDR,这一项单独量它的开销。cache_wb 散在各算子调用之间,
+//   所以这一项和 p_* 有重叠,不参与 other 的减法。
+static uint32_t p_cwb=0, p_cwb_n=0;
+static inline void cache_wb(void){
+    uint32_t _c=tnow();
+    __asm__ volatile("csrw 0x3a0, zero; fence" ::: "memory");
+    p_cwb += tnow()-_c; p_cwb_n++;
+}
+#else
+static inline void cache_wb(void){ __asm__ volatile("csrw 0x3a0, zero; fence" ::: "memory"); }
+#endif
+#ifndef CYC_PER_MS
+#define CYC_PER_MS 100000u
+#endif
+static void pms(uint32_t cyc){ pdec((int)(cyc/CYC_PER_MS)); uart_puts("ms"); }
+// ---- profiling (-DPROF):DSE 逐算子标定用的原始拍数 ----
+//   口径和 acc_qwen.c / acc_gpt2.c 的 [RAWcyc] 相同:整次算子调用(CSR 配置 + 各 tile + 轮询 + settle),
+//   因为 DSE 建模的就是整次调用。只打原始拍数、不打 ms:比值和时钟无关(不会被写错的 CYC_PER_MS 带偏)。
+//   不带 -DPROF 时 PB / PE 展开成空,交付固件的二进制不变。标定结果见 docs/DSE-逐算子标定.md §1.5。
+#ifdef PROF
+static uint32_t p_ma=0, p_mf=0, p_mh=0, p_ln=0, p_attn=0, p_elem=0;
+static uint32_t p_gelu=0, p_rope=0, p_kv=0, p_embed=0, p_argmax=0;
+static uint32_t p_settle=0;   // 交付配置的 settle()(每算子一个 NUL + 等 TX 空)
+static uint32_t p_lnp=0;      // ln 的 poll-only 粒度(= acc_qwen.c 的 p_rms)
+#define PB(v) uint32_t v=tnow()
+#define PE(acc,v) acc+=tnow()-v
+#else
+#define PB(v)
+#define PE(acc,v)
+#endif
+
+#ifdef NO_SETTLE
+static inline void settle(void){}
+#else
+// 交付构建不带 -DNO_SETTLE:每次算子调用后发一个 NUL 并等串口发完(1 Mbaud 下约 10 us)。这段时间落在上面每个 p_* 里,
+//   所以 -DPROF 时另外累加到 p_settle、单独打印,读逐算子拍数时可以减掉。
+static inline void settle(void){
+#ifdef PROF
+    uint32_t _s=tnow();
+#endif
+    uart_putc('\0'); while(!(REG32(UART_BASE,UART_STATUS)&UART_ST_TXEMPTY)){}
+#ifdef PROF
+    p_settle += tnow()-_s;
+#endif
+}
+#endif
+
+#ifdef BOARD
+static void DONE(void){
+    while(!(REG32(UART_BASE, UART_STATUS) & UART_ST_TXEMPTY)){}
+    __asm__ volatile("csrw 0x3a0, zero; fence" ::: "memory");
+    ((void(*)(void))0x8F000000u)();
+    for(;;){}
+}
+#else
+static void DONE(void){ for(;;){} }
+#endif
+
+// ---- feature layout: base + ((ch/TOUT)*T + t)*PIX + (ch%TOUT)*2 ----
+static inline void feat_put(uint32_t base,int Tt,int t,int ch,u16 v){
+    *(volatile u16*)(base+((unsigned)(ch/TOUT)*Tt+t)*PIX+(ch%TOUT)*2)=v;
+}
+static inline u16 feat_get(uint32_t base,int Tt,int t,int ch){
+    return *(volatile u16*)(base+((unsigned)(ch/TOUT)*Tt+t)*PIX+(ch%TOUT)*2);
+}
+#define A_CHVIEW(base,c0,Tt) ((base)+(unsigned)((c0)/TOUT)*(unsigned)(Tt)*PIX)
+
+// ================= drivers (F2W MVM / elem / softmax) =================
+static int mvm_tile(uint32_t wt,uint32_t in,uint32_t out,int Tt,int cin,int cb,int gelu){
+    int cin_dt=(cin+TOUT-1)/TOUT, cout_dt=(cb+TOUT-1)/TOUT;
+    uint32_t hc=(0u<<16)|1u; if(gelu) hc|=(1u<<24);   // 1 批(heads = 1);位 [15:8] 不进任何字段(HEADS 只取 [7:0])
+    GEMM_WR(WT_BASE, wt);                                                                 // wt_base[31:0]:W(或 B)的首地址
+    GEMM_WR(ACT_BASE, in);                                                                // act_base[31:0]:A 的首地址;A 排成 [批][⌈k/16⌉ 组][m 行][16 路] FP16
+    GEMM_WR(ACT_HSTRIDE, PIX*Tt*cin_dt);                                                  // act_hstride[31:0]:A 相邻 head 的字节距离;0 = 各批共用同一份 A(激活复用)
+    GEMM_WR(ACT_GSTRIDE, PIX*Tt);                                                         // act_gstride[31:0]:A 相邻通道组(16 路)的字节距离(紧排时 = m × 32)
+    GEMM_WR(OUT_BASE, out);                                                               // out_base[31:0]:C 的首地址;C 排成 [⌈n/16⌉ 组][批][m 行][16 路];两个步长都给,排法由软件定
+    GEMM_WR(OUT_HSTRIDE, PIX*Tt*cout_dt);                                                 // out_hstride[31:0]:C 相邻 head 的字节距离
+    GEMM_WR(OUT_GSTRIDE, PIX*Tt);                                                         // out_gstride[31:0]:C 相邻输出组的字节距离
+    GEMM_WR(WT_HSTRIDE, PIX*cin*cout_dt);                                                 // wt_hstride[31:0]:W 相邻 head(批)的字节距离
+    GEMM_WR(WT_GSTRIDE, PIX*cin);                                                         // wt_gstride[31:0]:W 相邻 16 路组的字节距离:aw 时组沿输出(n)方向,abt 时组沿归约(k)方向
+    GEMM_WR(N, cb);                                                                       // n[15:0]:输出个数(元素个数)
+    GEMM_WR(K, cin);                                                                      // k[15:0]:归约长度(元素个数)
+    GEMM_WR(M, Tt);                                                                       // m[15:0]:每个 A head 的行数(token 数)
+    GEMM_WR(SCALE, 0x3e000);                                                              // out_scale[19:0]:输出乘的系数(FP20;注意力里是 1/sqrt(d),别处写 1.0 = 0x3E000)
+    GEMM_WR(HEADS, ACC_FLD(GEMM_HEADS, hc) | ACC_FLD(GEMM_ACT_PER_WT_MINUS1, hc >> 16));  // heads[7:0] B 的 head 数(= 批数),不能为 0;act_per_wt_minus1[23:16] 每个 B head 对应的 A head 数 - 1(GQA)
+    GEMM_WR(POST, ACC_FLD(GEMM_GELU_EN, hc >> 24) | ACC_FLD(GEMM_BIAS_EN, hc >> 25));     // gelu_en[0] 1 = 输出过 GELU;bias_en[1] 1 = 加偏置(addr.bias_base)
+    GEMM_WR(BIAS_BASE, 0);                                                                // bias_base[31:0]:偏置首地址(mode.post.bias_en = 1 时用):n 个 FP16 紧排,第 j 个输出组读第 j 拍(16 个)
+    GEMM_START(GEMM_SUBFUNC_AW);
+    int to=TO_POLL; uint32_t rd=0;
+    while(rd!=1&&--to>0) rd=GEMM_DONE();
+    settle();
+    return to>0?0:1;
+}
+#ifdef MULTITILE
+static int mvm_tile_multi(uint32_t wt,uint32_t in,uint32_t out,int Tt,int cin,int wt_grp,int ntile,int gelu){
+    uint32_t hc=(0u<<16)|((unsigned)ntile<<8)|(unsigned)ntile; if(gelu) hc|=(1u<<24);
+    GEMM_WR(WT_BASE, wt);                                                                 // wt_base[31:0]:W(或 B)的首地址
+    GEMM_WR(ACT_BASE, in);                                                                // act_base[31:0]:A 的首地址;A 排成 [批][⌈k/16⌉ 组][m 行][16 路] FP16
+    GEMM_WR(ACT_HSTRIDE, 0);                                                              // act_hstride[31:0]:A 相邻 head 的字节距离;0 = 各批共用同一份 A(激活复用)
+    GEMM_WR(ACT_GSTRIDE, PIX*Tt);                                                         // act_gstride[31:0]:A 相邻通道组(16 路)的字节距离(紧排时 = m × 32)
+    GEMM_WR(OUT_BASE, out);                                                               // out_base[31:0]:C 的首地址;C 排成 [⌈n/16⌉ 组][批][m 行][16 路];两个步长都给,排法由软件定
+    GEMM_WR(OUT_HSTRIDE, PIX*Tt);                                                         // out_hstride[31:0]:C 相邻 head 的字节距离
+    GEMM_WR(OUT_GSTRIDE, PIX*Tt);                                                         // out_gstride[31:0]:C 相邻输出组的字节距离
+    GEMM_WR(WT_HSTRIDE, PIX*wt_grp);                                                      // wt_hstride[31:0]:W 相邻 head(批)的字节距离
+    GEMM_WR(WT_GSTRIDE, PIX*wt_grp);                                                      // wt_gstride[31:0]:W 相邻 16 路组的字节距离:aw 时组沿输出(n)方向,abt 时组沿归约(k)方向
+    GEMM_WR(N, TOUT);                                                                     // n[15:0]:输出个数(元素个数)
+    GEMM_WR(K, cin);                                                                      // k[15:0]:归约长度(元素个数)
+    GEMM_WR(M, Tt);                                                                       // m[15:0]:每个 A head 的行数(token 数)
+    GEMM_WR(SCALE, 0x3e000);                                                              // out_scale[19:0]:输出乘的系数(FP20;注意力里是 1/sqrt(d),别处写 1.0 = 0x3E000)
+    GEMM_WR(HEADS, ACC_FLD(GEMM_HEADS, hc) | ACC_FLD(GEMM_ACT_PER_WT_MINUS1, hc >> 16));  // heads[7:0] B 的 head 数(= 批数),不能为 0;act_per_wt_minus1[23:16] 每个 B head 对应的 A head 数 - 1(GQA)
+    GEMM_WR(POST, ACC_FLD(GEMM_GELU_EN, hc >> 24) | ACC_FLD(GEMM_BIAS_EN, hc >> 25));     // gelu_en[0] 1 = 输出过 GELU;bias_en[1] 1 = 加偏置(addr.bias_base)
+    GEMM_WR(BIAS_BASE, 0);                                                                // bias_base[31:0]:偏置首地址(mode.post.bias_en = 1 时用):n 个 FP16 紧排,第 j 个输出组读第 j 拍(16 个)
+    GEMM_START(GEMM_SUBFUNC_AW);
+    int to=TO_POLL; uint32_t rd=0;
+    while(rd!=1&&--to>0) rd=GEMM_DONE();
+    settle();
+    return to>0?0:1;
+}
+#define HW_HEAD_MAX 255
+#endif
+// HW element-wise: mode 0=add, 2=mul, 3=gelu(A). in-place safe. DMA/DRAM only.
+//   调用形状:Tt=1 时 feat[1,C] 本来就连续(通道片跨度 = 1 拍),按「1 个通道片 × 1 行 × cin_dt 个像素」发,
+//   每笔突发是 AXI_BURST_LEN 拍,而按通道片发是 1 拍(docs/DSE-逐算子标定.md §5.4.8)。逐元素运算只换遍历顺序,结果逐位相同;
+//   -DELEM_SLICED 按通道片形状(cin_dt 个通道片 × 1 × Tt)发,做对照。Win 字段 16 位。
+#if !defined(ELEM_SLICED)
+#define ELEM_FLAT 1
+#endif
+static int hw_elem(uint32_t a,uint32_t b,uint32_t out,int Tt,int cb,int mode){
+    int cin_dt=(cb+TOUT-1)/TOUT;
+    int ch=cin_dt, w=Tt; uint32_t st=(uint32_t)PIX*(uint32_t)Tt;
+#ifdef ELEM_FLAT
+    if(Tt==1 && cin_dt<=0xFFFF){ ch=1; w=cin_dt; st=(uint32_t)PIX*(uint32_t)cin_dt; }
+#endif
+    ELEM_WR(A_BASE, a);               // a_base[31:0]:A 的首地址;A、B、输出都排成 [⌈n/16⌉ 组][rows 行][t 个 token][16 路] FP16
+    ELEM_WR(IN_GSTRIDE, st);          // in_gstride[31:0]:A、B 相邻通道组的字节距离(紧排时 = rows × t × 32)
+    ELEM_WR(IN_RSTRIDE, st);          // in_rstride[31:0]:A、B 相邻两行的字节距离(紧排时 = t × 32;rows = 1 时不用)
+    ELEM_WR(OUT_BASE, out);           // out_base[31:0]:输出首地址
+    ELEM_WR(OUT_GSTRIDE, st);         // out_gstride[31:0]:输出相邻通道组的字节距离
+    ELEM_WR(OUT_RSTRIDE, st);         // out_rstride[31:0]:输出相邻两行的字节距离
+    ELEM_WR(N, (uint32_t)ch * TOUT);  // n[19:0]:通道数(元素个数,20 位:最多 1,048,560 个 = 65535 组;Qwen 的 lm_head 一次 151,936 个);组数 ⌈n/16⌉ 由硬件算
+    ELEM_WR(ROWS, 1);                 // rows[15:0]:行数(transformer 里一律 1)
+    ELEM_WR(T, (uint32_t)w);          // t[15:0]:每行的 token 数
+    ELEM_WR(B_BASE, b);               // b_base[31:0]:B 的首地址(和 A 同一套步长)
+    ELEM_START((uint32_t)mode);
+    int to=TO_POLL; uint32_t rd=0;
+    while(rd!=1&&--to>0) rd=ELEM_DONE();
+    settle();
+    return to>0?0:1;
+}
+static inline int hw_elem_add(uint32_t a,uint32_t b,uint32_t o,int Tt,int cb){ return hw_elem(a,b,o,Tt,cb,0); }
+static inline int hw_elem_mul(uint32_t a,uint32_t b,uint32_t o,int Tt,int cb){ return hw_elem(a,b,o,Tt,cb,2); }
+// Large-cb ELEM bypass (see acc_qwen.c): chunk to <=1024 groups; the lm_head accumulation (cb=VOCAB) needs it.
+#define ELEM_CB_MAX (1024*TOUT)
+//   -DELEM_FLAT:Tt=1 时一次发完。分块防的错位只出现在「上千个 1 拍突发的通道片」形状上;Tt=1 走长突发形状,
+//   板上 -DELEMTEST 对 VOCAB 整段单发逐位比对 0 错(docs/性能优化与问题定位-台账.md §2)。
+static int hw_elem_add_big(uint32_t a,uint32_t b,uint32_t o,int Tt,int cb){
+    int rc=0;
+#ifdef ELEM_FLAT
+    if(Tt==1 && (cb+TOUT-1)/TOUT<=0xFFFF) return hw_elem_add(a,b,o,Tt,cb);
+#endif
+    for(int c0=0;c0<cb;c0+=ELEM_CB_MAX){
+        int cc=cb-c0; if(cc>ELEM_CB_MAX) cc=ELEM_CB_MAX;
+        uint32_t off=(unsigned)(c0/TOUT)*(unsigned)Tt*PIX;
+        rc|=hw_elem_add(a+off,b+off,o+off,Tt,cc);
+    }
+    return rc;
+}
+
+// full F2W MVM: out[T,cout] = in[T,cin] @ W[cin,cout], cout tiled by TOUT, reduction chunked >RED_MAX.
+static int mvm_f2w(uint32_t wt,uint32_t in,uint32_t out,int Tt,int cin,int cout){
+    int cin_pad=((cin+TOUT-1)/TOUT)*TOUT, rc=0;
+#ifdef MULTITILE
+    if((cout%TOUT)==0){
+        int total=cout/TOUT;
+        if(cin<=RED_MAX){
+            for(int t0=0;t0<total;t0+=HW_HEAD_MAX){
+                int nt=total-t0; if(nt>HW_HEAD_MAX) nt=HW_HEAD_MAX;
+                rc|=mvm_tile_multi(wt+(unsigned)t0*cin_pad*PIX, in, out+(unsigned)t0*Tt*PIX,
+                                   Tt, cin, cin_pad, nt, 0);
+            }
+            return rc;
+        }else{
+            int first=1;
+            for(int ci0=0;ci0<cin;ci0+=RED_MAX){
+                int cbk=cin-ci0; if(cbk>RED_MAX) cbk=RED_MAX;
+                uint32_t in_b=in+(unsigned)(ci0/TOUT)*Tt*PIX;
+                uint32_t dst=first?out:A_PART;
+                for(int t0=0;t0<total;t0+=HW_HEAD_MAX){
+                    int nt=total-t0; if(nt>HW_HEAD_MAX) nt=HW_HEAD_MAX;
+                    rc|=mvm_tile_multi(wt+((unsigned)t0*cin_pad+ci0)*PIX, in_b, dst+(unsigned)t0*Tt*PIX,
+                                       Tt, cbk, cin_pad, nt, 0);
+                }
+                if(!first) rc|=hw_elem_add_big(out,A_PART,out,Tt,cout);
+                first=0;
+            }
+            return rc;
+        }
+    }
+#endif
+    for(int co0=0;co0<cout;co0+=TOUT){
+        int cb=cout-co0; if(cb>TOUT) cb=TOUT;
+        uint32_t out_b=out+(unsigned)(co0/TOUT)*Tt*PIX;
+        if(cin<=RED_MAX){
+            rc|=mvm_tile(wt+(unsigned)(co0/TOUT)*cin_pad*PIX, in, out_b, Tt, cin, cb, 0);
+        }else{
+            int first=1;
+            for(int ci0=0;ci0<cin;ci0+=RED_MAX){
+                int cbk=cin-ci0; if(cbk>RED_MAX) cbk=RED_MAX;
+                uint32_t wt_b=wt+((unsigned)(co0/TOUT)*cin_pad+ci0)*PIX;
+                uint32_t in_b=in+(unsigned)(ci0/TOUT)*Tt*PIX;
+                if(first){ rc|=mvm_tile(wt_b,in_b,out_b,Tt,cbk,cb,0); first=0; }
+                else{ rc|=mvm_tile(wt_b,in_b,A_PART,Tt,cbk,cb,0); rc|=hw_elem_add(out_b,A_PART,out_b,Tt,cb); }
+            }
+        }
+    }
+    return rc;
+}
+
+// Softmax: per-row over C columns. need_mask=1 -> CAUSAL (row i sees cols j<=i).
+// ---- 投影:PROJ(格式, 权重, 输入, 输出, Tt, cin, cout) ----
+//   FP16 构建:就是 mvm_f2w(格式那一项不展开)。-DMXW:格式 = 版图头的 WF_<矩阵>(DSE 的精度搜索选的),
+//   < 0 留在 FP16 GEMM,0 / 1 走 MX 算子(MXFP4 / MXINT8 权重,FP16 输出)。Gemma 的投影都没有偏置。
+//   lm_head 的权重地址用 OFF_HEAD_W:FP16 时就是 OFF_LM_HEAD(F2W,也是嵌入表);MX 时是另打的一份 MX 权重流。
+#ifdef MXW
+static int proj(int wf,uint32_t wt,uint32_t in,uint32_t out,int Tt,int cin,int cout){
+    if(wf<0) return mvm_f2w(wt,in,out,Tt,cin,cout);
+    //   权重流是 [cout 行][cin] 的 MX 布局;激活 / 输出是特征图布局 [C/16][Tt][16],组距 = Tt·PIX、token 距 = PIX。
+    //   输入是前一个硬件算子经 DMA 写的,起跑前不用 cache_wb(和 mvm_f2w 一样,调用方在之后 cache_wb)。
+    int rc=mxv_run(in,wt,out,(unsigned)cin,(unsigned)cout,wf,(unsigned)Tt,(uint32_t)(PIX*Tt),PIX,(uint32_t)(PIX*Tt),PIX);
+    if(rc){ uart_puts("\n[MXW] proj rc="); pdec(rc); uart_puts("\n"); }
+    return rc;
+}
+#define PROJ(wf,wt,in,out,Tt,cin,cout) proj((wf),(wt),(in),(out),(Tt),(cin),(cout))
+#else
+#define PROJ(wf,wt,in,out,Tt,cin,cout) mvm_f2w((wt),(in),(out),(Tt),(cin),(cout))
+#endif
+#ifndef OFF_HEAD_W
+#define OFF_HEAD_W OFF_LM_HEAD
+#endif
+
+static int hw_softmax(uint32_t in,uint32_t out,int Tt,int C,int need_mask){
+    int cdt=(C+TOUT-1)/TOUT;
+    SOFTMAX_WR(MASK, need_mask);      // mask_en[0]:1 = 因果掩码
+    SOFTMAX_WR(IN_BASE, in);          // in_base[31:0]:输入首地址;一个 head 排成 [⌈n/16⌉ 组][m 行][16 路] FP16
+    SOFTMAX_WR(HSTRIDE, PIX*Tt*cdt);  // hstride[31:0]:相邻 head 的字节距离,输入输出共用(输出不能换排法)
+    SOFTMAX_WR(IN_GSTRIDE, PIX*Tt);   // in_gstride[31:0]:输入相邻通道组的字节距离(紧排时 = m × 32)
+    SOFTMAX_WR(OUT_BASE, out);        // out_base[31:0]:输出首地址,排法同输入
+    SOFTMAX_WR(OUT_GSTRIDE, PIX*Tt);  // out_gstride[31:0]:输出相邻通道组的字节距离
+    SOFTMAX_WR(HEADS, 1);             // heads[15:0]:head 数
+    SOFTMAX_WR(N, C);                 // n[15:0]:一行的长度(注意力里是 key 数);通道组数 ⌈n/16⌉ 由硬件算,超出 n 的那几路按最负值处理
+    SOFTMAX_WR(M, Tt);                // m[15:0]:每个 head 的行数(注意力里是 query 数)
+    SOFTMAX_WR(MASK_OFFSET, 0);       // mask_offset[15:0]:掩码时第 r 行保留前 mask_offset + r + 1 个
+    
+    SOFTMAX_START(SOFTMAX_SUBFUNC_SOFTMAX);
+    int to=TO_POLL; uint32_t rd=0; while(rd!=1&&--to>0) rd=SOFTMAX_DONE();
+    settle();
+    return to>0?0:1;
+}
+
+// ================= HW RMSNorm (LN op rms_mode) -- generalized over C channels =================
+static uint32_t real_to_FP20(unsigned FP32_i){
+    unsigned s=(FP32_i>>31)&1, e=(FP32_i>>23)&0xff, f=FP32_i&0x7fffff; unsigned o_e,o_m;
+    if(e<84) return (s<<19);
+    if(e>=159) return (s<<19)|(0x3e<<13)|0x1fff;
+    if(e>=97){ o_e=e-96; unsigned m=f>>10; if((f>>9)&1){m+=1; if(m>=0x2000){m=0;o_e++;}} o_m=m&0x1fff; }
+    else { o_e=0; unsigned mant=(1u<<23)|f; unsigned r=97-e; unsigned m=mant>>(r+10); if((mant>>(r+9))&1)m+=1; o_m=m&0x1fff; }
+    return (s<<19)|((o_e&0x3f)<<13)|(o_m&0x1fff);
+}
+static inline uint32_t f32_to_fp20(float x){ unsigned X=*(unsigned*)&x; return real_to_FP20(X); }
+// gamma/bias region: [gamma(1+w) FP16 pad(C)][0 bias FP16 pad(C)] in PL-DDR (natural channel order).
+static uint32_t gb_fill(uint32_t dst,unsigned goff,int C){
+    int pad=((C+TOUT-1)/TOUT)*TOUT;
+    const volatile u16 *g=(const volatile u16*)(WT_BLOB+goff);
+    volatile u16 *d=(volatile u16*)dst;
+    for(int c=0;c<pad;c++) d[c]=(c<C)?g[c]:0;
+    for(int c=0;c<pad;c++) d[pad+c]=0;
+    return dst;
+}
+static int hw_rmsnorm(uint32_t gb,uint32_t in,uint32_t out,int Tt,int C){
+    int chin_dt=(C+TOUT-1)/TOUT;
+    uint32_t fp20=f32_to_fp20(1.0f/(float)C);
+    LN_WR(GB_BASE, gb);          // gb_base[31:0]:γ 的地址(⌈n/16⌉ 拍),β 紧跟在后
+    LN_WR(IN_BASE, in);          // in_base[31:0]:输入首地址;输入排成 [⌈n/16⌉ 组][m 个 token][16 路] FP16
+    LN_WR(IN_GSTRIDE, PIX*Tt);   // in_gstride[31:0]:输入相邻通道组的字节距离(紧排时 = m × 32);m = 1 且它 = 32 时按「通道组连续」成串读
+    LN_WR(OUT_BASE, out);        // out_base[31:0]:输出首地址,排法同输入
+    LN_WR(OUT_GSTRIDE, PIX*Tt);  // out_gstride[31:0]:输出相邻通道组的字节距离
+    LN_WR(N, C);                 // n[15:0]:通道数(元素个数;组数 ⌈n/16⌉ 由硬件算,不足一组的那几路 x / γ / β 要是 0)
+    LN_WR(M, Tt);                // m[15:0]:token 数
+    LN_WR(M_VALID, Tt);          // m_valid[15:0]:前多少个 token 有效;后面的 token 输出写 0
+    LN_WR(INV_N, fp20);          // inv_n[19:0]:1 / 有效通道数,FP20(1 位符号 + 6 位指数(偏置 31)+ 13 位尾数),软件算
+    LN_WR(NORM, LN_RMS_MASK);    // rms[0]:0 = LayerNorm,1 = RMSNorm(不减均值);RMSNorm(CSR v1 写 3 = 两个模式位)
+    LN_START(LN_SUBFUNC_NORM);
+    // 只算轮询的那一段另累加到 p_lnp,粒度和 acc_qwen.c 的 p_rms 相同;p_ln 是整次调用(还含 RMSN 宏里的整块 cache_wb()
+    //   和 settle),两者差 2 倍以上。拿哪个去对模型要分清(docs/DSE-逐算子标定.md §1.5.4)。
+    PB(_lp); int to=TO_POLL; uint32_t rd=0; while(rd!=1&&--to>0) rd=LN_DONE(); PE(p_lnp,_lp);
+    settle();
+    return to>0?0:1;
+}
+#define RMSN(in,out,gb,Tt,C) do{ hw_rmsnorm((gb),(in),(out),(Tt),(C)); cache_wb(); }while(0)
+
+// per-norm [gamma|bias] scratch, built once at startup.
+#define GB_DPAD  ((((D)+TOUT-1)/TOUT)*TOUT)
+#define GB_HPAD  ((((HD)+TOUT-1)/TOUT)*TOUT)
+#define GB_DSTR  (2u*(unsigned)GB_DPAD*2u)
+#define GB_HSTR  (2u*(unsigned)GB_HPAD*2u)
+static uint32_t GB_LN_IN[NBLK],GB_LN_PA[NBLK],GB_LN_PF[NBLK],GB_LN_PO[NBLK],GB_QN[NBLK],GB_KN[NBLK],GB_LNF;
+static void rms_init(void){
+    uint32_t p=GB_BASE;
+    for(int i=0;i<NBLK;i++){ GB_LN_IN[i]=gb_fill(p,OFF_LN_IN[i],D); p+=GB_DSTR; }
+    for(int i=0;i<NBLK;i++){ GB_LN_PA[i]=gb_fill(p,OFF_LN_PA[i],D); p+=GB_DSTR; }
+    for(int i=0;i<NBLK;i++){ GB_LN_PF[i]=gb_fill(p,OFF_LN_PF[i],D); p+=GB_DSTR; }
+    for(int i=0;i<NBLK;i++){ GB_LN_PO[i]=gb_fill(p,OFF_LN_PO[i],D); p+=GB_DSTR; }
+    GB_LNF=gb_fill(p,OFF_LNF,D); p+=GB_DSTR;
+    for(int i=0;i<NBLK;i++){ GB_QN[i]=gb_fill(p,OFF_QN[i],HD); p+=GB_HSTR; }
+    for(int i=0;i<NBLK;i++){ GB_KN[i]=gb_fill(p,OFF_KN[i],HD); p+=GB_HSTR; }
+    cache_wb();
+}
+
+// ================= tanh-GELU LUT (CPU table load, no soft-float) =================
+//   The 65536-entry FP16->FP16 table is baked by pack_gemma.py (numpy tanh, byte-faithful to
+//   gelu_pytorch_tanh) and just copied here -- no on-board transcendental.
+#ifndef HW_ELEM_GELU_NEW   // 走 elem 查表时用不着 CPU 那张表
+static void gelu_lut_load(void){
+    const volatile u16 *src=(const volatile u16*)(WT_BLOB+OFF_GELU_LUT);
+    for(unsigned i=0;i<65536;i++) GELU_LUT[i]=src[i];
+    cache_wb();
+}
+static void cpu_gelu(uint32_t base,int Tt,int cb){
+    if(Tt==1){ volatile u16 *p=(volatile u16*)(uintptr_t)base; for(int c=0;c<cb;c++) p[c]=GELU_LUT[p[c]]; }
+    else for(int t=0;t<Tt;t++)for(int c=0;c<cb;c++) feat_put(base,Tt,t,c, GELU_LUT[feat_get(base,Tt,t,c)]);
+}
+#endif
+//   -DHW_ELEM_GELU_NEW:GELU 走 elem 的 mode 3 查表 —— 要烧 GPT-2 那颗 bit(ELEM_GELU + ELEM_GELU_NEW,
+//   表 = gelu_new_lut.hex,和 gelu_pytorch_tanh 同一个 tanh 式)。和本固件 CPU 那张表(权重包里的)比:|x| ≤ 2 处最多差 1 ulp,
+//   另外是次正规数输入冲成 0、x < −2 的负尾(绝对值 < 1e-3)的差别;判据:板上 3 个提示词 × 8 个 token 与 golden 逐个相同。
+//   调用前要 cache_wb()(DMA 读 DRAM),调用后 cache_wb()(CPU 若要读);原地写。
+#ifdef HW_ELEM_GELU_NEW
+#define APPLY_GELU(base,Tt,cb) hw_elem((base),(base),(base),(Tt),(cb),3)
+#else
+#define APPLY_GELU(base,Tt,cb) cpu_gelu((base),(Tt),(cb))
+#endif
+
+// ================= token embed (from tied lm_head F2W) x sqrt(D) =================
+static void token_embed(const int *ids,int Tt){
+    const volatile u16 *lm=(const volatile u16*)(WT_BLOB+OFF_LM_HEAD);
+    const unsigned chin_pad=(((unsigned)D+TOUT-1)/TOUT)*TOUT;
+    for(int t=0;t<Tt;t++){
+        unsigned tok=(unsigned)ids[t], g=(tok/TOUT)*chin_pad, lane=tok%TOUT;
+        for(int c=0;c<D;c++) feat_put(A_X,Tt,t,c, f2h(h2f(lm[(g+(unsigned)c)*TOUT+lane])*EMB_SCALE));
+    }
+    cache_wb();
+}
+
+// ================= RoPE (rotate_half, dual freq) on HARDWARE (3 elem ops) =================
+//   cos/sin 缓存的状态:每种表(0=local/sliding、1=global)记下它是按哪个 Tt 建的、建了几个通道。
+//   只有「同一个 Tt 且已建的通道数覆盖得住本次的 C」才复用 —— 不依赖「Q 一定先于 K 被调用」。
+#ifndef ROPE_CS_NOCACHE
+static int g_cs_tt[2] = {-1,-1};
+static int g_cs_c [2] = { 0, 0};
+#endif
+static void apply_rope(uint32_t base,int Tt,int nheads,int pos0,unsigned off_cos,unsigned off_sin){
+    const volatile u16 *rc=(const volatile u16*)(WT_BLOB+off_cos);
+    const volatile u16 *rs=(const volatile u16*)(WT_BLOB+off_sin);
+    const int H=HD/2, C=nheads*HD;
+    uint32_t cosb=A_SMAX, sinb=A_OHEAD;
+    int reuse=0;
+#ifndef ROPE_CS_NOCACHE
+    //   只给 prefill(Tt>1、pos0==0)用;decode 的 Tt=1 量很小,每次现建 cos / sin。
+    if(Tt>1 && pos0==0){
+        int v = (off_cos==OFF_ROPE_COS_G) ? 1 : 0;
+        cosb = CS_COS(v); sinb = CS_SIN(v);
+        reuse = (g_cs_tt[v]==Tt && g_cs_c[v]>=C);
+        if(!reuse){ g_cs_tt[v]=Tt; g_cs_c[v]=C; }
+    }
+#endif
+    for(int t=0;t<Tt;t++){
+        const volatile u16 *ct=rc+(unsigned)(pos0+t)*HD;
+        const volatile u16 *st=rs+(unsigned)(pos0+t)*HD;
+        for(int h=0;h<nheads;h++){ int c0=h*HD;
+            for(int j=0;j<HD;j++){
+                if(!reuse){
+                    feat_put(cosb,Tt,t,c0+j, ct[j]);                       // cos broadcast per head
+                    feat_put(sinb,Tt,t,c0+j, st[j]);                       // sin broadcast per head
+                }
+                u16 xr=(j<H)?(u16)(feat_get(base,Tt,t,c0+j+H)^0x8000u)     // rotate_half + negate (first half)
+                            :       feat_get(base,Tt,t,c0+j-H);
+                feat_put(A_SCORE,Tt,t,c0+j, xr);
+            }
+        }
+    }
+    cache_wb();
+    //   ⚠第 2 个 hw_elem 把 A_SMAX 当**输出**:走缓存时 cos 在专用槽里、A_SMAX 空着可用;
+    //     不走缓存时 cos 就在 A_SMAX,而它已被第 1 个 hw_elem 消费完 —— 两条路都对。
+    hw_elem_mul(base,   cosb, A_KT,   Tt, C);     // a   = x   .* cos
+    hw_elem_mul(A_SCORE,sinb, A_SMAX, Tt, C);     // b   = rot .* sin
+    hw_elem_add(A_KT,   A_SMAX, base, Tt, C);     // out = a + b
+}
+
+// ================= query scale 2^-4 folded into K (exact FP16 exponent shift) =================
+static inline u16 h_scale16(u16 h){
+    unsigned e=(h>>10)&0x1Fu;
+    if(e>4u&&e<31u) return (u16)(h-(4u<<10));
+    if(e==0u&&!(h&0x3FFu)) return h;                          // +-0
+    return f2h(h2f(h)*0.0625f);                               // denormal/e<=4/inf/nan
+}
+static void scale16_feat(uint32_t base,int Tt,int C){
+    for(int t=0;t<Tt;t++)for(int c=0;c<C;c++) feat_put(base,Tt,t,c, h_scale16(feat_get(base,Tt,t,c)));
+    cache_wb();
+}
+
+// ================= misc CPU glue =================
+static void residual_add(uint32_t x,uint32_t y,int Tt,int C){ cache_wb(); hw_elem_add(x,y,x,Tt,C); }
+static void prefill_pad(uint32_t base,int Tt,int C){
+    int pad=((C+TOUT-1)/TOUT)*TOUT;
+    for(int t=0;t<Tt;t++)for(int c=C;c<pad;c++) feat_put(base,Tt,t,c, 0xfbff);   // -65504
+}
+// arrange kv-head K into F2W weight W[chin=d][chout=tk]=K[tk][c0+d] (K^T). cin_pad=pad(HD).
+static void arrange_kT(uint32_t dst,uint32_t ksrc,int Tt,int c0){
+    int cin_pad=((HD+TOUT-1)/TOUT)*TOUT;
+    for(int tk=0;tk<Tt;tk++)for(int d=0;d<HD;d++)
+        *(volatile u16*)(dst+((unsigned)(tk/TOUT)*cin_pad+d)*PIX+(tk%TOUT)*2) = feat_get(ksrc,Tt,tk,c0+d);
+}
+// argmax over VOCAB FP16 logits via monotonic uint16 key (no soft-float).
+static int argmax_logits(void){
+    const volatile u16 *L=(const volatile u16*)(uintptr_t)A_LOGIT;
+    u16 h0=L[0]; u16 bkey=(u16)(h0^((h0&0x8000u)?0xFFFFu:0x8000u)); int best=0;
+    for(int c=1;c<VOCAB;c++){
+        u16 h=L[c]; u16 key=(u16)(h^((h&0x8000u)?0xFFFFu:0x8000u));
+        if(key>bkey){ bkey=key; best=c; }
+    }
+    return best;
+}
+
+#ifdef HW_ARGMAX
+//   -DHW_ARGMAX(同 acc_qwen.c 的 hw_argmax_logits):lm_head 的 argmax 走 softmax 引擎旁路,读 SOFTMAX_RD(ARGMAX) = {maxFP16, argmax16}。
+//   softmax 的通道字段 ≤ 65520 → VOCAB = 262144 分 5 段(65520 = 4095 组 × 16,段边界对齐通道片);
+//   段间用与 argmax_logits 同款单调键归并,严格 >、先段先得,与 CPU 版语义相同。softmax 的数值写到 A_SMAX 当废料。
+//   超时回退 CPU 版。CPU 版每 token 约 1,028 万拍(全词表扫一遍)。
+static int hw_softmax(uint32_t in,uint32_t out,int Tt,int C,int need_mask);
+static int hw_argmax_logits(void){
+    const unsigned segC=65520u;
+    unsigned best_key=0; int best=-1;
+    for(unsigned off=0; off<VOCAB; off+=segC){
+        unsigned C=(VOCAB-off<segC)?(VOCAB-off):segC;
+        if(hw_softmax(A_LOGIT+off*2u, A_SMAX, 1, (int)C, 0)) return argmax_logits();
+        uint32_t p=SOFTMAX_RD(ARGMAX);
+        u16 mv=(u16)(p>>16); unsigned idx=(p&0xFFFFu);
+        unsigned key=(unsigned)(u16)(mv^((mv&0x8000u)?0xFFFFu:0x8000u));
+        if(best<0 || key>best_key){ best_key=key; best=(int)(off+idx); }
+    }
+    return best;
+}
+#define ARGMAX_LOGITS() hw_argmax_logits()
+#else
+#define ARGMAX_LOGITS() argmax_logits()
+#endif
+
+// ================= KV cache (-DKV_CACHE): O(T)->O(1) incremental decode =================
+//   Token-major per layer, single kv head (KVD=HD=256). K stored POST-RoPE+QK-norm+scale (position &
+//   query-scale baked in). V token-major. Decode rebuilds K^T from cache each step (arrange_kT_cache).
+#ifdef KV_CACHE
+#ifndef MAX_TOKEN
+#define MAX_TOKEN ((unsigned)TMAX)
+#endif
+#ifndef KV_BASE
+#define KV_BASE 0x88000000u
+#endif
+#define KV_GRP      (KVD/TOUT)                       // 16
+#define KV_LAYER_SZ (2u*(unsigned)KV_GRP*MAX_TOKEN*PIX)
+#define KCACHE(l)   (KV_BASE + (unsigned)(l)*KV_LAYER_SZ)
+#define VCACHE(l)   (KCACHE(l) + (unsigned)KV_GRP*MAX_TOKEN*PIX)
+static inline void kv_put(uint32_t base,int tok,int ch,u16 v){
+    *(volatile u16*)(base+(unsigned)(ch/TOUT)*MAX_TOKEN*PIX+(unsigned)tok*PIX+(unsigned)(ch%TOUT)*2)=v;
+}
+static inline u16 kv_get(uint32_t base,int tok,int ch){
+    return *(volatile u16*)(base+(unsigned)(ch/TOUT)*MAX_TOKEN*PIX+(unsigned)tok*PIX+(unsigned)(ch%TOUT)*2);
+}
+static int g_kv_prefill=0;
+// cached K -> F2W weight W[chin=d][chout=tk]=Kcache[tk][d] over Lp tokens. cin_pad=pad(HD).
+static void arrange_kT_cache(uint32_t dst,uint32_t kc,int Lp){
+    int cin_pad=((HD+TOUT-1)/TOUT)*TOUT;
+    for(int tk=0;tk<Lp;tk++)for(int d=0;d<HD;d++)
+        *(volatile u16*)(dst+((unsigned)(tk/TOUT)*cin_pad+d)*PIX+(tk%TOUT)*2) = kv_get(kc,tk,d);
+}
+#endif
+
+// ================= attention (GQA, single kv head, CAUSAL) =================
+static void attention(int Tt){
+    cache_wb();
+    arrange_kT(A_KT,A_KN,Tt,0);                 // K^T for the single kv head (already RoPE'd + scaled)
+    cache_wb();
+    for(int hh=0;hh<NH;hh++){
+        int c0=hh*HD;                           // query head channel in A_QN
+        uint32_t v_head=A_V;                    // single kv head at channel 0
+        mvm_f2w(A_KT,A_CHVIEW(A_QN,c0,Tt),A_SCORE,Tt,HD,Tt);   // scores[Tt,Tt] = Q_h . K^T
+        cache_wb();
+        prefill_pad(A_SCORE,Tt,Tt); cache_wb();
+        hw_softmax(A_SCORE,A_SMAX,Tt,Tt,1);     // causal
+        cache_wb();
+#ifdef MULTITILE
+        mvm_tile_multi(v_head, A_SMAX, A_CHVIEW(A_ATTN,c0,Tt), Tt, Tt, Tt, HD/TOUT, 0);
+#else
+        for(int g=0; g*TOUT<HD; g++)
+            mvm_tile(v_head+(unsigned)g*Tt*PIX, A_SMAX, A_CHVIEW(A_ATTN,c0,Tt)+(unsigned)g*Tt*PIX, Tt, Tt, TOUT, 0);
+#endif
+        cache_wb();
+    }
+    cache_wb();
+}
+
+// ================= one transformer block (Gemma pre/post-norm) =================
+static void block(int i,uint32_t x,int Tt){
+    unsigned oc=SLIDING[i]?OFF_ROPE_COS_L:OFF_ROPE_COS_G;
+    unsigned os=SLIDING[i]?OFF_ROPE_SIN_L:OFF_ROPE_SIN_G;
+    PB(_l1); RMSN(x,A_LN,GB_LN_IN[i],Tt,D); PE(p_ln,_l1);            // input_layernorm
+    PB(_qkv); PROJ(WF_Q,WT_BLOB+OFF_Q[i],A_LN,A_Q,Tt,D,QD);            // q_proj [QD,D] no bias
+    PROJ(WF_K,WT_BLOB+OFF_K[i],A_LN,A_K,Tt,D,KVD);                     // k_proj [KVD,D]
+    PROJ(WF_V,WT_BLOB+OFF_V[i],A_LN,A_V,Tt,D,KVD); PE(p_ma,_qkv);      // v_proj [KVD,D]
+    cache_wb();
+    PB(_qn); for(int h=0;h<NH;h++)                                   // QK-norm: per-head RMSNorm over HD
+        hw_rmsnorm(GB_QN[i],A_CHVIEW(A_Q,h*HD,Tt),A_CHVIEW(A_QN,h*HD,Tt),Tt,HD);
+    hw_rmsnorm(GB_KN[i],A_K,A_KN,Tt,HD); PE(p_ln,_qn);
+    cache_wb();
+    PB(_rp); apply_rope(A_QN,Tt,NH ,0,oc,os);                        // dual-freq RoPE
+    apply_rope(A_KN,Tt,NKV,0,oc,os);
+    scale16_feat(A_KN,Tt,KVD); PE(p_rope,_rp);                       // query scale 2^-4 folded into K
+    cache_wb();
+#ifdef KV_CACHE
+    if(g_kv_prefill){                                                // prefill: stash post-RoPE+scaled K, V
+        PB(_kv);
+        for(int t=0;t<Tt;t++)for(int ch=0;ch<KVD;ch++){
+            kv_put(KCACHE(i),t,ch, feat_get(A_KN,Tt,t,ch));
+            kv_put(VCACHE(i),t,ch, feat_get(A_V,Tt,t,ch));
+        }
+        PE(p_kv,_kv);
+        cache_wb();
+    }
+#endif
+    PB(_at); attention(Tt); PE(p_attn,_at);
+    PB(_o); PROJ(WF_O,WT_BLOB+OFF_O[i],A_ATTN,A_TMP,Tt,QD,D); PE(p_ma,_o);   // o_proj no bias
+    cache_wb();
+    PB(_l2); RMSN(A_TMP,A_LN,GB_LN_PA[i],Tt,D); PE(p_ln,_l2);        // post_attention_layernorm
+    PB(_r1); residual_add(x,A_LN,Tt,D); PE(p_elem,_r1); cache_wb();
+    PB(_l3); RMSN(x,A_LN,GB_LN_PF[i],Tt,D); PE(p_ln,_l3);            // pre_feedforward_layernorm
+    PB(_gu); PROJ(WF_GATE,WT_BLOB+OFF_GATE[i],A_LN,A_GATE,Tt,D,FFN);      // gate_proj
+    PROJ(WF_UP,WT_BLOB+OFF_UP[i],A_LN,A_UP,Tt,D,FFN); PE(p_mf,_gu);     // up_proj
+    cache_wb();                                                     // write back + invalidate: cpu_gelu must read the A_GATE the DMA just wrote
+#ifdef DBGGELU
+    if(i==0){ uart_puts("[gate pre ]"); for(int c=0;c<6;c++){uart_putc(' ');pdec((int)feat_get(A_GATE,Tt,Tt-1,c));} uart_putc('\n'); }
+#endif
+    PB(_g); APPLY_GELU(A_GATE,Tt,FFN); PE(p_gelu,_g);                  // tanh-GELU lookup table, on the CPU (see the header)
+#ifdef DBGGELU
+    if(i==0){ uart_puts("[gate post]"); for(int c=0;c<6;c++){uart_putc(' ');pdec((int)feat_get(A_GATE,Tt,Tt-1,c));} uart_putc('\n'); }
+#endif
+    cache_wb();
+    PB(_em); hw_elem_mul(A_GATE,A_UP,A_GATE,Tt,FFN); PE(p_elem,_em); cache_wb();
+    PB(_dn); PROJ(WF_DN,WT_BLOB+OFF_DOWN[i],A_GATE,A_TMP,Tt,FFN,D); PE(p_mf,_dn);   // down_proj
+    cache_wb();
+    PB(_l4); RMSN(A_TMP,A_LN,GB_LN_PO[i],Tt,D); PE(p_ln,_l4);        // post_feedforward_layernorm
+    PB(_r2); residual_add(x,A_LN,Tt,D); PE(p_elem,_r2); cache_wb();
+}
+
+// ================= one full forward -> greedy next-token id (no-KV, O(T^2)) =================
+static int forward_next(const int *ids,int Tt){
+#ifdef PROF
+    //   预填充这一档也取逐算子原始拍数(DSE 规格里 token = 64 的就是这一档);计数器和解码路径同名同口径。
+    p_ma=p_mf=p_mh=p_ln=p_attn=p_elem=0; p_gelu=p_rope=p_kv=p_embed=p_argmax=0;
+    p_settle=0; p_lnp=0;
+    uint32_t _pf0=tnow();
+#endif
+    PB(_eb); token_embed(ids,Tt); PE(p_embed,_eb);
+    for(int i=0;i<NBLK;i++) block(i,A_X,Tt);
+    PB(_lf); RMSN(A_X,A_LN,GB_LNF,Tt,D); PE(p_ln,_lf);               // final norm
+    for(int c=0;c<D;c++) feat_put(A_HEADIN,1,0,c, feat_get(A_LN,Tt,Tt-1,c));  // last token
+    cache_wb();
+    PB(_hd); PROJ(WF_HEAD,WT_BLOB+OFF_HEAD_W,A_HEADIN,A_LOGIT,1,D,HEAD_COUT); PE(p_mh,_hd);
+    cache_wb();
+    PB(_am); int best=ARGMAX_LOGITS(); PE(p_argmax,_am);
+#ifdef PROF
+    { uint32_t tot=tnow()-_pf0;
+      uart_puts("\n [RAWcyc-PF T="); pdec(Tt); uart_puts(" tot="); pdec((int)tot);
+      uart_puts(" ma="); pdec((int)p_ma); uart_puts(" mf="); pdec((int)p_mf);
+      uart_puts(" mh="); pdec((int)p_mh); uart_puts(" ln="); pdec((int)p_ln);
+      uart_puts(" lnpoll="); pdec((int)p_lnp);
+      uart_puts(" attn="); pdec((int)p_attn); uart_puts(" elem="); pdec((int)p_elem);
+      uart_puts(" gelu="); pdec((int)p_gelu); uart_puts(" rope="); pdec((int)p_rope);
+      uart_puts(" kv="); pdec((int)p_kv);
+      uart_puts(" embed="); pdec((int)p_embed); uart_puts(" argmax="); pdec((int)p_argmax);
+      uart_puts(" settle="); pdec((int)p_settle);
+      { uint32_t sum=p_ma+p_mf+p_mh+p_ln+p_attn+p_elem+p_gelu+p_rope+p_kv+p_embed+p_argmax;
+        uart_puts(" other="); pdec((int)((tot>sum)?(tot-sum):0)); }
+      uart_puts("]\n"); }
+#endif
+    return best;
+}
+
+#ifdef KV_CACHE
+// ================= incremental decode (Tt=1, attends cached K/V) =================
+static void token_embed_one(int id){
+    const volatile u16 *lm=(const volatile u16*)(WT_BLOB+OFF_LM_HEAD);
+    const unsigned chin_pad=(((unsigned)D+TOUT-1)/TOUT)*TOUT;
+    unsigned tok=(unsigned)id, g=(tok/TOUT)*chin_pad, lane=tok%TOUT;
+    for(int c=0;c<D;c++) feat_put(A_X,1,0,c, f2h(h2f(lm[(g+(unsigned)c)*TOUT+lane])*EMB_SCALE));
+    cache_wb();
+}
+static void attention_decode(uint32_t O,int l,int L){
+    int Lp=L+1;
+    arrange_kT_cache(A_KT,KCACHE(l),Lp);                    // cached K^T [HD,Lp] (single kv head)
+    cache_wb();
+    for(int hh=0;hh<NH;hh++){
+        int c0=hh*HD;
+        mvm_f2w(A_KT,A_CHVIEW(A_QN,c0,1),A_SCORE,1,HD,Lp);  // scores[1,Lp]
+        cache_wb();
+        prefill_pad(A_SCORE,1,Lp); cache_wb();
+        hw_softmax(A_SCORE,A_SMAX,1,Lp,0);                  // no mask (1 row sees all history)
+        cache_wb();
+        mvm_tile_multi(VCACHE(l),A_SMAX,A_CHVIEW(O,c0,1),1,Lp,(int)MAX_TOKEN,HD/TOUT,0);   // AV
+        cache_wb();
+    }
+}
+static void block_decode(int i,uint32_t x,int L){
+    unsigned oc=SLIDING[i]?OFF_ROPE_COS_L:OFF_ROPE_COS_G;
+    unsigned os=SLIDING[i]?OFF_ROPE_SIN_L:OFF_ROPE_SIN_G;
+    PB(_l1); RMSN(x,A_LN,GB_LN_IN[i],1,D); PE(p_ln,_l1);
+    PB(_q); PROJ(WF_Q,WT_BLOB+OFF_Q[i],A_LN,A_Q,1,D,QD);
+            PROJ(WF_K,WT_BLOB+OFF_K[i],A_LN,A_K,1,D,KVD);
+            PROJ(WF_V,WT_BLOB+OFF_V[i],A_LN,A_V,1,D,KVD); PE(p_ma,_q);
+    cache_wb();
+    PB(_qn); for(int h=0;h<NH;h++) hw_rmsnorm(GB_QN[i],A_CHVIEW(A_Q,h*HD,1),A_CHVIEW(A_QN,h*HD,1),1,HD);
+             hw_rmsnorm(GB_KN[i],A_K,A_KN,1,HD); PE(p_ln,_qn);   // QK-norm 也是 RMSNorm,计入 ln
+    cache_wb();
+    PB(_rp); apply_rope(A_QN,1,NH ,L,oc,os);                 // RoPE at absolute position L
+             apply_rope(A_KN,1,NKV,L,oc,os);
+             scale16_feat(A_KN,1,KVD); PE(p_rope,_rp);
+    cache_wb();
+    PB(_kv); for(int ch=0;ch<KVD;ch++){ kv_put(KCACHE(i),L,ch,feat_get(A_KN,1,0,ch)); kv_put(VCACHE(i),L,ch,feat_get(A_V,1,0,ch)); } PE(p_kv,_kv);
+    cache_wb();
+    PB(_at); attention_decode(A_ATTN,i,L); PE(p_attn,_at);
+    PB(_o); PROJ(WF_O,WT_BLOB+OFF_O[i],A_ATTN,A_TMP,1,QD,D); PE(p_ma,_o);
+    cache_wb();
+    PB(_l2); RMSN(A_TMP,A_LN,GB_LN_PA[i],1,D); PE(p_ln,_l2);
+    PB(_r1); residual_add(x,A_LN,1,D); PE(p_elem,_r1); cache_wb();
+    PB(_l3); RMSN(x,A_LN,GB_LN_PF[i],1,D); PE(p_ln,_l3);
+    PB(_gu); PROJ(WF_GATE,WT_BLOB+OFF_GATE[i],A_LN,A_GATE,1,D,FFN);
+             PROJ(WF_UP,WT_BLOB+OFF_UP[i],A_LN,A_UP,1,D,FFN); PE(p_mf,_gu);
+    cache_wb();
+    PB(_g); APPLY_GELU(A_GATE,1,FFN); PE(p_gelu,_g); cache_wb();
+    PB(_em); hw_elem_mul(A_GATE,A_UP,A_GATE,1,FFN); PE(p_elem,_em); cache_wb();
+    PB(_dn); PROJ(WF_DN,WT_BLOB+OFF_DOWN[i],A_GATE,A_TMP,1,FFN,D); PE(p_mf,_dn);
+    cache_wb();
+    PB(_l4); RMSN(A_TMP,A_LN,GB_LN_PO[i],1,D); PE(p_ln,_l4);
+    PB(_r2); residual_add(x,A_LN,1,D); PE(p_elem,_r2); cache_wb();
+}
+static int forward_decode(int id,int pos){
+#ifdef PROF
+    p_ma=p_mf=p_mh=p_ln=p_attn=p_elem=0; p_gelu=p_rope=p_kv=p_embed=p_argmax=0;
+    p_settle=0; p_lnp=0; p_cwb=0; p_cwb_n=0;
+    uint32_t _t0=tnow();
+#endif
+    PB(_eb); token_embed_one(id); PE(p_embed,_eb);
+    for(int i=0;i<NBLK;i++) block_decode(i,A_X,pos);
+    PB(_lf); RMSN(A_X,A_LN,GB_LNF,1,D); PE(p_ln,_lf);
+    for(int c=0;c<D;c++) feat_put(A_HEADIN,1,0,c, feat_get(A_LN,1,0,c));
+    cache_wb();
+    PB(_hd); PROJ(WF_HEAD,WT_BLOB+OFF_HEAD_W,A_HEADIN,A_LOGIT,1,D,HEAD_COUT); PE(p_mh,_hd);
+    cache_wb();
+    PB(_am); int best=ARGMAX_LOGITS(); PE(p_argmax,_am);
+#ifdef PROF
+    // 逐算子原始拍数,口径 = 整次算子调用(和 acc_qwen.c / acc_gpt2.c 的 [RAWcyc] 相同)。
+    //   各项之和 ≤ tot,差额记作 other(CPU 胶水、cache_wb、循环开销)。
+    { uint32_t tot=tnow()-_t0;
+      uint32_t sum=p_ma+p_mf+p_mh+p_ln+p_attn+p_elem+p_gelu+p_rope+p_kv+p_embed+p_argmax;
+      uint32_t other=(tot>sum)?(tot-sum):0;
+      uart_puts("\n [RAWcyc pos="); pdec(pos); uart_puts(" tot="); pdec((int)tot);
+      uart_puts(" ma="); pdec((int)p_ma); uart_puts(" mf="); pdec((int)p_mf);
+      uart_puts(" mh="); pdec((int)p_mh); uart_puts(" ln="); pdec((int)p_ln);
+      uart_puts(" lnpoll="); pdec((int)p_lnp);
+      uart_puts(" attn="); pdec((int)p_attn); uart_puts(" elem="); pdec((int)p_elem);
+      uart_puts(" gelu="); pdec((int)p_gelu); uart_puts(" rope="); pdec((int)p_rope);
+      uart_puts(" kv="); pdec((int)p_kv); uart_puts(" embed="); pdec((int)p_embed);
+      uart_puts(" argmax="); pdec((int)p_argmax); uart_puts(" settle="); pdec((int)p_settle);
+      uart_puts(" other="); pdec((int)other);
+      uart_puts(" cwb="); pdec((int)p_cwb); uart_puts("/n"); pdec((int)p_cwb_n);
+      uart_puts("]\n"); }
+#endif
+    return best;
+}
+#endif // KV_CACHE
+
+// HF golden greedy (fp32) for reference (see models/gemma_golden.json):
+//   France [2,818,5279,529,7001,563]        -> 9079 236761 1030 563 506 1346 13896 3207 ... (" Paris. It is the most...")
+//   Once   [2,14946,3324,496,990,236764]    -> 993 691 496 880 7489 3415 236761 1293 ...     (" there was a man named John. He...")
+//   Count  [2,236770,236743,236778,...236810] -> 236743 236825 236743 236832 ...             (" 6 7 8 9 ...")
+static int ids[TMAX];
+@@PROMPT_DECLS@@
+/* 量首 token 时间(TTFT)用的 63 个 token 的提示(和 CoralNPU 那张表的 seq_length = 64 对位,差 1 个)。
+   TMAX=64 是序列硬上限(prompt+生成),所以 prompt 最多 63、再生成 1 个 token。
+   token 全部取自 models/gemma_golden.json 里真实的提示和贪心续写:测 TTFT 只看 token 数,但用真 token 不会走到奇怪的分支。 */
+static const int P_S63[]  = { @@PROMPT64_IDS@@ };
+
+static void run_prompt(const char*tag,const int*p,int plen,int ngen){
+    for(int c=0;c<plen;c++) ids[c]=p[c];
+    int Tn=plen;
+    uart_puts("\n["); uart_puts(tag); uart_puts("] greedy:");
+    uint32_t t0=tnow();
+    uint32_t ttft=0;                                                  // 首 token 的片上时间(raw mcycle),只有 KV_CACHE 路量
+#ifdef KV_CACHE
+    g_kv_prefill=1; int nid=forward_next(ids,Tn); g_kv_prefill=0;    // prefill prompt, yields token 0
+    ttft=tnow()-t0; uart_puts(" (TTFT="); pms(ttft); uart_puts(")");
+    uart_puts(" "); pdec(nid);
+    for(int g=1; g<ngen && Tn<TMAX; g++){
+        if(nid==EOS_ID) break;
+        ids[Tn]=nid; Tn++;
+        nid=forward_decode(ids[Tn-1],Tn-1);                          // decode last token at abs pos Tn-1
+        uart_puts(" "); pdec(nid);
+    }
+#else
+    for(int g=0;g<ngen && Tn<TMAX;g++){
+        int nid=forward_next(ids,Tn);
+        uart_puts(" "); pdec(nid);
+        if(nid==EOS_ID) break;
+        ids[Tn]=nid; Tn++;
+    }
+#endif
+    uint32_t dt=tnow()-t0;
+    uart_puts("  ["); pms(dt); uart_puts("]\n");
+    /* 和 acc_gpt2.c 同一个格式,单独一行(不插进 token 那一行,免得判据按行取 token 时被打断);fpga/board/runcap.ps1 换算成毫秒 */
+    if(ttft){ uart_puts("[TTFT_RAW cycles="); pdec((int)ttft); uart_puts("]\n"); }
+}
+
+#ifdef ELEMTEST
+//   -DELEMTEST:Tt=1 的 elem 加法在 VOCAB(262144 = 16384 个通道片)上单发,和通道片形状(通道片 × 1 拍)
+//   分块发的逐位比。图样的和在 FP16 上精确可表(加法器不舍入),任何不同都是搬运 / 寻址错。通道片形状不分块单发是对照组
+//   (acc_qwen.c 记的错位:从第 1304 个通道片起)。用的缓冲:A_GATE / A_UP 当输入(各要 512 KB),A_LOGIT / A_PART 当输出。
+static int elem_cmp(uint32_t o,int n){
+    int bad=0, first=-1;
+    for(int c=0;c<n;c++){
+        u16 exp=f2h(8.0f+(float)(c%64)*0.015625f+(float)((c*7)%64)*0.015625f);
+        if(feat_get(o,1,0,c)!=exp){ if(first<0) first=c; bad++; }
+    }
+    uart_puts(" bad="); pdec(bad); uart_puts(" first="); pdec(first);
+    return bad;
+}
+static int hw_elem_shape(uint32_t a,uint32_t b,uint32_t out,int cb,int flat){
+    int cin_dt=(cb+TOUT-1)/TOUT;
+    int ch=flat?1:cin_dt, w=flat?cin_dt:1; uint32_t st=(uint32_t)PIX*(uint32_t)w;
+    ELEM_WR(A_BASE, a);               // a_base[31:0]:A 的首地址;A、B、输出都排成 [⌈n/16⌉ 组][rows 行][t 个 token][16 路] FP16
+    ELEM_WR(IN_GSTRIDE, st);          // in_gstride[31:0]:A、B 相邻通道组的字节距离(紧排时 = rows × t × 32)
+    ELEM_WR(IN_RSTRIDE, st);          // in_rstride[31:0]:A、B 相邻两行的字节距离(紧排时 = t × 32;rows = 1 时不用)
+    ELEM_WR(OUT_BASE, out);           // out_base[31:0]:输出首地址
+    ELEM_WR(OUT_GSTRIDE, st);         // out_gstride[31:0]:输出相邻通道组的字节距离
+    ELEM_WR(OUT_RSTRIDE, st);         // out_rstride[31:0]:输出相邻两行的字节距离
+    ELEM_WR(N, (uint32_t)ch * TOUT);  // n[19:0]:通道数(元素个数,20 位:最多 1,048,560 个 = 65535 组;Qwen 的 lm_head 一次 151,936 个);组数 ⌈n/16⌉ 由硬件算
+    ELEM_WR(ROWS, 1);                 // rows[15:0]:行数(transformer 里一律 1)
+    ELEM_WR(T, (uint32_t)w);          // t[15:0]:每行的 token 数
+    ELEM_WR(B_BASE, b);               // b_base[31:0]:B 的首地址(和 A 同一套步长)
+    ELEM_START(ELEM_SUBFUNC_ADD);
+    int to=TO_POLL; uint32_t rd=0; while(rd!=1&&--to>0) rd=ELEM_DONE();
+    return to>0?0:1;
+}
+static void elem_selftest(void){
+    const int N=VOCAB;
+    for(int c=0;c<N;c++){
+        feat_put(A_GATE,1,0,c, f2h(4.0f+(float)(c%64)*0.015625f));
+        feat_put(A_UP  ,1,0,c, f2h(4.0f+(float)((c*7)%64)*0.015625f));
+    }
+    int fail=0;
+    for(int k=0;k<3;k++){
+        uint32_t o=(k&1)?A_PART:A_LOGIT;
+        for(int c=0;c<N;c++) feat_put(o,1,0,c,0);
+        cache_wb();
+        uint32_t t0=tnow(); int to;
+        if(k==0){ uart_puts("[ELEMTEST flat x1   "); to=hw_elem_shape(A_GATE,A_UP,o,N,1); }
+        else if(k==1){ uart_puts("[ELEMTEST sliced x16"); to=0;
+            for(int c0=0;c0<N;c0+=ELEM_CB_MAX){ unsigned off=(unsigned)(c0/TOUT)*PIX; to|=hw_elem_shape(A_GATE+off,A_UP+off,o+off,ELEM_CB_MAX,0); } }
+        else { uart_puts("[ELEMTEST sliced x1 (control)"); to=hw_elem_shape(A_GATE,A_UP,o,N,0); }
+        uint32_t dt=tnow()-t0;
+        cache_wb();
+        uart_puts(" to="); pdec(to); uart_puts(" ticks="); pdec((int)dt);
+        int b=elem_cmp(o,N); uart_puts("]\n");
+        if(k<2 && (b||to)) fail=1;
+    }
+    uart_puts(fail?"[ELEMTEST FAIL]\n":"[ELEMTEST PASS]\n");
+}
+#endif
+#ifdef SIM_LAYER
+// ---- 整层仿真(-DSIM_LAYER -DMX_TRACE,仿真台 tb/tb_soc_mvm;镜像和检查见 models/mx/mx_layer_check.py)----
+//   仿真台预置第 0 层的输入:A_X = 前 SIM_T 个 token 的嵌入(特征图 [D/16][SIM_T][16]),
+//   SIM_XDEC = 第 SIM_T 个 token 的嵌入(Tt=1;借 A_LOGIT 那一槽,整层仿真不跑头)。
+//   跑第 0 层的 prefill(同时写 KV 缓存)和一步 decode,然后写仿真退出魔术字。板上用的 main 整段不编进来。
+#ifndef SIM_T
+#define SIM_T 5
+#endif
+#define SIM_XDEC (A_BASE + 16u*A_STRIDE)
+int main(void){
+    uart_puts("\n[SIM_LAYER @@BANNER@@ layer0: prefill T="); pdec(SIM_T); uart_puts(" + 1 decode]\n");
+    REG32(ACC_CSR_BASE, ACC_MODEL_SW) = 0;
+    cache_wb();
+#ifndef HW_ELEM_GELU_NEW
+    gelu_lut_load();
+#endif
+    rms_init();
+#ifdef KV_CACHE
+    g_kv_prefill=1;
+#endif
+    block(0,A_X,SIM_T);
+#ifdef KV_CACHE
+    g_kv_prefill=0;
+    uart_puts("[prefill done]\n");
+    block_decode(0,SIM_XDEC,SIM_T);
+#endif
+    cache_wb();
+    acc_berr_report();
+    uart_puts("[SIM_LAYER done]\n");
+    sim_exit(0);
+    return 0;
+}
+#else
+int main(void){
+    uart_puts("\n==== @@BANNER@@ baremetal forward+gen ====\n");
+    uart_puts("D="); pdec(D); uart_puts(" QD="); pdec(QD); uart_puts(" KVD="); pdec(KVD);
+    uart_puts(" NH="); pdec(NH); uart_puts(" NKV="); pdec(NKV); uart_puts(" HD="); pdec(HD);
+    uart_puts(" FFN="); pdec(FFN); uart_puts(" NBLK="); pdec(NBLK); uart_puts(" VOCAB="); pdec(VOCAB); uart_puts("\n");
+    REG32(ACC_CSR_BASE, ACC_MODEL_SW) = 0;
+    cache_wb();
+#ifndef HW_ELEM_GELU_NEW
+    gelu_lut_load();  uart_puts("[tanh-GELU LUT ready]\n");
+#else
+    uart_puts("[GELU on elem LUT]\n");
+#endif
+#ifdef ELEMTEST
+    elem_selftest();
+#endif
+    rms_init();       uart_puts("[HW_RMS gb scratch ready]\n");
+
+@@PROMPT_RUNS@@
+#ifdef PROMPT64
+    /* seq=63 的 TTFT 测量:prompt 占满 TMAX-1,只能再生成 1 个 token */
+    run_prompt("S63",    P_S63,  sizeof(P_S63)/sizeof(int),   1);
+#endif
+
+    acc_berr_report();   // 有总线错误时在结束行之前打一行 [BERR];没有时不打
+    uart_puts("\n==== @@DONE_TAG@@ done ====\n");
+    DONE();
+    return 0;
+}
+#endif // SIM_LAYER

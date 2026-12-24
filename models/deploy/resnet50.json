@@ -1,0 +1,41 @@
+{
+  "name": "resnet50-imagenet",
+  "port": "COM12",
+  "baud": 1000000,
+  "bit": "fpga/zcu102_psddr/zcu102_cnn_pso_p64w4rd512.bit",
+  "bit_build": "cd fpga/zcu102_psddr && vivado -mode batch -source build_cnn_pso_p64w4rd512.tcl   (几档并行时:powershell -File fpga/zcu102_psddr/run_cnn_ps.ps1 -Cfg p64w4rd512 -Plat only,bit 出在 cnn_pso_p64w4rd512/ 子目录里;= build_cnn_pso_p64w4.tcl + ACC_CONV_WT_RD512,CONV_HP23)",
+  "prog": "sdk/baremetal/build/acc_gen_resnet50_w4.bin",
+  "go": "0x80000000",
+  "until": "all-accelerator done",
+  "cap_sec": 120,
+  "selftest": true,
+  "loads": [
+    {
+      "tag": "blob",
+      "file": "models/resnet50_w4.bin",
+      "addr": "0x84100000",
+      "skippable": true
+    },
+    {
+      "tag": "x0",
+      "file": "models/resnet50_x0.bin",
+      "addr": "0x83000000",
+      "skippable": true
+    }
+  ],
+  "golden": "img 0: pred=217 logit=84 / img 1: pred=571 logit=75, logits sum=0x96d76176 (image 1) -- W4A8 模型的整数参考:R50_NPZ=<dir>/resnet50_pc_w4.npz python3 models/resnet50_ref.py --sum 0|1(和阵列档无关,与 32×32 那份同值)。完整判据和 INT8 那份一样是逐层 sum32:加 -DTRACE_LAYER -DDUMP_SUM 编,用 models/cmp_layer_sums.py 对同一个参考(R50_NPZ 照设)。",
+  "expect": [
+    "img 0: pred=217 logit=84",
+    "img 1: pred=571 logit=75",
+    "logits sum=0x96d76176 (image 1)"
+  ],
+  "firmware_build": "bash sdk/baremetal/build_qwen.sh acc_gen_resnet50_w4 '-DPROF -DCYC_PER_MS=100000 -DUART_BIT_DIV=99 -DNRUN=2'   (MUST build in WSL). 先重新生成 .c:`python models/gen_model.py models/fw_specs/resnet50_w4.json`(规格由 pack_resnet50.py --w4 写出:wt_dw 4、magic R54B;每个输出组的权重字节减半,同一个 1 MB 缓存一次装两倍的组)",
+  "firmware_md5": "d70c330395ea98c2b59d811fbb4cdd47",
+  "firmware_md5_note": "2026-12-15:模板 models/templates/cnn_resnet.c.tmpl 开机自检那一处的权重偏移改成 WT_BYTES(g*C8_POUT*CIP)(原来按 INT8 字节数算,INT4 档自检误报 multi-output-group mismatch 停住,旧固件 1fe0f32d)。INT8 的三份固件逐字节不变,只有两份 INT4 的变。新固件在 p64w4rd512(bit 55f0e313)上不带 -DSELFTEST_CONTINUE 跑:自检 OK,2/2 golden,6,674,463 拍 / 2 = 33.37 ms/张;日志 formal/board/data-2026-12-15/resnet50_w4/。",
+  "bit_program": "xsct fpga/zcu102_psddr/board/boot_ps_program.tcl fpga/zcu102_psddr/zcu102_cnn_pso_p64w4rd512.bit",
+  "blob_build": "WSL,AIVADO_MODEL_DIR 同 resnet50_int8:R50_NPZ=$AIVADO_MODEL_DIR/resnet50_pc_w4.npz W4=1 python3 models/resnet50_pc_ptq.py 256 (GPTQ INT4 逐通道卷积 + FC 权重,Gram 矩阵来自 256 张标定图) && python3 models/pack_resnet50.py --w4   (resnet50_w4.bin 13,078,528 字节,md5 9aa40896d818aa0edab620b0b312f296;INT8 的 resnet50.bin 25,845,760 字节)。图像 blob 就是 INT8 那份的 resnet50_x0.bin(输入缩放与权重格式无关;pack_resnet50_x0.py 用 W4 的 npz 写出的字节逐字相同,md5 92cf5b08a96c104b19602cf62fb7e180)",
+  "verified": "2026-12-18 板验(2026-12-10 批重建的 bit cnn_pso_p64w4rd512,post-route WNS +0.039 ns,md5 = bit_md5 字段;firmware_md5 那份固件;手动两步:boot_ps_program.tcl 烧 bit,再 deploy resnet50;日志 formal/board/data-2026-12-18/paper7/board_resnet50.txt):2 张图 pred = 217 / 571,3 个期望行全在(verdict PASS);[TCLKRAW tot_cyc=6674819 NRUN=2] = 3,337,410 拍 / 张 = 33.37 ms(论文表 V 的数;12-15 是 3,337,232)。 之前的记录:重建待上板(2026-12-10 统一重建,分支 rebuild-1210,src = tag frozen-1210 的 778e51fb;docs/rtl-cleanup/2026-12-10-rebuild.md §3):post-route WNS +0.039 ns / WHS +0.010 ns,LUT 131,663、FF 143,848、BRAM 272.5、DSP 2186,bit 的 md5 见 bit_md5 字段;还没上板。 固件、权重包和 p64w4 的相同。 之前的记录:没建 bit、没上板。PC 上(2026-12-09,分支 cnn-w4):① 整数 top-1 在 Imagenette 验证集 3925 张上 84.99%,INT8 交付流程 83.90%(+1.09 个点;FP32 84.53%);从打包好的 64×32 blob 解码回权重再算一遍,同值(models/w4_blob_top1.py);② 带 CONV_WT_FMT_SET=16'h0001 的 64×32 RTL 在真实层切片(stem 7×7 im2col 147 输入、1×1 1024 输入、1×1 2048 输入、3×3 512 输入、FC 2048 输入,各取 64 个输出通道)上与整数参考逐位相同,Lean i8ref 复算也 PASS(formal/cosim/run_conv_w4_layers.sh);③ 握手监视器在 INT4 档 PASS。记录 docs/rtl-cleanup/2026-12-09-cnn-w4.md。",
+  "note": "2026-12-09 DSE 定稿:bit 换成 zcu102_cnn_pso_p64w4rd512.bit(p64w4 + 卷积权重一拍 512 位,经 HP2 / HP3),估 3,397,290 拍 / 张(256 位卷积装载 3,607,364,快 5.8%)。以下是之前的说明:2026-12-09 起交付 INT4 权重(GPTQ)+ INT8 激活:DSE 的精度搜索(models/nets/resnet50.json 的 precision 段)在容许损失内(top-1 掉不超过 0.5 个点;INT4 反而高 1.09)选了 INT4,估的拍数 4,259,688 -> 3,607,364(-15%;ResNet-50 大多数层算力受限,省的主要是 1×1 层和 FC 的权重 DMA)。bit 与 VGG-16 共用 zcu102_cnn_pso_p64w4.bit(64×32 + 1 MB + INT4 权重档);固件由 models/gen_model.py 从 fw_specs/resnet50_w4.json 生成。两个装载区与 INT8 那份相同:权重 blob 在 0x84100000(不能正好放在 0x84000000:那个字是 SIM_EXIT_ADDR),打包好的图像在 0x83000000。INT8 那份改名成 models/deploy/resnet50_int8.json 做对照(43.85 ms/张,板测)。",
+  "first_time": "18 MB 走 1 Mbaud 串口约 3.5 分钟(权重 blob 约 150 s,图像 50-60 s)。",
+  "bit_md5": "55f0e3132ca903a66a4c71329d2bdfeb"
+}

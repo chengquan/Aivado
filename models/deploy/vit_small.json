@@ -1,0 +1,42 @@
+{
+  "name": "vit-small",
+  "port": "COM12",
+  "baud": 1000000,
+  "bit": "fpga/zcu102_psddr/zcu102_deit_pso.bit",
+  "bit_md5": "5e7877b41d29b6a4b01f18538bd3546f",
+  "bit_build": "cd fpga/zcu102_psddr && vivado -mode batch -source build_deit_pso.tcl   (几档并行时:powershell -File fpga/zcu102_psddr/run_cnn_ps.ps1 -Cfg deit,bit 出在 deit_pso/ 子目录里)",
+  "prog": "sdk/baremetal/build/acc_deit.bin",
+  "go": "0x80000000",
+  "until": "DeiT done",
+  "cap_sec": 120,
+  "selftest": false,
+  "loads": [
+    {
+      "tag": "weights",
+      "file": "models/vit_small_hw16.bin",
+      "addr": "0xC0000000",
+      "skippable": true
+    },
+    {
+      "tag": "x0",
+      "file": "models/vit_small_x0_t16.bin",
+      "addr": "0x85000000",
+      "skippable": false
+    }
+  ],
+  "golden": "top-5 cls = 259,258,852,248,261",
+  "expect": [
+    "cls=259 logit*100=1099",
+    "cls=258 logit*100=1063",
+    "cls=852 logit*100=759",
+    "cls=248 logit*100=723",
+    "cls=261 logit*100=691"
+  ],
+  "note": "2026-12-05 起默认交付的是**纯 PS 平台**这颗(zcu102_deit_pso.bit):板上不用 PL DDR4,SoC 的全部 DRAM 地址都经 S_AXI_HP0 进 PS-DDR(0x8000_0000.. → PS 0x4000_0000..,0xC000_0000.. → PS 0x0..)。固件、权重、SD 拷贝程序都不变(权重仍在 PS 0x0);混合平台那颗(zcu102_deit_soc100_clean.bit)2026-12-09 随混合平台删了。记录:docs/PS-DDR统一-CNN迁移.md。以下是之前写的说明:  ViT-S: 2026-09-06 board-measured 305 ms/img on the multi-outstanding from-src bit; the plain zcu102_deit_from_src.bit gives 325 ms (the published 305 ms had been measured on a legacy bit that carried the multi-outstanding fabric). x0 address is 0x85000000 -- 0x83000000 (DeiT-Tiny's A_BASE, the default of runcap_deit.ps1 until 2026-09-21) yields a bogus class. DeiT and ViT share bit+firmware; only weights and x0 differ.",
+  "firmware_build": "python3 models/gen_llm_firmware.py models/fw_specs/llm/acc_deit.json && bash sdk/baremetal/build_qwen.sh acc_deit '-DBOARD -DINVAL_FENCE -DTRP_QKT -DTRP_BARRIER -DTOUT16 -DGELU_LUT -DHW_ELEM_GELU -DMULTITILE -DRED_MAX=320 -DOFFLOAD_QCOPY -DOFFLOAD_RESID -DBIAS_HOIST -DPROF -DCYC_PER_MS=100000 -DUART_BIT_DIV=99'   (md5: see firmware_md5; the documented opt build)",
+  "firmware_md5": "8650e7d3feb4bdd5a2348bdc5dc11101",
+  "firmware_md5_note": "★md5 = 用本清单 firmware_build 那条命令、在 2026-09-22 的工具链(WSL + xPack riscv-none-elf-gcc 14.2.0-3)下重编出来的值,每一个都当天在板上验过(见 verified)。⚠ 换工具链或改 sdk/baremetal/link.ld 都会改变 md5(2026-09-22 就因为 ISA28 往公用 link.ld 加了 .text 8B 对齐,让 deit/gpt2 等的 md5 集体漂移,见踩坑总账 §9.28)。 2026-12-06:sdk/baremetal/bm.h 的 dcache_invalidate() 改成不丢任何行(现有 bit 上 `csrw 0x3a2` 丢的是 CPU 最后碰过的那一行,见 docs/性能优化与问题定位-台账.md §2),固件重编,firmware_md5 随之更新;这一版还没上板,板验待排。",
+  "bit_program": "xsct fpga/zcu102_psddr/board/load_sd_any.tcl vit   (同时灌权重 + 烧匹配的 bit,自动比对 sum32)",
+  "verified": "2026-12-18 板验(2026-12-10 批重建的 bit deit_pso,post-route WNS +0.143 ns,md5 = bit_md5 字段;firmware_md5 那份固件;rebuild 工作树的 run_all_manifests.ps1 跑,日志 formal/board/data-2026-12-18/paper7/board_vit_small.txt):top-5 五行与 golden 相同(verdict PASS),[PROF tot=281ms]。12-17 在同一颗 bit 上也是 PASS(formal/board/data-2026-12-17/supp/)。bit_md5 这次从 12-07 那颗换成重建的这颗。 之前的记录:2026-12-07 板验(从 6f5128f4 重建的 bit:CPU 缓存维护两处修复 + C3 / C4 / C5,post-route WNS +0.055 ns;firmware_md5 那份固件;fpga/zcu102_psddr/board/run_all_manifests.ps1 跑,日志 formal/board/data-2026-12-07/cachefix/,记录 docs/rtl-cleanup/2026-12-07-cache-fix.md):top-5 与 golden 相同,PROF 281 ms / 张(verdict PASS)。下面是上一颗 bit(B5-CNN 时从 0a148c5f 建的那颗,已归档,不在仓库里)的板验:2026-12-06 refactor-b5 的 CNN 一侧板验(B5b 两套卷积合成一个参数化骨架、B5c 公共读写 DMA、B5e 池化换公共 MCIF、GPT-2 去掉 prefill_pad;从最终 head 0a148c5f 重建的纯 PS bit zcu102_deit_pso.bit,post-route WNS +0.073 ns;firmware_md5 那份固件):top-5 = 259,258,852,248,261;PROF 281 ms / 张(verdict PASS)。",
+  "first_time": "Weights (vit_small_hw16.bin, 43MB) load ONCE and then persist across bit/ELF swaps -- afterwards always deploy with --skip-weights. Preferred: SD fast-load, `xsct fpga/zcu102_psddr/board/load_sd_any.tcl vit` (~10 s); it also programs the matching bit. It checks the copier's full-byte sum32 against 294e9828 (== `python fpga/zcu102_psddr/board/blob_sum.py models/vit_small_hw16.bin`) and refuses to program the bit on a mismatch. Equivalent but slower: full JTAG, `xsct fpga/zcu102_psddr/board/load_jtag_any.tcl vit` (~3.5 min). Both paths were board-verified to the same golden on 2026-09-06."
+}

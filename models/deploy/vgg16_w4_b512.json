@@ -1,0 +1,31 @@
+{
+  "name": "vgg16-cifar100",
+  "port": "COM12",
+  "baud": 1000000,
+  "bit": "fpga/zcu102_psddr/zcu102_cnn_pso_p64w4b512rd512.bit",
+  "bit_build": "cd fpga/zcu102_psddr && vivado -mode batch -source build_cnn_pso_p64w4b512rd512.tcl   (几档并行时:powershell -File fpga/zcu102_psddr/run_cnn_ps.ps1 -Cfg p64w4b512rd512 -Plat only,bit 出在 cnn_pso_p64w4b512rd512/ 子目录里;64×32、512 KB(WT_BUF_LOG2_OVR=22)、INT4 权重 CONV_WT_FMT_SET=16'h0001、卷积权重装载 512 位 ACC_CONV_WT_RD512 + CONV_HP23 = 交付的 p64w4rd512 把 1 MB 换成 512 KB)",
+  "prog": "sdk/baremetal/build/acc_vgg16_pc_t64_w4_hwcnt_b512.bin",
+  "go": "0x80000000",
+  "until": "VGG-PC feat",
+  "cap_sec": 240,
+  "selftest": true,
+  "loads": [
+    {
+      "tag": "blob",
+      "file": "models/vgg16_pc_t64_w4.bin",
+      "addr": "0x81000000",
+      "skippable": true
+    }
+  ],
+  "golden": "VGG-PC feat byte-exact: 130/130 -> PASS (includes img124);测时固件另印 [TCLKRAW tot_cyc=…](÷130 = 每张的拍数)",
+  "expect": [
+    "VGG-PC feat byte-exact: 130/130  ->  PASS"
+  ],
+  "firmware_build": "bash sdk/baremetal/build_qwen.sh acc_vgg16_pc_t64 '-DNRUN=130 -DWT_CACHE_BYTES=524288 -DC8_WTDW=4 -DPROF -DHW_CNT -DCYC_PER_MS=100000' acc_vgg16_pc_t64_w4_hwcnt_b512   (MUST build in WSL;按 512 KB 切批的 INT4 测时固件,和排序实验 E2_vgg16_w4_b512emu / R_vgg16_w4_rd256_b512 同一份;**不要**在这颗 bit 上跑按 1 MB 切批的交付固件 acc_vgg16_pc_t64_w4_n130.bin,一批放不进 512 KB)",
+  "firmware_md5": "6efcc3daec045c5439cf71acf1bbe171",
+  "bit_program": "xsct fpga/zcu102_psddr/board/boot_ps_program.tcl fpga/zcu102_psddr/zcu102_cnn_pso_p64w4b512rd512.bit",
+  "blob_build": "WSL, models/: W4=1 python3 vgg16_pc_ptq.py 10000 (GPTQ INT4 逐通道权重,256 张 CIFAR-100 训练图标定,写 vgg16_pc_w4.npz;打印 10k 测试集上的整数 top-1) && CKIMG=124 python3 pack_vgg16_pc_t64.py vgg16_pc_w4.npz vgg16_pc_t64_w4.bin   (20,882,048 字节,md5 88f8c04ef7f59b101b15deb1a2c34f7a;TIN=64 布局,和 t32 的 blob 不可互换。CKIMG=124 是固件逐层定位用的那张图,INT8 那份交付的 blob 是按 CKIMG=0 打的,所以它的板上日志里 L* conv 是 MISS,不影响判据)",
+  "verified": "pending-rebuild(2026-12-10 统一重建,2026-12-10 定加建,docs/重建清单-2026-12-09.md §11、docs/rtl-cleanup/2026-12-10-rebuild.md §0):VGG-16 现行 DSE 的精确选择(64×32 + INT4 + 512 KB + 平台 512 + 卷积 512,估 404,806 拍 / 张),还没建、没上板;建好后填 bit_md5,按 fpga/zcu102_psddr/board/run_all_manifests.ps1 的 vgg16_w4_b512 一步上板。",
+  "note": "不是交付件(VGG-16 交付的是 vgg16.json)。外部审稿(P0)要论文每个工作负载「现行 DSE 选的那颗」都建出来、上板量过;VGG-16 的 DSE 选 512 KB,交付清单 vgg16.json 烧的是 1 MB 的 p64w4rd512(DSE 估 406,092 拍,慢 0.3%,和 ResNet-50 共用),2026-12-09 原定不建、2026-12-10 改为加建。这份清单就是那颗 bit:固件是按 512 KB 切批的 INT4 测时版,权重包、装载地址、判据和 vgg16.json 相同。和 vgg16_w4_timed(1 MB 那颗 + 按 1 MB 切批)比的是缓存档。",
+  "bit_md5": ""
+}

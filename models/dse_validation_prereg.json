@@ -1,0 +1,4628 @@
+{
+ "_doc": "DSE 对统一重建(docs/重建清单-2026-12-09.md)之后要上板的配置的事先登记预测;models/dse_validation.py --write-prereg 在 bit 建出来之前写的,之后不要重写(重写就不是事先登记了)",
+ "constants": {
+  "CAL_POOL_K": 1.98,
+  "DW_BYTES_PER_CYC": 22.33,
+  "CAL_MTX_EFF": 0.87,
+  "CAL_MTX_BW": 25.5,
+  "CAL_ATTN_EFF": 0.44,
+  "CAL_SM_K": 0.583,
+  "CAL_DEC_MVM_CALL": 491.0,
+  "CAL_MX_CALL": 310.0,
+  "CAL_UPSIZE_L": 36.0,
+  "CAL_LN_A": 0.55675,
+  "CAL_LN_C": 27.1,
+  "CAL_LN_E": 10.57,
+  "CAL_LN_D": 100.9,
+  "CAL_CONV_BW": 21.5,
+  "CAL_CONV_BW_ACT": 18.0,
+  "CAL_CONV_BW_OUT": 27.0,
+  "CAL_CONV_OVL": 0.25,
+  "CAL_CONV_BW_REUSE": 34.0,
+  "CAL_CONV_BW_REUSE_T64": 26.0,
+  "CAL_CONV_SEG": 30.0,
+  "CAL_CONV_CALL": 1500.0
+ },
+ "entries": [
+  {
+   "group": "ResNet-20",
+   "step": "resnet20",
+   "manifest": "resnet20",
+   "bit": "p32fb64rd512",
+   "bit_status": "新",
+   "model": "resnet20",
+   "hw": {
+    "Tout": 32,
+    "Tin": 32,
+    "buf": 65536,
+    "rd": 512,
+    "conv_wt": 512,
+    "fmt": "int8"
+   },
+   "kind": "twoimg",
+   "role": "h_DSE",
+   "pred": 104586.1
+  },
+  {
+   "group": "ResNet-20",
+   "step": "resnet20_rd256",
+   "manifest": "resnet20_rd256",
+   "bit": "p32fb64",
+   "bit_status": "有",
+   "model": "resnet20",
+   "hw": {
+    "Tout": 32,
+    "Tin": 32,
+    "buf": 65536,
+    "rd": 256,
+    "conv_wt": 256,
+    "fmt": "int8"
+   },
+   "kind": "twoimg",
+   "role": "ctl",
+   "pred": 108299.2
+  },
+  {
+   "group": "ResNet-20",
+   "step": "resnet20_buf256",
+   "manifest": "resnet20_buf256",
+   "bit": "p32f",
+   "bit_status": "有",
+   "model": "resnet20",
+   "hw": {
+    "Tout": 32,
+    "Tin": 32,
+    "buf": 262144,
+    "rd": 256,
+    "conv_wt": 256,
+    "fmt": "int8"
+   },
+   "kind": "twoimg",
+   "role": "ctl",
+   "pred": 108299.2
+  },
+  {
+   "group": "ResNet-20",
+   "step": "E1_resnet20_t64rd512",
+   "manifest": "新清单:resnet20 的固件 / 权重包按 Tin 64 重新生成",
+   "bit": "p64rd512",
+   "bit_status": "新(研究 bit,本来就建)",
+   "model": "resnet20",
+   "hw": {
+    "Tout": 32,
+    "Tin": 64,
+    "buf": 1048576,
+    "rd": 512,
+    "conv_wt": 512,
+    "fmt": "int8"
+   },
+   "kind": "twoimg",
+   "role": "opt",
+   "pred": 104492.2
+  },
+  {
+   "group": "VGG-16",
+   "step": "vgg16_w4_timed",
+   "manifest": "vgg16 + 测时版 INT4 固件(-DWT_CACHE_BYTES=1048576 -DC8_WTDW=4)",
+   "bit": "p64w4rd512",
+   "bit_status": "新",
+   "model": "vgg16",
+   "hw": {
+    "Tout": 32,
+    "Tin": 64,
+    "buf": 1048576,
+    "rd": 512,
+    "conv_wt": 512,
+    "fmt": "int4w"
+   },
+   "kind": "tclkraw",
+   "role": "h_DSE",
+   "pred": 438579.4
+  },
+  {
+   "group": "VGG-16",
+   "step": "E2_vgg16_w4_b512emu",
+   "manifest": "vgg16 + 测时版 INT4 固件 -DWT_CACHE_BYTES=524288",
+   "bit": "p64w4rd512",
+   "bit_status": "新",
+   "model": "vgg16",
+   "hw": {
+    "Tout": 32,
+    "Tin": 64,
+    "buf": 524288,
+    "rd": 512,
+    "conv_wt": 512,
+    "fmt": "int4w"
+   },
+   "kind": "tclkraw",
+   "role": "opt",
+   "pred": 437190.5
+  },
+  {
+   "group": "VGG-16",
+   "step": "vgg16_rd512_timed",
+   "manifest": "vgg16_rd512 + 测时版 INT8 固件",
+   "bit": "p64rd512",
+   "bit_status": "新",
+   "model": "vgg16",
+   "hw": {
+    "Tout": 32,
+    "Tin": 64,
+    "buf": 1048576,
+    "rd": 512,
+    "conv_wt": 512,
+    "fmt": "int8"
+   },
+   "kind": "tclkraw",
+   "role": "ctl",
+   "pred": 638999.3
+  },
+  {
+   "group": "VGG-16",
+   "step": "vgg16_1mb_timed",
+   "manifest": "vgg16_int8 + 测时版",
+   "bit": "p64",
+   "bit_status": "有",
+   "model": "vgg16",
+   "hw": {
+    "Tout": 32,
+    "Tin": 64,
+    "buf": 1048576,
+    "rd": 256,
+    "conv_wt": 256,
+    "fmt": "int8"
+   },
+   "kind": "tclkraw",
+   "role": "ctl",
+   "pred": 886437.0
+  },
+  {
+   "group": "VGG-16",
+   "step": "vgg16_buf512",
+   "manifest": "vgg16_buf512",
+   "bit": "p64b512",
+   "bit_status": "有",
+   "model": "vgg16",
+   "hw": {
+    "Tout": 32,
+    "Tin": 64,
+    "buf": 524288,
+    "rd": 256,
+    "conv_wt": 256,
+    "fmt": "int8"
+   },
+   "kind": "tclkraw",
+   "role": "ctl",
+   "pred": 903593.9
+  },
+  {
+   "group": "VGG-16",
+   "step": "E2c_vgg16_int8_b512emu",
+   "manifest": "vgg16_int8 + 测时版 INT8 固件 -DWT_CACHE_BYTES=524288",
+   "bit": "p64",
+   "bit_status": "有",
+   "model": "vgg16",
+   "hw": {
+    "Tout": 32,
+    "Tin": 64,
+    "buf": 524288,
+    "rd": 256,
+    "conv_wt": 256,
+    "fmt": "int8"
+   },
+   "kind": "tclkraw",
+   "role": "emu",
+   "pred": 903593.9
+  },
+  {
+   "group": "VGG-16",
+   "step": "vgg16_t32_w4_timed",
+   "manifest": "vgg16_t32 + 测时版",
+   "bit": "p32w4",
+   "bit_status": "新",
+   "model": "vgg16",
+   "hw": {
+    "Tout": 32,
+    "Tin": 32,
+    "buf": 262144,
+    "rd": 256,
+    "conv_wt": 256,
+    "fmt": "int4w"
+   },
+   "kind": "tclkraw",
+   "role": "ctl",
+   "pred": 687992.4
+  },
+  {
+   "group": "VGG-16",
+   "step": "vgg16_t32_timed",
+   "manifest": "vgg16_t32_int8 + 测时版",
+   "bit": "p32",
+   "bit_status": "有",
+   "model": "vgg16",
+   "hw": {
+    "Tout": 32,
+    "Tin": 32,
+    "buf": 262144,
+    "rd": 256,
+    "conv_wt": 256,
+    "fmt": "int8"
+   },
+   "kind": "tclkraw",
+   "role": "ctl",
+   "pred": 993841.9
+  },
+  {
+   "group": "VGG-16",
+   "step": "vgg16_t32_buf512",
+   "manifest": "vgg16_t32_buf512",
+   "bit": "p32b512",
+   "bit_status": "有",
+   "model": "vgg16",
+   "hw": {
+    "Tout": 32,
+    "Tin": 32,
+    "buf": 524288,
+    "rd": 256,
+    "conv_wt": 256,
+    "fmt": "int8"
+   },
+   "kind": "tclkraw",
+   "role": "ctl",
+   "pred": 939006.0
+  },
+  {
+   "group": "ResNet-50",
+   "step": "resnet50",
+   "manifest": "resnet50",
+   "bit": "p64w4rd512",
+   "bit_status": "新",
+   "model": "resnet50",
+   "hw": {
+    "Tout": 32,
+    "Tin": 64,
+    "buf": 1048576,
+    "rd": 512,
+    "conv_wt": 512,
+    "fmt": "int4w"
+   },
+   "kind": "tclkraw",
+   "role": "h_DSE",
+   "pred": 3669073.2
+  },
+  {
+   "group": "ResNet-50",
+   "step": "resnet50_rd512",
+   "manifest": "resnet50_rd512",
+   "bit": "p64rd512",
+   "bit_status": "新",
+   "model": "resnet50",
+   "hw": {
+    "Tout": 32,
+    "Tin": 64,
+    "buf": 1048576,
+    "rd": 512,
+    "conv_wt": 512,
+    "fmt": "int8"
+   },
+   "kind": "tclkraw",
+   "role": "ctl",
+   "pred": 4087587.2
+  },
+  {
+   "group": "ResNet-50",
+   "step": "resnet50_int8",
+   "manifest": "resnet50_int8",
+   "bit": "p64",
+   "bit_status": "有",
+   "model": "resnet50",
+   "hw": {
+    "Tout": 32,
+    "Tin": 64,
+    "buf": 1048576,
+    "rd": 256,
+    "conv_wt": 256,
+    "fmt": "int8"
+   },
+   "kind": "tclkraw",
+   "role": "ctl",
+   "pred": 4600463.0
+  },
+  {
+   "group": "ResNet-50",
+   "step": "resnet50_t32",
+   "manifest": "resnet50_t32",
+   "bit": "p32w4",
+   "bit_status": "新",
+   "model": "resnet50",
+   "hw": {
+    "Tout": 32,
+    "Tin": 32,
+    "buf": 262144,
+    "rd": 256,
+    "conv_wt": 256,
+    "fmt": "int4w"
+   },
+   "kind": "tclkraw",
+   "role": "ctl",
+   "pred": 5782480.9
+  },
+  {
+   "group": "ResNet-50",
+   "step": "resnet50_t32_256k",
+   "manifest": "resnet50_t32_int8",
+   "bit": "p32",
+   "bit_status": "有",
+   "model": "resnet50",
+   "hw": {
+    "Tout": 32,
+    "Tin": 32,
+    "buf": 262144,
+    "rd": 256,
+    "conv_wt": 256,
+    "fmt": "int8"
+   },
+   "kind": "tclkraw",
+   "role": "ctl",
+   "pred": 6373085.4
+  },
+  {
+   "group": "ResNet-50",
+   "step": "resnet50_t32_buf512",
+   "manifest": "resnet50_t32_buf512",
+   "bit": "p32b512",
+   "bit_status": "有",
+   "model": "resnet50",
+   "hw": {
+    "Tout": 32,
+    "Tin": 32,
+    "buf": 524288,
+    "rd": 256,
+    "conv_wt": 256,
+    "fmt": "int8"
+   },
+   "kind": "tclkraw",
+   "role": "ctl",
+   "pred": 6310181.9
+  },
+  {
+   "group": "Qwen",
+   "step": "qwen05b_mx",
+   "manifest": "qwen05b_mx",
+   "bit": "llm_mx_pso(8 行 512)",
+   "bit_status": "新",
+   "model": "qwen05b",
+   "hw": {
+    "Tout": 16,
+    "Tin": 16,
+    "rd": 512,
+    "gemm_rows": 1,
+    "fmt": "dse",
+    "rows": 8,
+    "mx_rd": 512
+   },
+   "kind": "decode",
+   "role": "h_DSE",
+   "pred": 11660339
+  },
+  {
+   "group": "Qwen",
+   "step": "qwen05b_rd512",
+   "manifest": "qwen05b_rd512",
+   "bit": "llm_rd512_pso",
+   "bit_status": "新",
+   "model": "qwen05b",
+   "hw": {
+    "Tout": 16,
+    "Tin": 16,
+    "rd": 512,
+    "gemm_rows": 2,
+    "fmt": "fp16"
+   },
+   "kind": "decode",
+   "role": "ctl",
+   "pred": 26759085
+  },
+  {
+   "group": "Qwen",
+   "step": "qwen05b",
+   "manifest": "qwen05b",
+   "bit": "llm_pso",
+   "bit_status": "有",
+   "model": "qwen05b",
+   "hw": {
+    "Tout": 16,
+    "Tin": 16,
+    "rd": 256,
+    "gemm_rows": 1,
+    "fmt": "fp16"
+   },
+   "kind": "decode",
+   "role": "ctl",
+   "pred": 42195373
+  },
+  {
+   "group": "Qwen base",
+   "step": "qwen05b_base_mx",
+   "manifest": "qwen05b_base_mx",
+   "bit": "llm_mx_pso",
+   "bit_status": "新",
+   "model": "qwen05b_base",
+   "hw": {
+    "Tout": 16,
+    "Tin": 16,
+    "rd": 512,
+    "gemm_rows": 1,
+    "fmt": "dse",
+    "rows": 8,
+    "mx_rd": 512
+   },
+   "kind": "decode",
+   "role": "h_DSE",
+   "pred": 11006035
+  },
+  {
+   "group": "Qwen base",
+   "step": "qwen05b_base",
+   "manifest": "qwen05b_base",
+   "bit": "llm_pso",
+   "bit_status": "有",
+   "model": "qwen05b_base",
+   "hw": {
+    "Tout": 16,
+    "Tin": 16,
+    "rd": 256,
+    "gemm_rows": 1,
+    "fmt": "fp16"
+   },
+   "kind": "decode",
+   "role": "ctl",
+   "pred": 41774189
+  },
+  {
+   "group": "GPT-2",
+   "step": "gpt2_small_mx",
+   "manifest": "gpt2_small_mx",
+   "bit": "gpt2_mx_pso",
+   "bit_status": "新",
+   "model": "gpt2_small",
+   "hw": {
+    "Tout": 16,
+    "Tin": 16,
+    "rd": 512,
+    "gemm_rows": 1,
+    "fmt": "dse",
+    "rows": 8,
+    "mx_rd": 512
+   },
+   "kind": "decode",
+   "role": "h_DSE",
+   "pred": 5004887
+  },
+  {
+   "group": "GPT-2",
+   "step": "gpt2_small_rd512",
+   "manifest": "gpt2_small_rd512",
+   "bit": "gpt2_rd512_pso",
+   "bit_status": "新",
+   "model": "gpt2_small",
+   "hw": {
+    "Tout": 16,
+    "Tin": 16,
+    "rd": 512,
+    "gemm_rows": 2,
+    "fmt": "fp16"
+   },
+   "kind": "decode",
+   "role": "ctl",
+   "pred": 8843535
+  },
+  {
+   "group": "GPT-2",
+   "step": "gpt2_small",
+   "manifest": "gpt2_small",
+   "bit": "gpt2_pso",
+   "bit_status": "有",
+   "model": "gpt2_small",
+   "hw": {
+    "Tout": 16,
+    "Tin": 16,
+    "rd": 256,
+    "gemm_rows": 1,
+    "fmt": "fp16"
+   },
+   "kind": "decode",
+   "role": "ctl",
+   "pred": 12704271
+  },
+  {
+   "group": "Gemma",
+   "step": "gemma3_270m_mx",
+   "manifest": "gemma3_270m_mx",
+   "bit": "gpt2_mx_pso",
+   "bit_status": "新",
+   "model": "gemma3_270m",
+   "hw": {
+    "Tout": 16,
+    "Tin": 16,
+    "rd": 512,
+    "gemm_rows": 1,
+    "fmt": "dse",
+    "rows": 8,
+    "mx_rd": 512
+   },
+   "kind": "decode",
+   "role": "h_DSE",
+   "pred": 7901375
+  },
+  {
+   "group": "Gemma",
+   "step": "gemma3_270m_rd512",
+   "manifest": "gemma3_270m_rd512",
+   "bit": "gpt2_rd512_pso",
+   "bit_status": "新",
+   "model": "gemma3_270m",
+   "hw": {
+    "Tout": 16,
+    "Tin": 16,
+    "rd": 512,
+    "gemm_rows": 2,
+    "fmt": "fp16"
+   },
+   "kind": "decode",
+   "role": "ctl",
+   "pred": 29296291
+  },
+  {
+   "group": "Gemma",
+   "step": "gemma3_270m",
+   "manifest": "gemma3_270m",
+   "bit": "gpt2_pso",
+   "bit_status": "有",
+   "model": "gemma3_270m",
+   "hw": {
+    "Tout": 16,
+    "Tin": 16,
+    "rd": 256,
+    "gemm_rows": 1,
+    "fmt": "fp16"
+   },
+   "kind": "decode",
+   "role": "ctl",
+   "pred": 37672611
+  },
+  {
+   "group": "DeiT-Small",
+   "step": "deit_small_mx",
+   "manifest": "deit_small_mx",
+   "bit": "deit_mx_pso",
+   "bit_status": "新",
+   "model": "deit_small",
+   "hw": {
+    "Tout": 16,
+    "Tin": 16,
+    "rd": 512,
+    "gemm_rows": 1,
+    "fmt": "dse",
+    "rows": 8,
+    "mx_rd": 512
+   },
+   "kind": "prof_ms",
+   "role": "h_DSE",
+   "pred": 16540213.0
+  },
+  {
+   "group": "DeiT-Small",
+   "step": "deit_small",
+   "manifest": "deit_small",
+   "bit": "deit_pso",
+   "bit_status": "有",
+   "model": "deit_small",
+   "hw": {
+    "Tout": 16,
+    "Tin": 16,
+    "rd": 256,
+    "gemm_rows": 1,
+    "fmt": "fp16"
+   },
+   "kind": "prof_ms",
+   "role": "ctl",
+   "pred": 27373127.0
+  },
+  {
+   "group": "ViT-Small",
+   "step": "vit_small_mx",
+   "manifest": "vit_small_mx",
+   "bit": "deit_mx_pso",
+   "bit_status": "新",
+   "model": "vit_small",
+   "hw": {
+    "Tout": 16,
+    "Tin": 16,
+    "rd": 512,
+    "gemm_rows": 1,
+    "fmt": "dse",
+    "rows": 8,
+    "mx_rd": 512
+   },
+   "kind": "prof_ms",
+   "role": "h_DSE",
+   "pred": 13554229.0
+  },
+  {
+   "group": "ViT-Small",
+   "step": "vit_small",
+   "manifest": "vit_small",
+   "bit": "deit_pso",
+   "bit_status": "有",
+   "model": "vit_small",
+   "hw": {
+    "Tout": 16,
+    "Tin": 16,
+    "rd": 256,
+    "gemm_rows": 1,
+    "fmt": "fp16"
+   },
+   "kind": "prof_ms",
+   "role": "ctl",
+   "pred": 27373127.0
+  },
+  {
+   "group": "Qwen 首 token",
+   "step": "qwen05b_mx",
+   "manifest": "qwen05b_mx",
+   "bit": "llm_mx_pso(8 行 512)",
+   "bit_status": "新",
+   "model": "qwen05b",
+   "hw": {
+    "Tout": 16,
+    "Tin": 16,
+    "rd": 512,
+    "gemm_rows": 1,
+    "fmt": "dse",
+    "rows": 8,
+    "mx_rd": 512
+   },
+   "kind": "ttft_raw",
+   "role": "h_DSE",
+   "pred": 9078741
+  },
+  {
+   "group": "Qwen 首 token",
+   "step": "qwen05b_rd512",
+   "manifest": "qwen05b_rd512",
+   "bit": "llm_rd512_pso",
+   "bit_status": "新",
+   "model": "qwen05b",
+   "hw": {
+    "Tout": 16,
+    "Tin": 16,
+    "rd": 512,
+    "gemm_rows": 2,
+    "fmt": "fp16"
+   },
+   "kind": "ttft_raw",
+   "role": "ctl",
+   "pred": 25327641
+  },
+  {
+   "group": "Qwen 首 token",
+   "step": "qwen05b",
+   "manifest": "qwen05b",
+   "bit": "llm_pso",
+   "bit_status": "有",
+   "model": "qwen05b",
+   "hw": {
+    "Tout": 16,
+    "Tin": 16,
+    "rd": 256,
+    "gemm_rows": 1,
+    "fmt": "fp16"
+   },
+   "kind": "ttft_raw",
+   "role": "ctl",
+   "pred": 40763929
+  },
+  {
+   "group": "GPT-2 首 token",
+   "step": "gpt2_small_mx",
+   "manifest": "gpt2_small_mx",
+   "bit": "gpt2_mx_pso",
+   "bit_status": "新",
+   "model": "gpt2_small",
+   "hw": {
+    "Tout": 16,
+    "Tin": 16,
+    "rd": 512,
+    "gemm_rows": 1,
+    "fmt": "dse",
+    "rows": 8,
+    "mx_rd": 512
+   },
+   "kind": "ttft_raw",
+   "role": "h_DSE",
+   "pred": 4733387
+  },
+  {
+   "group": "GPT-2 首 token",
+   "step": "gpt2_small_rd512",
+   "manifest": "gpt2_small_rd512",
+   "bit": "gpt2_rd512_pso",
+   "bit_status": "新",
+   "model": "gpt2_small",
+   "hw": {
+    "Tout": 16,
+    "Tin": 16,
+    "rd": 512,
+    "gemm_rows": 2,
+    "fmt": "fp16"
+   },
+   "kind": "ttft_raw",
+   "role": "ctl",
+   "pred": 6419927
+  },
+  {
+   "group": "GPT-2 首 token",
+   "step": "gpt2_small",
+   "manifest": "gpt2_small",
+   "bit": "gpt2_pso",
+   "bit_status": "有",
+   "model": "gpt2_small",
+   "hw": {
+    "Tout": 16,
+    "Tin": 16,
+    "rd": 256,
+    "gemm_rows": 1,
+    "fmt": "fp16"
+   },
+   "kind": "ttft_raw",
+   "role": "ctl",
+   "pred": 10280663
+  },
+  {
+   "group": "Gemma 首 token",
+   "step": "gemma3_270m_mx",
+   "manifest": "gemma3_270m_mx",
+   "bit": "gpt2_mx_pso",
+   "bit_status": "新",
+   "model": "gemma3_270m",
+   "hw": {
+    "Tout": 16,
+    "Tin": 16,
+    "rd": 512,
+    "gemm_rows": 1,
+    "fmt": "dse",
+    "rows": 8,
+    "mx_rd": 512
+   },
+   "kind": "ttft_raw",
+   "role": "h_DSE",
+   "pred": 8128775
+  },
+  {
+   "group": "Gemma 首 token",
+   "step": "gemma3_270m_rd512",
+   "manifest": "gemma3_270m_rd512",
+   "bit": "gpt2_rd512_pso",
+   "bit_status": "新",
+   "model": "gemma3_270m",
+   "hw": {
+    "Tout": 16,
+    "Tin": 16,
+    "rd": 512,
+    "gemm_rows": 2,
+    "fmt": "fp16"
+   },
+   "kind": "ttft_raw",
+   "role": "ctl",
+   "pred": 13542432
+  },
+  {
+   "group": "Gemma 首 token",
+   "step": "gemma3_270m",
+   "manifest": "gemma3_270m",
+   "bit": "gpt2_pso",
+   "bit_status": "有",
+   "model": "gemma3_270m",
+   "hw": {
+    "Tout": 16,
+    "Tin": 16,
+    "rd": 256,
+    "gemm_rows": 1,
+    "fmt": "fp16"
+   },
+   "kind": "ttft_raw",
+   "role": "ctl",
+   "pred": 21918752
+  }
+ ],
+ "ranking": {
+  "_doc": "DSE 硬件排序实验(改进清单第 53 条)的事先登记:每个候选的 DSE 预测(拍)、DSE 可选集合里的名次、固件 md5、MX_CHUNK 模拟的上界;models/dse_validation.py --write-rank-prereg 在新 bit 建出来之前写的,之后不要重写。分析:python models/dse_validation.py --board-logs <目录>",
+  "constants": {
+   "CAL_POOL_K": 1.98,
+   "DW_BYTES_PER_CYC": 22.33,
+   "CAL_MTX_EFF": 0.87,
+   "CAL_MTX_BW": 25.5,
+   "CAL_ATTN_EFF": 0.44,
+   "CAL_SM_K": 0.583,
+   "CAL_DEC_MVM_CALL": 491.0,
+   "CAL_MX_CALL": 310.0,
+   "CAL_UPSIZE_L": 36.0,
+   "CAL_LN_A": 0.55675,
+   "CAL_LN_C": 27.1,
+   "CAL_LN_E": 10.57,
+   "CAL_LN_D": 100.9,
+   "CAL_CONV_BW": 21.5,
+   "CAL_CONV_BW_ACT": 18.0,
+   "CAL_CONV_BW_OUT": 27.0,
+   "CAL_CONV_OVL": 0.25,
+   "CAL_CONV_BW_REUSE": 34.0,
+   "CAL_CONV_BW_REUSE_T64": 26.0,
+   "CAL_CONV_SEG": 30.0,
+   "CAL_CONV_CALL": 1500.0
+  },
+  "entries": [
+   {
+    "group": "VGG-16",
+    "step": "E2_vgg16_w4_b512emu",
+    "manifest": "vgg16",
+    "fw": "vgg_w4_512k",
+    "fw_md5": "6efcc3daec045c5439cf71acf1bbe171",
+    "bit": "p64w4rd512",
+    "bit_status": "重建清单",
+    "model": "vgg16",
+    "hw": {
+     "Tout": 32,
+     "Tin": 64,
+     "buf": 524288,
+     "rd": 512,
+     "conv_wt": 512,
+     "fmt": "int4w"
+    },
+    "kind": "tclkraw",
+    "role": "cand",
+    "mx_chunk": 0,
+    "pred": 437190.5,
+    "emu_bound": 0,
+    "dse_rank": 1,
+    "dse_n": 170,
+    "dse_selectable": true
+   },
+   {
+    "group": "VGG-16",
+    "step": "vgg16_w4_timed",
+    "manifest": "vgg16",
+    "fw": "vgg_w4_1m",
+    "fw_md5": "da9830d32803419b342abaa14afef7b6",
+    "bit": "p64w4rd512",
+    "bit_status": "重建清单",
+    "model": "vgg16",
+    "hw": {
+     "Tout": 32,
+     "Tin": 64,
+     "buf": 1048576,
+     "rd": 512,
+     "conv_wt": 512,
+     "fmt": "int4w"
+    },
+    "kind": "tclkraw",
+    "role": "cand",
+    "mx_chunk": 0,
+    "pred": 438579.4,
+    "emu_bound": 0,
+    "dse_rank": 2,
+    "dse_n": 170,
+    "dse_selectable": true
+   },
+   {
+    "group": "VGG-16",
+    "step": "R_vgg16_w4_rd512_b256",
+    "manifest": "vgg16",
+    "fw": "vgg_w4_256k",
+    "fw_md5": "607443ab6ccf291aef51bb353d65d2ee",
+    "bit": "p64w4rd512",
+    "bit_status": "重建清单",
+    "model": "vgg16",
+    "hw": {
+     "Tout": 32,
+     "Tin": 64,
+     "buf": 262144,
+     "rd": 512,
+     "conv_wt": 512,
+     "fmt": "int4w"
+    },
+    "kind": "tclkraw",
+    "role": "cand",
+    "mx_chunk": 0,
+    "pred": 469087.2,
+    "emu_bound": 0,
+    "dse_rank": 3,
+    "dse_n": 170,
+    "dse_selectable": true
+   },
+   {
+    "group": "VGG-16",
+    "step": "R_vgg16_w4_rd512_b128",
+    "manifest": "vgg16",
+    "fw": "vgg_w4_128k",
+    "fw_md5": "665d8c09e7fcea2476de3888f41af9ca",
+    "bit": "p64w4rd512",
+    "bit_status": "重建清单",
+    "model": "vgg16",
+    "hw": {
+     "Tout": 32,
+     "Tin": 64,
+     "buf": 131072,
+     "rd": 512,
+     "conv_wt": 512,
+     "fmt": "int4w"
+    },
+    "kind": "tclkraw",
+    "role": "cand",
+    "mx_chunk": 0,
+    "pred": 541454.8,
+    "emu_bound": 0,
+    "dse_rank": 4,
+    "dse_n": 170,
+    "dse_selectable": true
+   },
+   {
+    "group": "VGG-16",
+    "step": "R_vgg16_w4_rd256_b512",
+    "manifest": "vgg16_w4_rd256",
+    "fw": "vgg_w4_512k",
+    "fw_md5": "6efcc3daec045c5439cf71acf1bbe171",
+    "bit": "p64w4",
+    "bit_status": "新(排序实验)",
+    "model": "vgg16",
+    "hw": {
+     "Tout": 32,
+     "Tin": 64,
+     "buf": 524288,
+     "rd": 256,
+     "conv_wt": 256,
+     "fmt": "int4w"
+    },
+    "kind": "tclkraw",
+    "role": "cand",
+    "mx_chunk": 0,
+    "pred": 557874.0,
+    "emu_bound": 0,
+    "dse_rank": 5,
+    "dse_n": 170,
+    "dse_selectable": true
+   },
+   {
+    "group": "VGG-16",
+    "step": "R_vgg16_w4_rd256_1m",
+    "manifest": "vgg16_w4_rd256",
+    "fw": "vgg_w4_1m",
+    "fw_md5": "da9830d32803419b342abaa14afef7b6",
+    "bit": "p64w4",
+    "bit_status": "新(排序实验)",
+    "model": "vgg16",
+    "hw": {
+     "Tout": 32,
+     "Tin": 64,
+     "buf": 1048576,
+     "rd": 256,
+     "conv_wt": 256,
+     "fmt": "int4w"
+    },
+    "kind": "tclkraw",
+    "role": "cand",
+    "mx_chunk": 0,
+    "pred": 559262.9,
+    "emu_bound": 0,
+    "dse_rank": 6,
+    "dse_n": 170,
+    "dse_selectable": true
+   },
+   {
+    "group": "VGG-16",
+    "step": "R_vgg16_w4_rd256_b256",
+    "manifest": "vgg16_w4_rd256",
+    "fw": "vgg_w4_256k",
+    "fw_md5": "607443ab6ccf291aef51bb353d65d2ee",
+    "bit": "p64w4",
+    "bit_status": "新(排序实验)",
+    "model": "vgg16",
+    "hw": {
+     "Tout": 32,
+     "Tin": 64,
+     "buf": 262144,
+     "rd": 256,
+     "conv_wt": 256,
+     "fmt": "int4w"
+    },
+    "kind": "tclkraw",
+    "role": "cand",
+    "mx_chunk": 0,
+    "pred": 589770.7,
+    "emu_bound": 0,
+    "dse_rank": 11,
+    "dse_n": 170,
+    "dse_selectable": true
+   },
+   {
+    "group": "VGG-16",
+    "step": "vgg16_rd512_timed",
+    "manifest": "vgg16_rd512",
+    "fw": "vgg_i8_1m",
+    "fw_md5": "713bbb9bbc5f5677525eec8d022f7dbb",
+    "bit": "p64rd512",
+    "bit_status": "重建清单",
+    "model": "vgg16",
+    "hw": {
+     "Tout": 32,
+     "Tin": 64,
+     "buf": 1048576,
+     "rd": 512,
+     "conv_wt": 512,
+     "fmt": "int8"
+    },
+    "kind": "tclkraw",
+    "role": "cand",
+    "mx_chunk": 0,
+    "pred": 638999.3,
+    "emu_bound": 0,
+    "dse_rank": 12,
+    "dse_n": 170,
+    "dse_selectable": true
+   },
+   {
+    "group": "VGG-16",
+    "step": "R_vgg16_i8_rd512_b512",
+    "manifest": "vgg16_rd512",
+    "fw": "vgg_i8_512k",
+    "fw_md5": "6549d3870b71b5f416f87ab894cd2c61",
+    "bit": "p64rd512",
+    "bit_status": "重建清单",
+    "model": "vgg16",
+    "hw": {
+     "Tout": 32,
+     "Tin": 64,
+     "buf": 524288,
+     "rd": 512,
+     "conv_wt": 512,
+     "fmt": "int8"
+    },
+    "kind": "tclkraw",
+    "role": "cand",
+    "mx_chunk": 0,
+    "pred": 657437.0,
+    "emu_bound": 0,
+    "dse_rank": 14,
+    "dse_n": 170,
+    "dse_selectable": true
+   },
+   {
+    "group": "VGG-16",
+    "step": "R_vgg16_i8_rd512_b256",
+    "manifest": "vgg16_rd512",
+    "fw": "vgg_i8_256k",
+    "fw_md5": "b80ca853741cd21fbfa1366b635837a2",
+    "bit": "p64rd512",
+    "bit_status": "重建清单",
+    "model": "vgg16",
+    "hw": {
+     "Tout": 32,
+     "Tin": 64,
+     "buf": 262144,
+     "rd": 512,
+     "conv_wt": 512,
+     "fmt": "int8"
+    },
+    "kind": "tclkraw",
+    "role": "cand",
+    "mx_chunk": 0,
+    "pred": 724407.8,
+    "emu_bound": 0,
+    "dse_rank": 22,
+    "dse_n": 170,
+    "dse_selectable": true
+   },
+   {
+    "group": "VGG-16",
+    "step": "vgg16_t32_w4_timed",
+    "manifest": "vgg16_t32",
+    "fw": "vgg32_w4",
+    "fw_md5": "df9b3e79839a42f53fbb76e24d3b9c7c",
+    "bit": "p32w4",
+    "bit_status": "重建清单",
+    "model": "vgg16",
+    "hw": {
+     "Tout": 32,
+     "Tin": 32,
+     "buf": 262144,
+     "rd": 256,
+     "conv_wt": 256,
+     "fmt": "int4w"
+    },
+    "kind": "tclkraw",
+    "role": "cand",
+    "mx_chunk": 0,
+    "pred": 687992.4,
+    "emu_bound": 0,
+    "dse_rank": 19,
+    "dse_n": 170,
+    "dse_selectable": true
+   },
+   {
+    "group": "VGG-16",
+    "step": "vgg16_1mb_timed",
+    "manifest": "vgg16_int8",
+    "fw": "vgg_i8_1m",
+    "fw_md5": "713bbb9bbc5f5677525eec8d022f7dbb",
+    "bit": "p64",
+    "bit_status": "有",
+    "model": "vgg16",
+    "hw": {
+     "Tout": 32,
+     "Tin": 64,
+     "buf": 1048576,
+     "rd": 256,
+     "conv_wt": 256,
+     "fmt": "int8"
+    },
+    "kind": "tclkraw",
+    "role": "cand",
+    "mx_chunk": 0,
+    "pred": 886437.0,
+    "emu_bound": 0,
+    "dse_rank": 31,
+    "dse_n": 170,
+    "dse_selectable": true
+   },
+   {
+    "group": "VGG-16",
+    "step": "vgg16_buf512",
+    "manifest": "vgg16_buf512",
+    "fw": null,
+    "fw_md5": null,
+    "bit": "p64b512",
+    "bit_status": "有",
+    "model": "vgg16",
+    "hw": {
+     "Tout": 32,
+     "Tin": 64,
+     "buf": 524288,
+     "rd": 256,
+     "conv_wt": 256,
+     "fmt": "int8"
+    },
+    "kind": "tclkraw",
+    "role": "cand",
+    "mx_chunk": 0,
+    "pred": 903593.9,
+    "emu_bound": 0,
+    "dse_rank": 33,
+    "dse_n": 170,
+    "dse_selectable": true
+   },
+   {
+    "group": "VGG-16",
+    "step": "E2c_vgg16_int8_b512emu",
+    "manifest": "vgg16_int8",
+    "fw": "vgg_i8_512k",
+    "fw_md5": "6549d3870b71b5f416f87ab894cd2c61",
+    "bit": "p64",
+    "bit_status": "有",
+    "model": "vgg16",
+    "hw": {
+     "Tout": 32,
+     "Tin": 64,
+     "buf": 524288,
+     "rd": 256,
+     "conv_wt": 256,
+     "fmt": "int8"
+    },
+    "kind": "tclkraw",
+    "role": "emu_ctl",
+    "mx_chunk": 0,
+    "pred": 903593.9,
+    "emu_bound": 0,
+    "dse_rank": 33,
+    "dse_n": 170,
+    "dse_selectable": true
+   },
+   {
+    "group": "VGG-16",
+    "step": "vgg16_t32_buf512",
+    "manifest": "vgg16_t32_buf512",
+    "fw": null,
+    "fw_md5": null,
+    "bit": "p32b512",
+    "bit_status": "有",
+    "model": "vgg16",
+    "hw": {
+     "Tout": 32,
+     "Tin": 32,
+     "buf": 524288,
+     "rd": 256,
+     "conv_wt": 256,
+     "fmt": "int8"
+    },
+    "kind": "tclkraw",
+    "role": "cand",
+    "mx_chunk": 0,
+    "pred": 939006.0,
+    "emu_bound": 0,
+    "dse_rank": 36,
+    "dse_n": 170,
+    "dse_selectable": true
+   },
+   {
+    "group": "VGG-16",
+    "step": "vgg16_t32_timed",
+    "manifest": "vgg16_t32_int8",
+    "fw": "vgg32_i8",
+    "fw_md5": "d9fee2d4c5a6b5dfb929ead79799ec56",
+    "bit": "p32",
+    "bit_status": "有",
+    "model": "vgg16",
+    "hw": {
+     "Tout": 32,
+     "Tin": 32,
+     "buf": 262144,
+     "rd": 256,
+     "conv_wt": 256,
+     "fmt": "int8"
+    },
+    "kind": "tclkraw",
+    "role": "cand",
+    "mx_chunk": 0,
+    "pred": 993841.9,
+    "emu_bound": 0,
+    "dse_rank": 42,
+    "dse_n": 170,
+    "dse_selectable": true
+   },
+   {
+    "group": "DeiT-S",
+    "step": "deit_small_mx",
+    "manifest": "deit_small_mx",
+    "fw": null,
+    "fw_md5": null,
+    "bit": "deit_mx_pso",
+    "bit_status": "重建清单",
+    "model": "deit_small",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 512,
+     "gemm_rows": 1,
+     "fmt": "dse",
+     "rows": 8,
+     "mx_rd": 512
+    },
+    "kind": "prof_ms",
+    "role": "cand",
+    "mx_chunk": 0,
+    "pred": 16540213.0,
+    "emu_bound": 0,
+    "dse_rank": 1,
+    "dse_n": 24,
+    "dse_selectable": true
+   },
+   {
+    "group": "DeiT-S",
+    "step": "R_deit_mx256",
+    "manifest": "deit_small_mx256",
+    "fw": null,
+    "fw_md5": null,
+    "bit": "deit_mx256_pso",
+    "bit_status": "新(排序实验)",
+    "model": "deit_small",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 256,
+     "gemm_rows": 1,
+     "fmt": "dse",
+     "rows": 8,
+     "mx_rd": 256
+    },
+    "kind": "prof_ms",
+    "role": "cand",
+    "mx_chunk": 0,
+    "pred": 25498165.0,
+    "emu_bound": 0,
+    "dse_rank": 2,
+    "dse_n": 24,
+    "dse_selectable": true
+   },
+   {
+    "group": "DeiT-S",
+    "step": "R_deit_mx_c4",
+    "manifest": "deit_small_mx",
+    "fw": "deit_mx_c4",
+    "fw_md5": "e74fc478e03c7089cca5fa331256402c",
+    "bit": "deit_mx_pso",
+    "bit_status": "重建清单",
+    "model": "deit_small",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 512,
+     "gemm_rows": 1,
+     "fmt": "dse",
+     "rows": 4,
+     "mx_rd": 512
+    },
+    "kind": "prof_ms",
+    "role": "cand",
+    "mx_chunk": 4,
+    "pred": 27144085.0,
+    "emu_bound": 729120,
+    "dse_rank": 4,
+    "dse_n": 24,
+    "dse_selectable": false
+   },
+   {
+    "group": "DeiT-S",
+    "step": "deit_small",
+    "manifest": "deit_small",
+    "fw": null,
+    "fw_md5": null,
+    "bit": "deit_pso",
+    "bit_status": "有",
+    "model": "deit_small",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 256,
+     "gemm_rows": 1,
+     "fmt": "fp16"
+    },
+    "kind": "prof_ms",
+    "role": "cand",
+    "mx_chunk": 0,
+    "pred": 27373127.0,
+    "emu_bound": 0,
+    "dse_rank": 4,
+    "dse_n": 24,
+    "dse_selectable": true
+   },
+   {
+    "group": "DeiT-S",
+    "step": "R_deit_mx256_c4",
+    "manifest": "deit_small_mx256",
+    "fw": "deit_mx256_c4",
+    "fw_md5": "b8e15595b5c495ad9f61c765e974b24b",
+    "bit": "deit_mx256_pso",
+    "bit_status": "新(排序实验)",
+    "model": "deit_small",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 256,
+     "gemm_rows": 1,
+     "fmt": "dse",
+     "rows": 4,
+     "mx_rd": 256
+    },
+    "kind": "prof_ms",
+    "role": "cand",
+    "mx_chunk": 4,
+    "pred": 45059989.0,
+    "emu_bound": 729120,
+    "dse_rank": 9,
+    "dse_n": 24,
+    "dse_selectable": true
+   },
+   {
+    "group": "DeiT-S",
+    "step": "R_deit_mx_c2",
+    "manifest": "deit_small_mx",
+    "fw": "deit_mx_c2",
+    "fw_md5": "6f915554720e2409868d907f220367f9",
+    "bit": "deit_mx_pso",
+    "bit_status": "重建清单",
+    "model": "deit_small",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 512,
+     "gemm_rows": 1,
+     "fmt": "dse",
+     "rows": 2,
+     "mx_rd": 512
+    },
+    "kind": "prof_ms",
+    "role": "cand",
+    "mx_chunk": 2,
+    "pred": 47927674.1,
+    "emu_bound": 1458240,
+    "dse_rank": 11,
+    "dse_n": 24,
+    "dse_selectable": false
+   },
+   {
+    "group": "DeiT-S",
+    "step": "R_deit_mx256_c2",
+    "manifest": "deit_small_mx256",
+    "fw": "deit_mx256_c2",
+    "fw_md5": "f553847bb5e215252a30d733d95f2956",
+    "bit": "deit_mx256_pso",
+    "bit_status": "新(排序实验)",
+    "model": "deit_small",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 256,
+     "gemm_rows": 1,
+     "fmt": "dse",
+     "rows": 2,
+     "mx_rd": 256
+    },
+    "kind": "prof_ms",
+    "role": "cand",
+    "mx_chunk": 2,
+    "pred": 83401164.0,
+    "emu_bound": 1458240,
+    "dse_rank": 11,
+    "dse_n": 24,
+    "dse_selectable": true
+   },
+   {
+    "group": "DeiT-S",
+    "step": "R_deit_mx_c1",
+    "manifest": "deit_small_mx",
+    "fw": "deit_mx_c1",
+    "fw_md5": "e38c5dcd1603ee112dc11af61570b8f9",
+    "bit": "deit_mx_pso",
+    "bit_status": "重建清单",
+    "model": "deit_small",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 512,
+     "gemm_rows": 1,
+     "fmt": "dse",
+     "rows": 1,
+     "mx_rd": 512
+    },
+    "kind": "prof_ms",
+    "role": "cand",
+    "mx_chunk": 1,
+    "pred": 89494852.3,
+    "emu_bound": 2916480,
+    "dse_rank": 13,
+    "dse_n": 24,
+    "dse_selectable": false
+   },
+   {
+    "group": "DeiT-S",
+    "step": "R_deit_fp16_t8",
+    "manifest": "deit_small_t8",
+    "fw": null,
+    "fw_md5": null,
+    "bit": "deit_t8_pso",
+    "bit_status": "重建清单",
+    "model": "deit_small",
+    "hw": {
+     "Tout": 8,
+     "Tin": 8,
+     "rd": 256,
+     "gemm_rows": 1,
+     "fmt": "fp16"
+    },
+    "kind": "prof_ms",
+    "role": "cand",
+    "mx_chunk": 0,
+    "pred": 102071625.1,
+    "emu_bound": 0,
+    "dse_rank": 13,
+    "dse_n": 24,
+    "dse_selectable": true
+   },
+   {
+    "group": "DeiT-S",
+    "step": "R_deit_mx256_c1",
+    "manifest": "deit_small_mx256",
+    "fw": "deit_mx256_c1",
+    "fw_md5": "caf6beb3ddbd8be47e064d64c27254f6",
+    "bit": "deit_mx256_pso",
+    "bit_status": "新(排序实验)",
+    "model": "deit_small",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 256,
+     "gemm_rows": 1,
+     "fmt": "dse",
+     "rows": 1,
+     "mx_rd": 256
+    },
+    "kind": "prof_ms",
+    "role": "cand",
+    "mx_chunk": 1,
+    "pred": 160083514.1,
+    "emu_bound": 2916480,
+    "dse_rank": 19,
+    "dse_n": 24,
+    "dse_selectable": true
+   },
+   {
+    "group": "GPT-2",
+    "step": "R_gpt2_mx_p64",
+    "manifest": "gpt2_small_mx_p64",
+    "fw": null,
+    "fw_md5": null,
+    "bit": "gpt2_mx_pso",
+    "bit_status": "重建清单",
+    "model": "gpt2_small",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 512,
+     "gemm_rows": 1,
+     "fmt": "dse",
+     "rows": 8,
+     "mx_rd": 512
+    },
+    "kind": "ttft_raw63",
+    "role": "cand",
+    "mx_chunk": 0,
+    "pred": 16515107,
+    "emu_bound": 0,
+    "dse_rank": 1,
+    "dse_n": 22,
+    "dse_selectable": true
+   },
+   {
+    "group": "GPT-2",
+    "step": "R_gpt2_mx256_p64",
+    "manifest": "gpt2_small_mx256_p64",
+    "fw": null,
+    "fw_md5": null,
+    "bit": "gpt2_mx256_pso",
+    "bit_status": "新(排序实验)",
+    "model": "gpt2_small",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 256,
+     "gemm_rows": 1,
+     "fmt": "dse",
+     "rows": 8,
+     "mx_rd": 256
+    },
+    "kind": "ttft_raw63",
+    "role": "cand",
+    "mx_chunk": 0,
+    "pred": 27131939,
+    "emu_bound": 0,
+    "dse_rank": 3,
+    "dse_n": 22,
+    "dse_selectable": true
+   },
+   {
+    "group": "GPT-2",
+    "step": "R_gpt2_mx_p64_c4",
+    "manifest": "gpt2_small_mx_p64",
+    "fw": "gpt2_mx_p64_c4",
+    "fw_md5": "e7283108418e04d32cfe2923a69b2823",
+    "bit": "gpt2_mx_pso",
+    "bit_status": "重建清单",
+    "model": "gpt2_small",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 512,
+     "gemm_rows": 1,
+     "fmt": "dse",
+     "rows": 4,
+     "mx_rd": 512
+    },
+    "kind": "ttft_raw63",
+    "role": "cand",
+    "mx_chunk": 4,
+    "pred": 28061987,
+    "emu_bound": 223200,
+    "dse_rank": 4,
+    "dse_n": 22,
+    "dse_selectable": false
+   },
+   {
+    "group": "GPT-2",
+    "step": "R_gpt2_rd512_p64",
+    "manifest": "gpt2_small_rd512_p64",
+    "fw": null,
+    "fw_md5": null,
+    "bit": "gpt2_rd512_pso",
+    "bit_status": "重建清单",
+    "model": "gpt2_small",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 512,
+     "gemm_rows": 2,
+     "fmt": "fp16"
+    },
+    "kind": "ttft_raw63",
+    "role": "cand",
+    "mx_chunk": 0,
+    "pred": 28692887,
+    "emu_bound": 0,
+    "dse_rank": 4,
+    "dse_n": 22,
+    "dse_selectable": true
+   },
+   {
+    "group": "GPT-2",
+    "step": "R_gpt2_fp16_p64",
+    "manifest": "gpt2_small_p64",
+    "fw": null,
+    "fw_md5": null,
+    "bit": "gpt2_pso",
+    "bit_status": "有",
+    "model": "gpt2_small",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 256,
+     "gemm_rows": 1,
+     "fmt": "fp16"
+    },
+    "kind": "ttft_raw63",
+    "role": "cand",
+    "mx_chunk": 0,
+    "pred": 29899415,
+    "emu_bound": 0,
+    "dse_rank": 6,
+    "dse_n": 22,
+    "dse_selectable": true
+   },
+   {
+    "group": "GPT-2",
+    "step": "R_gpt2_mx256_p64_c4",
+    "manifest": "gpt2_small_mx256_p64",
+    "fw": "gpt2_mx256_p64_c4",
+    "fw_md5": "72ea5691773b3c7f03be2fddb6223aee",
+    "bit": "gpt2_mx256_pso",
+    "bit_status": "新(排序实验)",
+    "model": "gpt2_small",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 256,
+     "gemm_rows": 1,
+     "fmt": "dse",
+     "rows": 4,
+     "mx_rd": 256
+    },
+    "kind": "ttft_raw63",
+    "role": "cand",
+    "mx_chunk": 4,
+    "pred": 49295651,
+    "emu_bound": 223200,
+    "dse_rank": 9,
+    "dse_n": 22,
+    "dse_selectable": true
+   },
+   {
+    "group": "GPT-2",
+    "step": "R_gpt2_mx_p64_c2",
+    "manifest": "gpt2_small_mx_p64",
+    "fw": "gpt2_mx_p64_c2",
+    "fw_md5": "15528dce90b42226d3058811c62da1e9",
+    "bit": "gpt2_mx_pso",
+    "bit_status": "重建清单",
+    "model": "gpt2_small",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 512,
+     "gemm_rows": 1,
+     "fmt": "dse",
+     "rows": 2,
+     "mx_rd": 512
+    },
+    "kind": "ttft_raw63",
+    "role": "cand",
+    "mx_chunk": 2,
+    "pred": 51155747,
+    "emu_bound": 461280,
+    "dse_rank": 11,
+    "dse_n": 22,
+    "dse_selectable": false
+   },
+   {
+    "group": "GPT-2",
+    "step": "R_gpt2_mx256_p64_c2",
+    "manifest": "gpt2_small_mx256_p64",
+    "fw": "gpt2_mx256_p64_c2",
+    "fw_md5": "af0dbf673ee55959d55afad7a11ffad3",
+    "bit": "gpt2_mx256_pso",
+    "bit_status": "新(排序实验)",
+    "model": "gpt2_small",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 256,
+     "gemm_rows": 1,
+     "fmt": "dse",
+     "rows": 2,
+     "mx_rd": 256
+    },
+    "kind": "ttft_raw63",
+    "role": "cand",
+    "mx_chunk": 2,
+    "pred": 93623075,
+    "emu_bound": 461280,
+    "dse_rank": 12,
+    "dse_n": 22,
+    "dse_selectable": true
+   },
+   {
+    "group": "GPT-2",
+    "step": "R_gpt2_mx_p64_c1",
+    "manifest": "gpt2_small_mx_p64",
+    "fw": "gpt2_mx_p64_c1",
+    "fw_md5": "87f9ec8811314a5db7a9f55d2872e90c",
+    "bit": "gpt2_mx_pso",
+    "bit_status": "重建清单",
+    "model": "gpt2_small",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 512,
+     "gemm_rows": 1,
+     "fmt": "dse",
+     "rows": 1,
+     "mx_rd": 512
+    },
+    "kind": "ttft_raw63",
+    "role": "cand",
+    "mx_chunk": 1,
+    "pred": 95899907,
+    "emu_bound": 922560,
+    "dse_rank": 13,
+    "dse_n": 22,
+    "dse_selectable": false
+   },
+   {
+    "group": "GPT-2",
+    "step": "R_gpt2_mx256_p64_c1",
+    "manifest": "gpt2_small_mx256_p64",
+    "fw": "gpt2_mx256_p64_c1",
+    "fw_md5": "cebc0bccb99631af9c695f96a728e88d",
+    "bit": "gpt2_mx256_pso",
+    "bit_status": "新(排序实验)",
+    "model": "gpt2_small",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 256,
+     "gemm_rows": 1,
+     "fmt": "dse",
+     "rows": 1,
+     "mx_rd": 256
+    },
+    "kind": "ttft_raw63",
+    "role": "cand",
+    "mx_chunk": 1,
+    "pred": 179507459,
+    "emu_bound": 922560,
+    "dse_rank": 20,
+    "dse_n": 22,
+    "dse_selectable": true
+   },
+   {
+    "group": "GPT-2",
+    "step": "R_gpt2_mx256",
+    "manifest": "gpt2_small_mx256",
+    "fw": null,
+    "fw_md5": null,
+    "bit": "gpt2_mx256_pso",
+    "bit_status": "新(排序实验)",
+    "model": "gpt2_small",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 256,
+     "gemm_rows": 1,
+     "fmt": "dse",
+     "rows": 8,
+     "mx_rd": 256
+    },
+    "kind": "decode",
+    "role": "chk",
+    "mx_chunk": 0,
+    "pred": 6331991,
+    "emu_bound": 0,
+    "dse_rank": 3,
+    "dse_n": 22,
+    "dse_selectable": true
+   }
+  ]
+ },
+ "ranking_lowo": {
+  "_doc": "DSE 硬件排序实验的第二套事先登记(第一轮论文审稿 D01):每个候选用「拿掉它所在工作负载」拟合的常数预测(VGG-16 组拿掉 VGG-16、DeiT-S 组拿掉 DeiT、GPT-2 组拿掉 GPT-2),strict / augmented 两种口径都登记(定义见docs/rtl-cleanup/2026-12-10-dse-validation.md §2);cpu_per_token = 0 表示那一折把层表的 CPU 残差清零。models/dse_validation.py --write-rank-lowo 在新 bit 建出来之前写的,之后不要重写。和 ranking 段(标定内常数)逐条同序。",
+  "held_out": {
+   "VGG-16": "VGG-16",
+   "DeiT-S": "DeiT",
+   "GPT-2": "GPT-2"
+  },
+  "modes": [
+   "strict",
+   "augmented"
+  ],
+  "constants": {
+   "strict": {
+    "VGG-16": {
+     "CAL_ATTN_EFF": 0.439,
+     "CAL_CONV_BW": 27.5,
+     "CAL_CONV_BW_ACT": 18.0,
+     "CAL_CONV_BW_OUT": 27.0,
+     "CAL_CONV_BW_REUSE": 32.0,
+     "CAL_CONV_BW_REUSE_T64": 26.0,
+     "CAL_CONV_CALL": 1500.0,
+     "CAL_CONV_OVL": 0.1,
+     "CAL_CONV_SEG": 30.0,
+     "CAL_DEC_MVM_CALL": 491.0,
+     "CAL_LN_A": 0.55674,
+     "CAL_LN_C": 27.1,
+     "CAL_LN_D": 100.9,
+     "CAL_LN_E": 10.57,
+     "CAL_MTX_BW": 26.02,
+     "CAL_MTX_EFF": 0.869,
+     "CAL_MX_CALL": 310.0,
+     "CAL_POOL_K": 2.082,
+     "CAL_SM_K": 0.583,
+     "CAL_UPSIZE_L": 33.0,
+     "DW_BYTES_PER_CYC": 22.33
+    },
+    "DeiT-S": {
+     "CAL_ATTN_EFF": 1.0,
+     "CAL_CONV_BW": 23.5,
+     "CAL_CONV_BW_ACT": 18.0,
+     "CAL_CONV_BW_OUT": 29.0,
+     "CAL_CONV_BW_REUSE": 36.0,
+     "CAL_CONV_BW_REUSE_T64": 26.0,
+     "CAL_CONV_CALL": 1500.0,
+     "CAL_CONV_OVL": 0.15,
+     "CAL_CONV_SEG": 30.0,
+     "CAL_DEC_MVM_CALL": 491.0,
+     "CAL_LN_A": 0.47844,
+     "CAL_LN_C": 27.13,
+     "CAL_LN_D": 112.4,
+     "CAL_LN_E": 12.26,
+     "CAL_MTX_BW": 26.02,
+     "CAL_MTX_EFF": 1.0,
+     "CAL_MX_CALL": 310.0,
+     "CAL_POOL_K": 1.981,
+     "CAL_SM_K": 1.0,
+     "CAL_UPSIZE_L": 33.0,
+     "DW_BYTES_PER_CYC": 22.33
+    },
+    "GPT-2": {
+     "CAL_ATTN_EFF": 0.439,
+     "CAL_CONV_BW": 23.5,
+     "CAL_CONV_BW_ACT": 18.0,
+     "CAL_CONV_BW_OUT": 29.0,
+     "CAL_CONV_BW_REUSE": 36.0,
+     "CAL_CONV_BW_REUSE_T64": 26.0,
+     "CAL_CONV_CALL": 1500.0,
+     "CAL_CONV_OVL": 0.15,
+     "CAL_CONV_SEG": 30.0,
+     "CAL_DEC_MVM_CALL": 491.0,
+     "CAL_LN_A": 0.5588,
+     "CAL_LN_C": 26.83,
+     "CAL_LN_D": 114.0,
+     "CAL_LN_E": 9.91,
+     "CAL_MTX_BW": 26.02,
+     "CAL_MTX_EFF": 0.869,
+     "CAL_MX_CALL": 310.0,
+     "CAL_POOL_K": 1.981,
+     "CAL_SM_K": 0.583,
+     "CAL_UPSIZE_L": 0.0,
+     "DW_BYTES_PER_CYC": 22.33,
+     "cpu_per_token": 0
+    }
+   },
+   "augmented": {
+    "VGG-16": {
+     "CAL_ATTN_EFF": 0.439,
+     "CAL_CONV_BW": 27.5,
+     "CAL_CONV_BW_ACT": 18.0,
+     "CAL_CONV_BW_OUT": 27.0,
+     "CAL_CONV_BW_REUSE": 32.0,
+     "CAL_CONV_BW_REUSE_T64": 26.0,
+     "CAL_CONV_CALL": 1500.0,
+     "CAL_CONV_OVL": 0.1,
+     "CAL_CONV_SEG": 30.0,
+     "CAL_DEC_MVM_CALL": 491.0,
+     "CAL_LN_A": 0.55674,
+     "CAL_LN_C": 27.1,
+     "CAL_LN_D": 100.9,
+     "CAL_LN_E": 10.57,
+     "CAL_MTX_BW": 26.02,
+     "CAL_MTX_EFF": 0.869,
+     "CAL_MX_CALL": 310.0,
+     "CAL_POOL_K": 2.082,
+     "CAL_SM_K": 0.583,
+     "CAL_UPSIZE_L": 33.0,
+     "DW_BYTES_PER_CYC": 22.33
+    },
+    "DeiT-S": {
+     "CAL_ATTN_EFF": 0.539,
+     "CAL_CONV_BW": 23.5,
+     "CAL_CONV_BW_ACT": 18.0,
+     "CAL_CONV_BW_OUT": 29.0,
+     "CAL_CONV_BW_REUSE": 36.0,
+     "CAL_CONV_BW_REUSE_T64": 26.0,
+     "CAL_CONV_CALL": 1500.0,
+     "CAL_CONV_OVL": 0.15,
+     "CAL_CONV_SEG": 30.0,
+     "CAL_DEC_MVM_CALL": 491.0,
+     "CAL_LN_A": 0.47844,
+     "CAL_LN_C": 27.13,
+     "CAL_LN_D": 112.4,
+     "CAL_LN_E": 12.26,
+     "CAL_MTX_BW": 26.02,
+     "CAL_MTX_EFF": 0.898,
+     "CAL_MX_CALL": 310.0,
+     "CAL_POOL_K": 1.981,
+     "CAL_SM_K": 1.854,
+     "CAL_UPSIZE_L": 33.0,
+     "DW_BYTES_PER_CYC": 22.33
+    },
+    "GPT-2": {
+     "CAL_ATTN_EFF": 0.439,
+     "CAL_CONV_BW": 23.5,
+     "CAL_CONV_BW_ACT": 18.0,
+     "CAL_CONV_BW_OUT": 29.0,
+     "CAL_CONV_BW_REUSE": 36.0,
+     "CAL_CONV_BW_REUSE_T64": 26.0,
+     "CAL_CONV_CALL": 1500.0,
+     "CAL_CONV_OVL": 0.15,
+     "CAL_CONV_SEG": 30.0,
+     "CAL_DEC_MVM_CALL": 491.0,
+     "CAL_LN_A": 0.5588,
+     "CAL_LN_C": 26.83,
+     "CAL_LN_D": 114.0,
+     "CAL_LN_E": 9.91,
+     "CAL_MTX_BW": 26.02,
+     "CAL_MTX_EFF": 0.869,
+     "CAL_MX_CALL": 310.0,
+     "CAL_POOL_K": 1.981,
+     "CAL_SM_K": 0.583,
+     "CAL_UPSIZE_L": 0.0,
+     "DW_BYTES_PER_CYC": 22.33,
+     "cpu_per_token": 0
+    }
+   }
+  },
+  "entries": [
+   {
+    "group": "VGG-16",
+    "step": "E2_vgg16_w4_b512emu",
+    "kind": "tclkraw",
+    "role": "cand",
+    "held_out": "VGG-16",
+    "strict": {
+     "pred": 416112.1,
+     "emu_bound": 0,
+     "dse_rank": 2,
+     "dse_n": 170,
+     "dse_selectable": true
+    },
+    "augmented": {
+     "pred": 416112.1,
+     "emu_bound": 0,
+     "dse_rank": 2,
+     "dse_n": 170,
+     "dse_selectable": true
+    }
+   },
+   {
+    "group": "VGG-16",
+    "step": "vgg16_w4_timed",
+    "kind": "tclkraw",
+    "role": "cand",
+    "held_out": "VGG-16",
+    "strict": {
+     "pred": 402829.2,
+     "emu_bound": 0,
+     "dse_rank": 1,
+     "dse_n": 170,
+     "dse_selectable": true
+    },
+    "augmented": {
+     "pred": 402829.2,
+     "emu_bound": 0,
+     "dse_rank": 1,
+     "dse_n": 170,
+     "dse_selectable": true
+    }
+   },
+   {
+    "group": "VGG-16",
+    "step": "R_vgg16_w4_rd512_b256",
+    "kind": "tclkraw",
+    "role": "cand",
+    "held_out": "VGG-16",
+    "strict": {
+     "pred": 467928.4,
+     "emu_bound": 0,
+     "dse_rank": 3,
+     "dse_n": 170,
+     "dse_selectable": true
+    },
+    "augmented": {
+     "pred": 467928.4,
+     "emu_bound": 0,
+     "dse_rank": 3,
+     "dse_n": 170,
+     "dse_selectable": true
+    }
+   },
+   {
+    "group": "VGG-16",
+    "step": "R_vgg16_w4_rd512_b128",
+    "kind": "tclkraw",
+    "role": "cand",
+    "held_out": "VGG-16",
+    "strict": {
+     "pred": 547187.4,
+     "emu_bound": 0,
+     "dse_rank": 6,
+     "dse_n": 170,
+     "dse_selectable": true
+    },
+    "augmented": {
+     "pred": 547187.4,
+     "emu_bound": 0,
+     "dse_rank": 6,
+     "dse_n": 170,
+     "dse_selectable": true
+    }
+   },
+   {
+    "group": "VGG-16",
+    "step": "R_vgg16_w4_rd256_b512",
+    "kind": "tclkraw",
+    "role": "cand",
+    "held_out": "VGG-16",
+    "strict": {
+     "pred": 539034.5,
+     "emu_bound": 0,
+     "dse_rank": 5,
+     "dse_n": 170,
+     "dse_selectable": true
+    },
+    "augmented": {
+     "pred": 539034.5,
+     "emu_bound": 0,
+     "dse_rank": 5,
+     "dse_n": 170,
+     "dse_selectable": true
+    }
+   },
+   {
+    "group": "VGG-16",
+    "step": "R_vgg16_w4_rd256_1m",
+    "kind": "tclkraw",
+    "role": "cand",
+    "held_out": "VGG-16",
+    "strict": {
+     "pred": 525751.6,
+     "emu_bound": 0,
+     "dse_rank": 4,
+     "dse_n": 170,
+     "dse_selectable": true
+    },
+    "augmented": {
+     "pred": 525751.6,
+     "emu_bound": 0,
+     "dse_rank": 4,
+     "dse_n": 170,
+     "dse_selectable": true
+    }
+   },
+   {
+    "group": "VGG-16",
+    "step": "R_vgg16_w4_rd256_b256",
+    "kind": "tclkraw",
+    "role": "cand",
+    "held_out": "VGG-16",
+    "strict": {
+     "pred": 590850.7,
+     "emu_bound": 0,
+     "dse_rank": 12,
+     "dse_n": 170,
+     "dse_selectable": true
+    },
+    "augmented": {
+     "pred": 590850.7,
+     "emu_bound": 0,
+     "dse_rank": 12,
+     "dse_n": 170,
+     "dse_selectable": true
+    }
+   },
+   {
+    "group": "VGG-16",
+    "step": "vgg16_rd512_timed",
+    "kind": "tclkraw",
+    "role": "cand",
+    "held_out": "VGG-16",
+    "strict": {
+     "pred": 579267.7,
+     "emu_bound": 0,
+     "dse_rank": 9,
+     "dse_n": 170,
+     "dse_selectable": true
+    },
+    "augmented": {
+     "pred": 579267.7,
+     "emu_bound": 0,
+     "dse_rank": 9,
+     "dse_n": 170,
+     "dse_selectable": true
+    }
+   },
+   {
+    "group": "VGG-16",
+    "step": "R_vgg16_i8_rd512_b512",
+    "kind": "tclkraw",
+    "role": "cand",
+    "held_out": "VGG-16",
+    "strict": {
+     "pred": 639286.6,
+     "emu_bound": 0,
+     "dse_rank": 13,
+     "dse_n": 170,
+     "dse_selectable": true
+    },
+    "augmented": {
+     "pred": 639286.6,
+     "emu_bound": 0,
+     "dse_rank": 13,
+     "dse_n": 170,
+     "dse_selectable": true
+    }
+   },
+   {
+    "group": "VGG-16",
+    "step": "R_vgg16_i8_rd512_b256",
+    "kind": "tclkraw",
+    "role": "cand",
+    "held_out": "VGG-16",
+    "strict": {
+     "pred": 724987.8,
+     "emu_bound": 0,
+     "dse_rank": 23,
+     "dse_n": 170,
+     "dse_selectable": true
+    },
+    "augmented": {
+     "pred": 724987.8,
+     "emu_bound": 0,
+     "dse_rank": 23,
+     "dse_n": 170,
+     "dse_selectable": true
+    }
+   },
+   {
+    "group": "VGG-16",
+    "step": "vgg16_t32_w4_timed",
+    "kind": "tclkraw",
+    "role": "cand",
+    "held_out": "VGG-16",
+    "strict": {
+     "pred": 708726.2,
+     "emu_bound": 0,
+     "dse_rank": 21,
+     "dse_n": 170,
+     "dse_selectable": true
+    },
+    "augmented": {
+     "pred": 708726.2,
+     "emu_bound": 0,
+     "dse_rank": 21,
+     "dse_n": 170,
+     "dse_selectable": true
+    }
+   },
+   {
+    "group": "VGG-16",
+    "step": "vgg16_1mb_timed",
+    "kind": "tclkraw",
+    "role": "cand",
+    "held_out": "VGG-16",
+    "strict": {
+     "pred": 825924.6,
+     "emu_bound": 0,
+     "dse_rank": 31,
+     "dse_n": 170,
+     "dse_selectable": true
+    },
+    "augmented": {
+     "pred": 825924.6,
+     "emu_bound": 0,
+     "dse_rank": 31,
+     "dse_n": 170,
+     "dse_selectable": true
+    }
+   },
+   {
+    "group": "VGG-16",
+    "step": "vgg16_buf512",
+    "kind": "tclkraw",
+    "role": "cand",
+    "held_out": "VGG-16",
+    "strict": {
+     "pred": 886079.5,
+     "emu_bound": 0,
+     "dse_rank": 34,
+     "dse_n": 170,
+     "dse_selectable": true
+    },
+    "augmented": {
+     "pred": 886079.5,
+     "emu_bound": 0,
+     "dse_rank": 34,
+     "dse_n": 170,
+     "dse_selectable": true
+    }
+   },
+   {
+    "group": "VGG-16",
+    "step": "E2c_vgg16_int8_b512emu",
+    "kind": "tclkraw",
+    "role": "emu_ctl",
+    "held_out": "VGG-16",
+    "strict": {
+     "pred": 886079.5,
+     "emu_bound": 0,
+     "dse_rank": 34,
+     "dse_n": 170,
+     "dse_selectable": true
+    },
+    "augmented": {
+     "pred": 886079.5,
+     "emu_bound": 0,
+     "dse_rank": 34,
+     "dse_n": 170,
+     "dse_selectable": true
+    }
+   },
+   {
+    "group": "VGG-16",
+    "step": "vgg16_t32_buf512",
+    "kind": "tclkraw",
+    "role": "cand",
+    "held_out": "VGG-16",
+    "strict": {
+     "pred": 962335.1,
+     "emu_bound": 0,
+     "dse_rank": 39,
+     "dse_n": 170,
+     "dse_selectable": true
+    },
+    "augmented": {
+     "pred": 962335.1,
+     "emu_bound": 0,
+     "dse_rank": 39,
+     "dse_n": 170,
+     "dse_selectable": true
+    }
+   },
+   {
+    "group": "VGG-16",
+    "step": "vgg16_t32_timed",
+    "kind": "tclkraw",
+    "role": "cand",
+    "held_out": "VGG-16",
+    "strict": {
+     "pred": 1032957.4,
+     "emu_bound": 0,
+     "dse_rank": 46,
+     "dse_n": 170,
+     "dse_selectable": true
+    },
+    "augmented": {
+     "pred": 1032957.4,
+     "emu_bound": 0,
+     "dse_rank": 46,
+     "dse_n": 170,
+     "dse_selectable": true
+    }
+   },
+   {
+    "group": "DeiT-S",
+    "step": "deit_small_mx",
+    "kind": "prof_ms",
+    "role": "cand",
+    "held_out": "DeiT",
+    "strict": {
+     "pred": 15106227.8,
+     "emu_bound": 0,
+     "dse_rank": 1,
+     "dse_n": 24,
+     "dse_selectable": true
+    },
+    "augmented": {
+     "pred": 17465971.7,
+     "emu_bound": 0,
+     "dse_rank": 1,
+     "dse_n": 24,
+     "dse_selectable": true
+    }
+   },
+   {
+    "group": "DeiT-S",
+    "step": "R_deit_mx256",
+    "kind": "prof_ms",
+    "role": "cand",
+    "held_out": "DeiT",
+    "strict": {
+     "pred": 24064179.8,
+     "emu_bound": 0,
+     "dse_rank": 5,
+     "dse_n": 24,
+     "dse_selectable": true
+    },
+    "augmented": {
+     "pred": 26423923.7,
+     "emu_bound": 0,
+     "dse_rank": 2,
+     "dse_n": 24,
+     "dse_selectable": true
+    }
+   },
+   {
+    "group": "DeiT-S",
+    "step": "R_deit_mx_c4",
+    "kind": "prof_ms",
+    "role": "cand",
+    "held_out": "DeiT",
+    "strict": {
+     "pred": 25710099.8,
+     "emu_bound": 729120,
+     "dse_rank": 7,
+     "dse_n": 24,
+     "dse_selectable": false
+    },
+    "augmented": {
+     "pred": 28069843.7,
+     "emu_bound": 729120,
+     "dse_rank": 7,
+     "dse_n": 24,
+     "dse_selectable": false
+    }
+   },
+   {
+    "group": "DeiT-S",
+    "step": "deit_small",
+    "kind": "prof_ms",
+    "role": "cand",
+    "held_out": "DeiT",
+    "strict": {
+     "pred": 23302235.5,
+     "emu_bound": 0,
+     "dse_rank": 2,
+     "dse_n": 24,
+     "dse_selectable": true
+    },
+    "augmented": {
+     "pred": 27666424.8,
+     "emu_bound": 0,
+     "dse_rank": 4,
+     "dse_n": 24,
+     "dse_selectable": true
+    }
+   },
+   {
+    "group": "DeiT-S",
+    "step": "R_deit_mx256_c4",
+    "kind": "prof_ms",
+    "role": "cand",
+    "held_out": "DeiT",
+    "strict": {
+     "pred": 43626003.8,
+     "emu_bound": 729120,
+     "dse_rank": 9,
+     "dse_n": 24,
+     "dse_selectable": true
+    },
+    "augmented": {
+     "pred": 45985747.7,
+     "emu_bound": 729120,
+     "dse_rank": 9,
+     "dse_n": 24,
+     "dse_selectable": true
+    }
+   },
+   {
+    "group": "DeiT-S",
+    "step": "R_deit_mx_c2",
+    "kind": "prof_ms",
+    "role": "cand",
+    "held_out": "DeiT",
+    "strict": {
+     "pred": 46493689.0,
+     "emu_bound": 1458240,
+     "dse_rank": 11,
+     "dse_n": 24,
+     "dse_selectable": false
+    },
+    "augmented": {
+     "pred": 48853432.8,
+     "emu_bound": 1458240,
+     "dse_rank": 11,
+     "dse_n": 24,
+     "dse_selectable": false
+    }
+   },
+   {
+    "group": "DeiT-S",
+    "step": "R_deit_mx256_c2",
+    "kind": "prof_ms",
+    "role": "cand",
+    "held_out": "DeiT",
+    "strict": {
+     "pred": 81967178.9,
+     "emu_bound": 1458240,
+     "dse_rank": 11,
+     "dse_n": 24,
+     "dse_selectable": true
+    },
+    "augmented": {
+     "pred": 84326922.7,
+     "emu_bound": 1458240,
+     "dse_rank": 11,
+     "dse_n": 24,
+     "dse_selectable": true
+    }
+   },
+   {
+    "group": "DeiT-S",
+    "step": "R_deit_mx_c1",
+    "kind": "prof_ms",
+    "role": "cand",
+    "held_out": "DeiT",
+    "strict": {
+     "pred": 88060867.2,
+     "emu_bound": 2916480,
+     "dse_rank": 16,
+     "dse_n": 24,
+     "dse_selectable": false
+    },
+    "augmented": {
+     "pred": 90420611.0,
+     "emu_bound": 2916480,
+     "dse_rank": 13,
+     "dse_n": 24,
+     "dse_selectable": false
+    }
+   },
+   {
+    "group": "DeiT-S",
+    "step": "R_deit_fp16_t8",
+    "kind": "prof_ms",
+    "role": "cand",
+    "held_out": "DeiT",
+    "strict": {
+     "pred": 84752438.4,
+     "emu_bound": 0,
+     "dse_rank": 13,
+     "dse_n": 24,
+     "dse_selectable": true
+    },
+    "augmented": {
+     "pred": 99943554.2,
+     "emu_bound": 0,
+     "dse_rank": 13,
+     "dse_n": 24,
+     "dse_selectable": true
+    }
+   },
+   {
+    "group": "DeiT-S",
+    "step": "R_deit_mx256_c1",
+    "kind": "prof_ms",
+    "role": "cand",
+    "held_out": "DeiT",
+    "strict": {
+     "pred": 158649529.0,
+     "emu_bound": 2916480,
+     "dse_rank": 19,
+     "dse_n": 24,
+     "dse_selectable": true
+    },
+    "augmented": {
+     "pred": 161009272.8,
+     "emu_bound": 2916480,
+     "dse_rank": 19,
+     "dse_n": 24,
+     "dse_selectable": true
+    }
+   },
+   {
+    "group": "GPT-2",
+    "step": "R_gpt2_mx_p64",
+    "kind": "ttft_raw63",
+    "role": "cand",
+    "held_out": "GPT-2",
+    "strict": {
+     "pred": 16455832,
+     "emu_bound": 0,
+     "dse_rank": 1,
+     "dse_n": 22,
+     "dse_selectable": true
+    },
+    "augmented": {
+     "pred": 16455832,
+     "emu_bound": 0,
+     "dse_rank": 1,
+     "dse_n": 22,
+     "dse_selectable": true
+    }
+   },
+   {
+    "group": "GPT-2",
+    "step": "R_gpt2_mx256_p64",
+    "kind": "ttft_raw63",
+    "role": "cand",
+    "held_out": "GPT-2",
+    "strict": {
+     "pred": 27072664,
+     "emu_bound": 0,
+     "dse_rank": 3,
+     "dse_n": 22,
+     "dse_selectable": true
+    },
+    "augmented": {
+     "pred": 27072664,
+     "emu_bound": 0,
+     "dse_rank": 3,
+     "dse_n": 22,
+     "dse_selectable": true
+    }
+   },
+   {
+    "group": "GPT-2",
+    "step": "R_gpt2_mx_p64_c4",
+    "kind": "ttft_raw63",
+    "role": "cand",
+    "held_out": "GPT-2",
+    "strict": {
+     "pred": 28002712,
+     "emu_bound": 223200,
+     "dse_rank": 4,
+     "dse_n": 22,
+     "dse_selectable": false
+    },
+    "augmented": {
+     "pred": 28002712,
+     "emu_bound": 223200,
+     "dse_rank": 4,
+     "dse_n": 22,
+     "dse_selectable": false
+    }
+   },
+   {
+    "group": "GPT-2",
+    "step": "R_gpt2_rd512_p64",
+    "kind": "ttft_raw63",
+    "role": "cand",
+    "held_out": "GPT-2",
+    "strict": {
+     "pred": 28661260,
+     "emu_bound": 0,
+     "dse_rank": 4,
+     "dse_n": 22,
+     "dse_selectable": true
+    },
+    "augmented": {
+     "pred": 28661260,
+     "emu_bound": 0,
+     "dse_rank": 4,
+     "dse_n": 22,
+     "dse_selectable": true
+    }
+   },
+   {
+    "group": "GPT-2",
+    "step": "R_gpt2_fp16_p64",
+    "kind": "ttft_raw63",
+    "role": "cand",
+    "held_out": "GPT-2",
+    "strict": {
+     "pred": 29867788,
+     "emu_bound": 0,
+     "dse_rank": 6,
+     "dse_n": 22,
+     "dse_selectable": true
+    },
+    "augmented": {
+     "pred": 29867788,
+     "emu_bound": 0,
+     "dse_rank": 6,
+     "dse_n": 22,
+     "dse_selectable": true
+    }
+   },
+   {
+    "group": "GPT-2",
+    "step": "R_gpt2_mx256_p64_c4",
+    "kind": "ttft_raw63",
+    "role": "cand",
+    "held_out": "GPT-2",
+    "strict": {
+     "pred": 49236376,
+     "emu_bound": 223200,
+     "dse_rank": 10,
+     "dse_n": 22,
+     "dse_selectable": true
+    },
+    "augmented": {
+     "pred": 49236376,
+     "emu_bound": 223200,
+     "dse_rank": 10,
+     "dse_n": 22,
+     "dse_selectable": true
+    }
+   },
+   {
+    "group": "GPT-2",
+    "step": "R_gpt2_mx_p64_c2",
+    "kind": "ttft_raw63",
+    "role": "cand",
+    "held_out": "GPT-2",
+    "strict": {
+     "pred": 51096472,
+     "emu_bound": 461280,
+     "dse_rank": 11,
+     "dse_n": 22,
+     "dse_selectable": false
+    },
+    "augmented": {
+     "pred": 51096472,
+     "emu_bound": 461280,
+     "dse_rank": 11,
+     "dse_n": 22,
+     "dse_selectable": false
+    }
+   },
+   {
+    "group": "GPT-2",
+    "step": "R_gpt2_mx256_p64_c2",
+    "kind": "ttft_raw63",
+    "role": "cand",
+    "held_out": "GPT-2",
+    "strict": {
+     "pred": 93563800,
+     "emu_bound": 461280,
+     "dse_rank": 12,
+     "dse_n": 22,
+     "dse_selectable": true
+    },
+    "augmented": {
+     "pred": 93563800,
+     "emu_bound": 461280,
+     "dse_rank": 12,
+     "dse_n": 22,
+     "dse_selectable": true
+    }
+   },
+   {
+    "group": "GPT-2",
+    "step": "R_gpt2_mx_p64_c1",
+    "kind": "ttft_raw63",
+    "role": "cand",
+    "held_out": "GPT-2",
+    "strict": {
+     "pred": 95840632,
+     "emu_bound": 922560,
+     "dse_rank": 13,
+     "dse_n": 22,
+     "dse_selectable": false
+    },
+    "augmented": {
+     "pred": 95840632,
+     "emu_bound": 922560,
+     "dse_rank": 13,
+     "dse_n": 22,
+     "dse_selectable": false
+    }
+   },
+   {
+    "group": "GPT-2",
+    "step": "R_gpt2_mx256_p64_c1",
+    "kind": "ttft_raw63",
+    "role": "cand",
+    "held_out": "GPT-2",
+    "strict": {
+     "pred": 179448184,
+     "emu_bound": 922560,
+     "dse_rank": 20,
+     "dse_n": 22,
+     "dse_selectable": true
+    },
+    "augmented": {
+     "pred": 179448184,
+     "emu_bound": 922560,
+     "dse_rank": 20,
+     "dse_n": 22,
+     "dse_selectable": true
+    }
+   },
+   {
+    "group": "GPT-2",
+    "step": "R_gpt2_mx256",
+    "kind": "decode",
+    "role": "chk",
+    "held_out": "GPT-2",
+    "strict": {
+     "pred": 6269524,
+     "emu_bound": 0,
+     "dse_rank": 3,
+     "dse_n": 22,
+     "dse_selectable": true
+    },
+    "augmented": {
+     "pred": 6269524,
+     "emu_bound": 0,
+     "dse_rank": 3,
+     "dse_n": 22,
+     "dse_selectable": true
+    }
+   }
+  ]
+ },
+ "loto_tier": {
+  "_doc": "留一硬件档(LOTO)的事先登记(改进清单第 66 条,外部审稿 v1217 第 7 条):统一重建 / 排序实验里第一次上板的每个配置,refit = 同法全数据重拟合的常数(新档上没有任何测量,所以这就是它的 LOTO 预测);folds = 它所在的每个**量过的**硬件档(维度=值)拿掉之后重拟合的常数,strict / augmented 两种口径(定义见 models/dse_loto.py 文件头);new_tiers = 这一条用到的、从没量过的硬件档。models/dse_loto.py --write-prereg 在新 bit 建出来之前写的,之后不要重写。记录:docs/rtl-cleanup/2026-12-10-loto-extract.md。",
+  "folds": [
+   "arr=Tin64",
+   "arr=Tin32",
+   "arr=Tout8",
+   "buf=1M",
+   "buf=512K",
+   "buf=256K",
+   "buf=128K",
+   "buf=64K",
+   "rd=512",
+   "rows=8",
+   "rows=1"
+  ],
+  "constants": {
+   "refit": {
+    "CAL_ATTN_EFF": 0.439,
+    "CAL_CONV_BW": 23.5,
+    "CAL_CONV_BW_ACT": 18.0,
+    "CAL_CONV_BW_OUT": 29.0,
+    "CAL_CONV_BW_REUSE": 36.0,
+    "CAL_CONV_BW_REUSE_T64": 26.0,
+    "CAL_CONV_CALL": 1500.0,
+    "CAL_CONV_OVL": 0.15,
+    "CAL_CONV_SEG": 30.0,
+    "CAL_DEC_MVM_CALL": 491.0,
+    "CAL_LN_A": 0.55674,
+    "CAL_LN_C": 27.1,
+    "CAL_LN_D": 100.9,
+    "CAL_LN_E": 10.57,
+    "CAL_MTX_BW": 26.02,
+    "CAL_MTX_EFF": 0.869,
+    "CAL_MX_CALL": 310.0,
+    "CAL_POOL_K": 1.981,
+    "CAL_SM_K": 0.583,
+    "CAL_UPSIZE_L": 33.0,
+    "DW_BYTES_PER_CYC": 22.33,
+    "platform_only_gain.gemm_wt": 0.013
+   },
+   "arr=Tin64/strict": {
+    "CAL_ATTN_EFF": 0.439,
+    "CAL_CONV_BW": 28.5,
+    "CAL_CONV_BW_ACT": 16.0,
+    "CAL_CONV_BW_OUT": 29.0,
+    "CAL_CONV_BW_REUSE": 36.0,
+    "CAL_CONV_BW_REUSE_T64": 32.0,
+    "CAL_CONV_CALL": 1500.0,
+    "CAL_CONV_OVL": 0.1,
+    "CAL_CONV_SEG": 30.0,
+    "CAL_DEC_MVM_CALL": 491.0,
+    "CAL_LN_A": 0.55674,
+    "CAL_LN_C": 27.1,
+    "CAL_LN_D": 100.9,
+    "CAL_LN_E": 10.57,
+    "CAL_MTX_BW": 26.02,
+    "CAL_MTX_EFF": 0.869,
+    "CAL_MX_CALL": 310.0,
+    "CAL_POOL_K": 1.981,
+    "CAL_SM_K": 0.583,
+    "CAL_UPSIZE_L": 33.0,
+    "DW_BYTES_PER_CYC": 22.33,
+    "platform_only_gain.gemm_wt": 0.013
+   },
+   "arr=Tin64/augmented": {
+    "CAL_ATTN_EFF": 0.439,
+    "CAL_CONV_BW": 28.5,
+    "CAL_CONV_BW_ACT": 16.0,
+    "CAL_CONV_BW_OUT": 29.0,
+    "CAL_CONV_BW_REUSE": 36.0,
+    "CAL_CONV_BW_REUSE_T64": 36.0,
+    "CAL_CONV_CALL": 1500.0,
+    "CAL_CONV_OVL": 0.1,
+    "CAL_CONV_SEG": 30.0,
+    "CAL_DEC_MVM_CALL": 491.0,
+    "CAL_LN_A": 0.55674,
+    "CAL_LN_C": 27.1,
+    "CAL_LN_D": 100.9,
+    "CAL_LN_E": 10.57,
+    "CAL_MTX_BW": 26.02,
+    "CAL_MTX_EFF": 0.869,
+    "CAL_MX_CALL": 310.0,
+    "CAL_POOL_K": 1.981,
+    "CAL_SM_K": 0.583,
+    "CAL_UPSIZE_L": 33.0,
+    "DW_BYTES_PER_CYC": 22.33,
+    "platform_only_gain.gemm_wt": 0.013
+   },
+   "arr=Tin32/strict": {
+    "CAL_ATTN_EFF": 0.439,
+    "CAL_CONV_BW": 21.5,
+    "CAL_CONV_BW_ACT": 18.0,
+    "CAL_CONV_BW_OUT": 27.0,
+    "CAL_CONV_BW_REUSE": 32.0,
+    "CAL_CONV_BW_REUSE_T64": 26.0,
+    "CAL_CONV_CALL": 2000.0,
+    "CAL_CONV_OVL": 0.4,
+    "CAL_CONV_SEG": 40.0,
+    "CAL_DEC_MVM_CALL": 491.0,
+    "CAL_LN_A": 0.55674,
+    "CAL_LN_C": 27.1,
+    "CAL_LN_D": 100.9,
+    "CAL_LN_E": 10.57,
+    "CAL_MTX_BW": 26.02,
+    "CAL_MTX_EFF": 0.869,
+    "CAL_MX_CALL": 310.0,
+    "CAL_POOL_K": 1.966,
+    "CAL_SM_K": 0.583,
+    "CAL_UPSIZE_L": 33.0,
+    "DW_BYTES_PER_CYC": 32.0,
+    "platform_only_gain.gemm_wt": 0.013
+   },
+   "arr=Tin32/augmented": {
+    "CAL_ATTN_EFF": 0.439,
+    "CAL_CONV_BW": 21.5,
+    "CAL_CONV_BW_ACT": 18.0,
+    "CAL_CONV_BW_OUT": 27.0,
+    "CAL_CONV_BW_REUSE": 26.0,
+    "CAL_CONV_BW_REUSE_T64": 26.0,
+    "CAL_CONV_CALL": 2000.0,
+    "CAL_CONV_OVL": 0.4,
+    "CAL_CONV_SEG": 40.0,
+    "CAL_DEC_MVM_CALL": 491.0,
+    "CAL_LN_A": 0.55674,
+    "CAL_LN_C": 27.1,
+    "CAL_LN_D": 100.9,
+    "CAL_LN_E": 10.57,
+    "CAL_MTX_BW": 26.02,
+    "CAL_MTX_EFF": 0.869,
+    "CAL_MX_CALL": 310.0,
+    "CAL_POOL_K": 1.966,
+    "CAL_SM_K": 0.583,
+    "CAL_UPSIZE_L": 33.0,
+    "DW_BYTES_PER_CYC": 32.0,
+    "platform_only_gain.gemm_wt": 0.013
+   },
+   "arr=Tout8/strict": {
+    "CAL_ATTN_EFF": 0.439,
+    "CAL_CONV_BW": 23.5,
+    "CAL_CONV_BW_ACT": 18.0,
+    "CAL_CONV_BW_OUT": 29.0,
+    "CAL_CONV_BW_REUSE": 36.0,
+    "CAL_CONV_BW_REUSE_T64": 26.0,
+    "CAL_CONV_CALL": 1500.0,
+    "CAL_CONV_OVL": 0.15,
+    "CAL_CONV_SEG": 30.0,
+    "CAL_DEC_MVM_CALL": 491.0,
+    "CAL_LN_A": 0.55674,
+    "CAL_LN_C": 27.1,
+    "CAL_LN_D": 100.9,
+    "CAL_LN_E": 10.57,
+    "CAL_MTX_BW": 26.02,
+    "CAL_MTX_EFF": 0.869,
+    "CAL_MX_CALL": 310.0,
+    "CAL_POOL_K": 1.981,
+    "CAL_SM_K": 0.583,
+    "CAL_UPSIZE_L": 0.0,
+    "DW_BYTES_PER_CYC": 22.33,
+    "platform_only_gain.gemm_wt": 0.013
+   },
+   "arr=Tout8/augmented": {
+    "CAL_ATTN_EFF": 0.439,
+    "CAL_CONV_BW": 23.5,
+    "CAL_CONV_BW_ACT": 18.0,
+    "CAL_CONV_BW_OUT": 29.0,
+    "CAL_CONV_BW_REUSE": 36.0,
+    "CAL_CONV_BW_REUSE_T64": 26.0,
+    "CAL_CONV_CALL": 1500.0,
+    "CAL_CONV_OVL": 0.15,
+    "CAL_CONV_SEG": 30.0,
+    "CAL_DEC_MVM_CALL": 491.0,
+    "CAL_LN_A": 0.55674,
+    "CAL_LN_C": 27.1,
+    "CAL_LN_D": 100.9,
+    "CAL_LN_E": 10.57,
+    "CAL_MTX_BW": 26.02,
+    "CAL_MTX_EFF": 0.869,
+    "CAL_MX_CALL": 310.0,
+    "CAL_POOL_K": 1.981,
+    "CAL_SM_K": 0.583,
+    "CAL_UPSIZE_L": 0.0,
+    "DW_BYTES_PER_CYC": 22.33,
+    "platform_only_gain.gemm_wt": 0.013
+   },
+   "buf=1M/strict": {
+    "CAL_ATTN_EFF": 0.439,
+    "CAL_CONV_BW": 33.5,
+    "CAL_CONV_BW_ACT": 14.0,
+    "CAL_CONV_BW_OUT": 25.0,
+    "CAL_CONV_BW_REUSE": 36.0,
+    "CAL_CONV_BW_REUSE_T64": 24.0,
+    "CAL_CONV_CALL": 1750.0,
+    "CAL_CONV_OVL": 0.2,
+    "CAL_CONV_SEG": 20.0,
+    "CAL_DEC_MVM_CALL": 491.0,
+    "CAL_LN_A": 0.55674,
+    "CAL_LN_C": 27.1,
+    "CAL_LN_D": 100.9,
+    "CAL_LN_E": 10.57,
+    "CAL_MTX_BW": 26.02,
+    "CAL_MTX_EFF": 0.869,
+    "CAL_MX_CALL": 310.0,
+    "CAL_POOL_K": 1.981,
+    "CAL_SM_K": 0.583,
+    "CAL_UPSIZE_L": 33.0,
+    "DW_BYTES_PER_CYC": 22.33,
+    "platform_only_gain.gemm_wt": 0.013
+   },
+   "buf=1M/augmented": {
+    "CAL_ATTN_EFF": 0.439,
+    "CAL_CONV_BW": 33.5,
+    "CAL_CONV_BW_ACT": 14.0,
+    "CAL_CONV_BW_OUT": 25.0,
+    "CAL_CONV_BW_REUSE": 36.0,
+    "CAL_CONV_BW_REUSE_T64": 24.0,
+    "CAL_CONV_CALL": 1750.0,
+    "CAL_CONV_OVL": 0.2,
+    "CAL_CONV_SEG": 20.0,
+    "CAL_DEC_MVM_CALL": 491.0,
+    "CAL_LN_A": 0.55674,
+    "CAL_LN_C": 27.1,
+    "CAL_LN_D": 100.9,
+    "CAL_LN_E": 10.57,
+    "CAL_MTX_BW": 26.02,
+    "CAL_MTX_EFF": 0.869,
+    "CAL_MX_CALL": 310.0,
+    "CAL_POOL_K": 1.981,
+    "CAL_SM_K": 0.583,
+    "CAL_UPSIZE_L": 33.0,
+    "DW_BYTES_PER_CYC": 22.33,
+    "platform_only_gain.gemm_wt": 0.013
+   },
+   "buf=512K/strict": {
+    "CAL_ATTN_EFF": 0.439,
+    "CAL_CONV_BW": 26.5,
+    "CAL_CONV_BW_ACT": 18.0,
+    "CAL_CONV_BW_OUT": 29.0,
+    "CAL_CONV_BW_REUSE": 36.0,
+    "CAL_CONV_BW_REUSE_T64": 24.0,
+    "CAL_CONV_CALL": 1500.0,
+    "CAL_CONV_OVL": 0.1,
+    "CAL_CONV_SEG": 30.0,
+    "CAL_DEC_MVM_CALL": 491.0,
+    "CAL_LN_A": 0.55674,
+    "CAL_LN_C": 27.1,
+    "CAL_LN_D": 100.9,
+    "CAL_LN_E": 10.57,
+    "CAL_MTX_BW": 26.02,
+    "CAL_MTX_EFF": 0.869,
+    "CAL_MX_CALL": 310.0,
+    "CAL_POOL_K": 1.981,
+    "CAL_SM_K": 0.583,
+    "CAL_UPSIZE_L": 33.0,
+    "DW_BYTES_PER_CYC": 22.33,
+    "platform_only_gain.gemm_wt": 0.013
+   },
+   "buf=512K/augmented": {
+    "CAL_ATTN_EFF": 0.439,
+    "CAL_CONV_BW": 26.5,
+    "CAL_CONV_BW_ACT": 18.0,
+    "CAL_CONV_BW_OUT": 29.0,
+    "CAL_CONV_BW_REUSE": 36.0,
+    "CAL_CONV_BW_REUSE_T64": 24.0,
+    "CAL_CONV_CALL": 1500.0,
+    "CAL_CONV_OVL": 0.1,
+    "CAL_CONV_SEG": 30.0,
+    "CAL_DEC_MVM_CALL": 491.0,
+    "CAL_LN_A": 0.55674,
+    "CAL_LN_C": 27.1,
+    "CAL_LN_D": 100.9,
+    "CAL_LN_E": 10.57,
+    "CAL_MTX_BW": 26.02,
+    "CAL_MTX_EFF": 0.869,
+    "CAL_MX_CALL": 310.0,
+    "CAL_POOL_K": 1.981,
+    "CAL_SM_K": 0.583,
+    "CAL_UPSIZE_L": 33.0,
+    "DW_BYTES_PER_CYC": 22.33,
+    "platform_only_gain.gemm_wt": 0.013
+   },
+   "buf=256K/strict": {
+    "CAL_ATTN_EFF": 0.439,
+    "CAL_CONV_BW": 22.5,
+    "CAL_CONV_BW_ACT": 18.0,
+    "CAL_CONV_BW_OUT": 31.0,
+    "CAL_CONV_BW_REUSE": 32.0,
+    "CAL_CONV_BW_REUSE_T64": 26.0,
+    "CAL_CONV_CALL": 1750.0,
+    "CAL_CONV_OVL": 0.25,
+    "CAL_CONV_SEG": 30.0,
+    "CAL_DEC_MVM_CALL": 491.0,
+    "CAL_LN_A": 0.55674,
+    "CAL_LN_C": 27.1,
+    "CAL_LN_D": 100.9,
+    "CAL_LN_E": 10.57,
+    "CAL_MTX_BW": 26.02,
+    "CAL_MTX_EFF": 0.869,
+    "CAL_MX_CALL": 310.0,
+    "CAL_POOL_K": 2.091,
+    "CAL_SM_K": 0.583,
+    "CAL_UPSIZE_L": 33.0,
+    "DW_BYTES_PER_CYC": 22.33,
+    "platform_only_gain.gemm_wt": 0.013
+   },
+   "buf=256K/augmented": {
+    "CAL_ATTN_EFF": 0.439,
+    "CAL_CONV_BW": 22.5,
+    "CAL_CONV_BW_ACT": 18.0,
+    "CAL_CONV_BW_OUT": 31.0,
+    "CAL_CONV_BW_REUSE": 26.0,
+    "CAL_CONV_BW_REUSE_T64": 26.0,
+    "CAL_CONV_CALL": 1750.0,
+    "CAL_CONV_OVL": 0.25,
+    "CAL_CONV_SEG": 30.0,
+    "CAL_DEC_MVM_CALL": 491.0,
+    "CAL_LN_A": 0.55674,
+    "CAL_LN_C": 27.1,
+    "CAL_LN_D": 100.9,
+    "CAL_LN_E": 10.57,
+    "CAL_MTX_BW": 26.02,
+    "CAL_MTX_EFF": 0.869,
+    "CAL_MX_CALL": 310.0,
+    "CAL_POOL_K": 2.091,
+    "CAL_SM_K": 0.583,
+    "CAL_UPSIZE_L": 33.0,
+    "DW_BYTES_PER_CYC": 22.33,
+    "platform_only_gain.gemm_wt": 0.013
+   },
+   "buf=128K/strict": {
+    "CAL_ATTN_EFF": 0.439,
+    "CAL_CONV_BW": 24.5,
+    "CAL_CONV_BW_ACT": 16.0,
+    "CAL_CONV_BW_OUT": 27.0,
+    "CAL_CONV_BW_REUSE": 34.0,
+    "CAL_CONV_BW_REUSE_T64": 24.0,
+    "CAL_CONV_CALL": 1500.0,
+    "CAL_CONV_OVL": 0.3,
+    "CAL_CONV_SEG": 40.0,
+    "CAL_DEC_MVM_CALL": 491.0,
+    "CAL_LN_A": 0.55674,
+    "CAL_LN_C": 27.1,
+    "CAL_LN_D": 100.9,
+    "CAL_LN_E": 10.57,
+    "CAL_MTX_BW": 26.02,
+    "CAL_MTX_EFF": 0.869,
+    "CAL_MX_CALL": 310.0,
+    "CAL_POOL_K": 1.869,
+    "CAL_SM_K": 0.583,
+    "CAL_UPSIZE_L": 33.0,
+    "DW_BYTES_PER_CYC": 32.0,
+    "platform_only_gain.gemm_wt": 0.013
+   },
+   "buf=128K/augmented": {
+    "CAL_ATTN_EFF": 0.439,
+    "CAL_CONV_BW": 24.5,
+    "CAL_CONV_BW_ACT": 16.0,
+    "CAL_CONV_BW_OUT": 27.0,
+    "CAL_CONV_BW_REUSE": 34.0,
+    "CAL_CONV_BW_REUSE_T64": 24.0,
+    "CAL_CONV_CALL": 1500.0,
+    "CAL_CONV_OVL": 0.3,
+    "CAL_CONV_SEG": 40.0,
+    "CAL_DEC_MVM_CALL": 491.0,
+    "CAL_LN_A": 0.55674,
+    "CAL_LN_C": 27.1,
+    "CAL_LN_D": 100.9,
+    "CAL_LN_E": 10.57,
+    "CAL_MTX_BW": 26.02,
+    "CAL_MTX_EFF": 0.869,
+    "CAL_MX_CALL": 310.0,
+    "CAL_POOL_K": 1.869,
+    "CAL_SM_K": 0.583,
+    "CAL_UPSIZE_L": 33.0,
+    "DW_BYTES_PER_CYC": 32.0,
+    "platform_only_gain.gemm_wt": 0.013
+   },
+   "buf=64K/strict": {
+    "CAL_ATTN_EFF": 0.439,
+    "CAL_CONV_BW": 23.5,
+    "CAL_CONV_BW_ACT": 18.0,
+    "CAL_CONV_BW_OUT": 29.0,
+    "CAL_CONV_BW_REUSE": 36.0,
+    "CAL_CONV_BW_REUSE_T64": 26.0,
+    "CAL_CONV_CALL": 1500.0,
+    "CAL_CONV_OVL": 0.15,
+    "CAL_CONV_SEG": 30.0,
+    "CAL_DEC_MVM_CALL": 491.0,
+    "CAL_LN_A": 0.55674,
+    "CAL_LN_C": 27.1,
+    "CAL_LN_D": 100.9,
+    "CAL_LN_E": 10.57,
+    "CAL_MTX_BW": 26.02,
+    "CAL_MTX_EFF": 0.869,
+    "CAL_MX_CALL": 310.0,
+    "CAL_POOL_K": 1.981,
+    "CAL_SM_K": 0.583,
+    "CAL_UPSIZE_L": 33.0,
+    "DW_BYTES_PER_CYC": 22.33,
+    "platform_only_gain.gemm_wt": 0.013
+   },
+   "buf=64K/augmented": {
+    "CAL_ATTN_EFF": 0.439,
+    "CAL_CONV_BW": 23.5,
+    "CAL_CONV_BW_ACT": 18.0,
+    "CAL_CONV_BW_OUT": 29.0,
+    "CAL_CONV_BW_REUSE": 36.0,
+    "CAL_CONV_BW_REUSE_T64": 26.0,
+    "CAL_CONV_CALL": 1500.0,
+    "CAL_CONV_OVL": 0.15,
+    "CAL_CONV_SEG": 30.0,
+    "CAL_DEC_MVM_CALL": 491.0,
+    "CAL_LN_A": 0.55674,
+    "CAL_LN_C": 27.1,
+    "CAL_LN_D": 100.9,
+    "CAL_LN_E": 10.57,
+    "CAL_MTX_BW": 26.02,
+    "CAL_MTX_EFF": 0.869,
+    "CAL_MX_CALL": 310.0,
+    "CAL_POOL_K": 1.981,
+    "CAL_SM_K": 0.583,
+    "CAL_UPSIZE_L": 33.0,
+    "DW_BYTES_PER_CYC": 22.33,
+    "platform_only_gain.gemm_wt": 0.013
+   },
+   "rd=512/strict": {
+    "CAL_ATTN_EFF": 0.439,
+    "CAL_CONV_BW": 23.5,
+    "CAL_CONV_BW_ACT": 18.0,
+    "CAL_CONV_BW_OUT": 29.0,
+    "CAL_CONV_BW_REUSE": 36.0,
+    "CAL_CONV_BW_REUSE_T64": 26.0,
+    "CAL_CONV_CALL": 1500.0,
+    "CAL_CONV_OVL": 0.15,
+    "CAL_CONV_SEG": 30.0,
+    "CAL_DEC_MVM_CALL": 491.0,
+    "CAL_LN_A": 0.55674,
+    "CAL_LN_C": 27.1,
+    "CAL_LN_D": 100.9,
+    "CAL_LN_E": 10.57,
+    "CAL_MTX_BW": 26.02,
+    "CAL_MTX_EFF": 0.869,
+    "CAL_MX_CALL": 310.0,
+    "CAL_POOL_K": 1.981,
+    "CAL_SM_K": 0.583,
+    "CAL_UPSIZE_L": 33.0,
+    "DW_BYTES_PER_CYC": 22.33,
+    "platform_only_gain.gemm_wt": 0.0
+   },
+   "rd=512/augmented": {
+    "CAL_ATTN_EFF": 0.439,
+    "CAL_CONV_BW": 23.5,
+    "CAL_CONV_BW_ACT": 18.0,
+    "CAL_CONV_BW_OUT": 29.0,
+    "CAL_CONV_BW_REUSE": 36.0,
+    "CAL_CONV_BW_REUSE_T64": 26.0,
+    "CAL_CONV_CALL": 1500.0,
+    "CAL_CONV_OVL": 0.15,
+    "CAL_CONV_SEG": 30.0,
+    "CAL_DEC_MVM_CALL": 491.0,
+    "CAL_LN_A": 0.55674,
+    "CAL_LN_C": 27.1,
+    "CAL_LN_D": 100.9,
+    "CAL_LN_E": 10.57,
+    "CAL_MTX_BW": 26.02,
+    "CAL_MTX_EFF": 0.869,
+    "CAL_MX_CALL": 310.0,
+    "CAL_POOL_K": 1.981,
+    "CAL_SM_K": 0.583,
+    "CAL_UPSIZE_L": 33.0,
+    "DW_BYTES_PER_CYC": 22.33,
+    "platform_only_gain.gemm_wt": 0.0
+   },
+   "rows=8/strict": {
+    "CAL_ATTN_EFF": 0.439,
+    "CAL_CONV_BW": 23.5,
+    "CAL_CONV_BW_ACT": 18.0,
+    "CAL_CONV_BW_OUT": 29.0,
+    "CAL_CONV_BW_REUSE": 36.0,
+    "CAL_CONV_BW_REUSE_T64": 26.0,
+    "CAL_CONV_CALL": 1500.0,
+    "CAL_CONV_OVL": 0.15,
+    "CAL_CONV_SEG": 30.0,
+    "CAL_DEC_MVM_CALL": 492.0,
+    "CAL_LN_A": 0.55674,
+    "CAL_LN_C": 27.1,
+    "CAL_LN_D": 100.9,
+    "CAL_LN_E": 10.57,
+    "CAL_MTX_BW": 26.02,
+    "CAL_MTX_EFF": 0.869,
+    "CAL_MX_CALL": 0.0,
+    "CAL_POOL_K": 1.981,
+    "CAL_SM_K": 0.583,
+    "CAL_UPSIZE_L": 33.0,
+    "DW_BYTES_PER_CYC": 22.33,
+    "cpu_per_token": "fn:Qwen MX 固件的 CPU 残差(8 行 bit 上量的)→ 0",
+    "platform_only_gain.gemm_wt": 0.013
+   },
+   "rows=8/augmented": {
+    "CAL_ATTN_EFF": 0.439,
+    "CAL_CONV_BW": 23.5,
+    "CAL_CONV_BW_ACT": 18.0,
+    "CAL_CONV_BW_OUT": 29.0,
+    "CAL_CONV_BW_REUSE": 36.0,
+    "CAL_CONV_BW_REUSE_T64": 26.0,
+    "CAL_CONV_CALL": 1500.0,
+    "CAL_CONV_OVL": 0.15,
+    "CAL_CONV_SEG": 30.0,
+    "CAL_DEC_MVM_CALL": 492.0,
+    "CAL_LN_A": 0.55674,
+    "CAL_LN_C": 27.1,
+    "CAL_LN_D": 100.9,
+    "CAL_LN_E": 10.57,
+    "CAL_MTX_BW": 26.02,
+    "CAL_MTX_EFF": 0.869,
+    "CAL_MX_CALL": 990.0,
+    "CAL_POOL_K": 1.981,
+    "CAL_SM_K": 0.583,
+    "CAL_UPSIZE_L": 33.0,
+    "DW_BYTES_PER_CYC": 22.33,
+    "cpu_per_token": "fn:Qwen MX 固件的 CPU 残差(8 行 bit 上量的)→ FP16 固件的残差",
+    "platform_only_gain.gemm_wt": 0.013
+   },
+   "rows=1/strict": {
+    "CAL_ATTN_EFF": 0.439,
+    "CAL_CONV_BW": 23.5,
+    "CAL_CONV_BW_ACT": 18.0,
+    "CAL_CONV_BW_OUT": 29.0,
+    "CAL_CONV_BW_REUSE": 36.0,
+    "CAL_CONV_BW_REUSE_T64": 26.0,
+    "CAL_CONV_CALL": 1500.0,
+    "CAL_CONV_OVL": 0.15,
+    "CAL_CONV_SEG": 30.0,
+    "CAL_DEC_MVM_CALL": 491.0,
+    "CAL_LN_A": 0.55674,
+    "CAL_LN_C": 27.1,
+    "CAL_LN_D": 100.9,
+    "CAL_LN_E": 10.57,
+    "CAL_MTX_BW": 26.02,
+    "CAL_MTX_EFF": 0.869,
+    "CAL_MX_CALL": 310.0,
+    "CAL_POOL_K": 1.981,
+    "CAL_SM_K": 0.583,
+    "CAL_UPSIZE_L": 33.0,
+    "DW_BYTES_PER_CYC": 22.33,
+    "platform_only_gain.gemm_wt": 0.013
+   },
+   "rows=1/augmented": {
+    "CAL_ATTN_EFF": 0.439,
+    "CAL_CONV_BW": 23.5,
+    "CAL_CONV_BW_ACT": 18.0,
+    "CAL_CONV_BW_OUT": 29.0,
+    "CAL_CONV_BW_REUSE": 36.0,
+    "CAL_CONV_BW_REUSE_T64": 26.0,
+    "CAL_CONV_CALL": 1500.0,
+    "CAL_CONV_OVL": 0.15,
+    "CAL_CONV_SEG": 30.0,
+    "CAL_DEC_MVM_CALL": 491.0,
+    "CAL_LN_A": 0.55674,
+    "CAL_LN_C": 27.1,
+    "CAL_LN_D": 100.9,
+    "CAL_LN_E": 10.57,
+    "CAL_MTX_BW": 26.02,
+    "CAL_MTX_EFF": 0.869,
+    "CAL_MX_CALL": 310.0,
+    "CAL_POOL_K": 1.981,
+    "CAL_SM_K": 0.583,
+    "CAL_UPSIZE_L": 33.0,
+    "DW_BYTES_PER_CYC": 22.33,
+    "platform_only_gain.gemm_wt": 0.013
+   }
+  },
+  "entries": [
+   {
+    "group": "ResNet-20",
+    "step": "resnet20",
+    "model": "resnet20",
+    "hw": {
+     "Tout": 32,
+     "Tin": 32,
+     "buf": 65536,
+     "rd": 512,
+     "conv_wt": 512,
+     "fmt": "int8"
+    },
+    "kind": "twoimg",
+    "new_tiers": [
+     "卷积权重装载 512"
+    ],
+    "refit": 104495.4,
+    "folds": {
+     "arr=Tin32": {
+      "strict": 114632.3,
+      "augmented": 114632.3
+     },
+     "buf=64K": {
+      "strict": 104495.4,
+      "augmented": 104495.4
+     },
+     "rd=512": {
+      "strict": 104495.4,
+      "augmented": 104495.4
+     }
+    }
+   },
+   {
+    "group": "ResNet-20",
+    "step": "E1_resnet20_t64rd512",
+    "model": "resnet20",
+    "hw": {
+     "Tout": 32,
+     "Tin": 64,
+     "buf": 1048576,
+     "rd": 512,
+     "conv_wt": 512,
+     "fmt": "int8"
+    },
+    "kind": "twoimg",
+    "new_tiers": [
+     "卷积权重装载 512"
+    ],
+    "refit": 104377.7,
+    "folds": {
+     "arr=Tin64": {
+      "strict": 103268.5,
+      "augmented": 103268.5
+     },
+     "buf=1M": {
+      "strict": 105847.6,
+      "augmented": 105847.6
+     },
+     "rd=512": {
+      "strict": 104377.7,
+      "augmented": 104377.7
+     }
+    }
+   },
+   {
+    "group": "VGG-16",
+    "step": "vgg16_w4_timed",
+    "model": "vgg16",
+    "hw": {
+     "Tout": 32,
+     "Tin": 64,
+     "buf": 1048576,
+     "rd": 512,
+     "conv_wt": 512,
+     "fmt": "int4w"
+    },
+    "kind": "tclkraw",
+    "new_tiers": [
+     "INT4 卷积权重",
+     "卷积权重装载 512"
+    ],
+    "refit": 429671.5,
+    "folds": {
+     "arr=Tin64": {
+      "strict": 376274.2,
+      "augmented": 376274.2
+     },
+     "buf=1M": {
+      "strict": 354402.0,
+      "augmented": 354402.0
+     },
+     "rd=512": {
+      "strict": 429671.5,
+      "augmented": 429671.5
+     }
+    }
+   },
+   {
+    "group": "VGG-16",
+    "step": "E2_vgg16_w4_b512emu",
+    "model": "vgg16",
+    "hw": {
+     "Tout": 32,
+     "Tin": 64,
+     "buf": 524288,
+     "rd": 512,
+     "conv_wt": 512,
+     "fmt": "int4w"
+    },
+    "kind": "tclkraw",
+    "new_tiers": [
+     "INT4 卷积权重",
+     "卷积权重装载 512"
+    ],
+    "refit": 433744.2,
+    "folds": {
+     "arr=Tin64": {
+      "strict": 380696.8,
+      "augmented": 380696.8
+     },
+     "buf=512K": {
+      "strict": 425743.6,
+      "augmented": 425743.6
+     },
+     "rd=512": {
+      "strict": 433744.2,
+      "augmented": 433744.2
+     }
+    }
+   },
+   {
+    "group": "VGG-16",
+    "step": "vgg16_rd512_timed",
+    "model": "vgg16",
+    "hw": {
+     "Tout": 32,
+     "Tin": 64,
+     "buf": 1048576,
+     "rd": 512,
+     "conv_wt": 512,
+     "fmt": "int8"
+    },
+    "kind": "tclkraw",
+    "new_tiers": [
+     "卷积权重装载 512"
+    ],
+    "refit": 625624.6,
+    "folds": {
+     "arr=Tin64": {
+      "strict": 516291.8,
+      "augmented": 516291.8
+     },
+     "buf=1M": {
+      "strict": 489354.5,
+      "augmented": 489354.5
+     },
+     "rd=512": {
+      "strict": 625624.6,
+      "augmented": 625624.6
+     }
+    }
+   },
+   {
+    "group": "VGG-16",
+    "step": "vgg16_t32_w4_timed",
+    "model": "vgg16",
+    "hw": {
+     "Tout": 32,
+     "Tin": 32,
+     "buf": 262144,
+     "rd": 256,
+     "conv_wt": 256,
+     "fmt": "int4w"
+    },
+    "kind": "tclkraw",
+    "new_tiers": [
+     "INT4 卷积权重"
+    ],
+    "refit": 688614.5,
+    "folds": {
+     "arr=Tin32": {
+      "strict": 706407.5,
+      "augmented": 751034.2
+     },
+     "buf=256K": {
+      "strict": 710494.2,
+      "augmented": 755471.9
+     }
+    }
+   },
+   {
+    "group": "ResNet-50",
+    "step": "resnet50",
+    "model": "resnet50",
+    "hw": {
+     "Tout": 32,
+     "Tin": 64,
+     "buf": 1048576,
+     "rd": 512,
+     "conv_wt": 512,
+     "fmt": "int4w"
+    },
+    "kind": "tclkraw",
+    "new_tiers": [
+     "INT4 卷积权重",
+     "卷积权重装载 512"
+    ],
+    "refit": 3643557.1,
+    "folds": {
+     "arr=Tin64": {
+      "strict": 3622472.3,
+      "augmented": 3622472.3
+     },
+     "buf=1M": {
+      "strict": 3722438.2,
+      "augmented": 3722438.2
+     },
+     "rd=512": {
+      "strict": 3643557.1,
+      "augmented": 3643557.1
+     }
+    }
+   },
+   {
+    "group": "ResNet-50",
+    "step": "resnet50_rd512",
+    "model": "resnet50",
+    "hw": {
+     "Tout": 32,
+     "Tin": 64,
+     "buf": 1048576,
+     "rd": 512,
+     "conv_wt": 512,
+     "fmt": "int8"
+    },
+    "kind": "tclkraw",
+    "new_tiers": [
+     "卷积权重装载 512"
+    ],
+    "refit": 4064448.2,
+    "folds": {
+     "arr=Tin64": {
+      "strict": 3934320.1,
+      "augmented": 3934320.1
+     },
+     "buf=1M": {
+      "strict": 4015618.2,
+      "augmented": 4015618.2
+     },
+     "rd=512": {
+      "strict": 4064448.2,
+      "augmented": 4064448.2
+     }
+    }
+   },
+   {
+    "group": "ResNet-50",
+    "step": "resnet50_t32",
+    "model": "resnet50",
+    "hw": {
+     "Tout": 32,
+     "Tin": 32,
+     "buf": 262144,
+     "rd": 256,
+     "conv_wt": 256,
+     "fmt": "int4w"
+    },
+    "kind": "tclkraw",
+    "new_tiers": [
+     "INT4 卷积权重"
+    ],
+    "refit": 5793737.8,
+    "folds": {
+     "arr=Tin32": {
+      "strict": 5860591.9,
+      "augmented": 5902189.2
+     },
+     "buf=256K": {
+      "strict": 5809960.4,
+      "augmented": 5861958.1
+     }
+    }
+   },
+   {
+    "group": "Qwen",
+    "step": "qwen05b_mx",
+    "model": "qwen05b",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 512,
+     "gemm_rows": 1,
+     "fmt": "dse",
+     "rows": 8,
+     "mx_rd": 512
+    },
+    "kind": "decode",
+    "new_tiers": [],
+    "refit": 11657699,
+    "folds": {
+     "rd=512": {
+      "strict": 11657699,
+      "augmented": 11657699
+     },
+     "rows=8": {
+      "strict": 8908535,
+      "augmented": 11735345
+     }
+    }
+   },
+   {
+    "group": "Qwen",
+    "step": "qwen05b_rd512",
+    "model": "qwen05b",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 512,
+     "gemm_rows": 2,
+     "fmt": "fp16"
+    },
+    "kind": "decode",
+    "new_tiers": [
+     "GEMM 一拍两行(512)"
+    ],
+    "refit": 25981129,
+    "folds": {
+     "rd=512": {
+      "strict": 25981129,
+      "augmented": 25981129
+     }
+    }
+   },
+   {
+    "group": "Qwen base",
+    "step": "qwen05b_base_mx",
+    "model": "qwen05b_base",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 512,
+     "gemm_rows": 1,
+     "fmt": "dse",
+     "rows": 8,
+     "mx_rd": 512
+    },
+    "kind": "decode",
+    "new_tiers": [],
+    "refit": 11003395,
+    "folds": {
+     "rd=512": {
+      "strict": 11003395,
+      "augmented": 11003395
+     },
+     "rows=8": {
+      "strict": 10951677,
+      "augmented": 11118987
+     }
+    }
+   },
+   {
+    "group": "GPT-2",
+    "step": "gpt2_small_mx",
+    "model": "gpt2_small",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 512,
+     "gemm_rows": 1,
+     "fmt": "dse",
+     "rows": 8,
+     "mx_rd": 512
+    },
+    "kind": "decode",
+    "new_tiers": [],
+    "refit": 4942395,
+    "folds": {
+     "rd=512": {
+      "strict": 4942395,
+      "augmented": 4942395
+     },
+     "rows=8": {
+      "strict": 4928235,
+      "augmented": 4975755
+     }
+    }
+   },
+   {
+    "group": "GPT-2",
+    "step": "gpt2_small_rd512",
+    "model": "gpt2_small",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 512,
+     "gemm_rows": 2,
+     "fmt": "fp16"
+    },
+    "kind": "decode",
+    "new_tiers": [
+     "GEMM 一拍两行(512)"
+    ],
+    "refit": 8647651,
+    "folds": {
+     "rd=512": {
+      "strict": 8647651,
+      "augmented": 8647651
+     }
+    }
+   },
+   {
+    "group": "Gemma",
+    "step": "gemma3_270m_mx",
+    "model": "gemma3_270m",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 512,
+     "gemm_rows": 1,
+     "fmt": "dse",
+     "rows": 8,
+     "mx_rd": 512
+    },
+    "kind": "decode",
+    "new_tiers": [],
+    "refit": 7823471,
+    "folds": {
+     "rd=512": {
+      "strict": 7823471,
+      "augmented": 7823471
+     },
+     "rows=8": {
+      "strict": 7806565,
+      "augmented": 7861015
+     }
+    }
+   },
+   {
+    "group": "Gemma",
+    "step": "gemma3_270m_rd512",
+    "model": "gemma3_270m",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 512,
+     "gemm_rows": 2,
+     "fmt": "fp16"
+    },
+    "kind": "decode",
+    "new_tiers": [
+     "GEMM 一拍两行(512)"
+    ],
+    "refit": 28871611,
+    "folds": {
+     "rd=512": {
+      "strict": 28871611,
+      "augmented": 28871611
+     }
+    }
+   },
+   {
+    "group": "DeiT-Small",
+    "step": "deit_small_mx",
+    "model": "deit_small",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 512,
+     "gemm_rows": 1,
+     "fmt": "dse",
+     "rows": 8,
+     "mx_rd": 512
+    },
+    "kind": "prof_ms",
+    "new_tiers": [],
+    "refit": 16548014.9,
+    "folds": {
+     "rd=512": {
+      "strict": 16548014.9,
+      "augmented": 16548014.9
+     },
+     "rows=8": {
+      "strict": 16146254.9,
+      "augmented": 17429294.9
+     }
+    }
+   },
+   {
+    "group": "ViT-Small",
+    "step": "vit_small_mx",
+    "model": "vit_small",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 512,
+     "gemm_rows": 1,
+     "fmt": "dse",
+     "rows": 8,
+     "mx_rd": 512
+    },
+    "kind": "prof_ms",
+    "new_tiers": [],
+    "refit": 13562030.9,
+    "folds": {
+     "rd=512": {
+      "strict": 13562030.9,
+      "augmented": 13562030.9
+     },
+     "rows=8": {
+      "strict": 13160270.9,
+      "augmented": 14443310.9
+     }
+    }
+   },
+   {
+    "group": "Qwen 首 token",
+    "step": "qwen05b_mx",
+    "model": "qwen05b",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 512,
+     "gemm_rows": 1,
+     "fmt": "dse",
+     "rows": 8,
+     "mx_rd": 512
+    },
+    "kind": "ttft_raw",
+    "new_tiers": [],
+    "refit": 9078021,
+    "folds": {
+     "rd=512": {
+      "strict": 9078021,
+      "augmented": 9078021
+     },
+     "rows=8": {
+      "strict": 9025631,
+      "augmented": 9192941
+     }
+    }
+   },
+   {
+    "group": "Qwen 首 token",
+    "step": "qwen05b_rd512",
+    "model": "qwen05b",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 512,
+     "gemm_rows": 2,
+     "fmt": "fp16"
+    },
+    "kind": "ttft_raw",
+    "new_tiers": [
+     "GEMM 一拍两行(512)"
+    ],
+    "refit": 24548077,
+    "folds": {
+     "rd=512": {
+      "strict": 24548077,
+      "augmented": 24548077
+     }
+    }
+   },
+   {
+    "group": "GPT-2 首 token",
+    "step": "gpt2_small_mx",
+    "model": "gpt2_small",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 512,
+     "gemm_rows": 1,
+     "fmt": "dse",
+     "rows": 8,
+     "mx_rd": 512
+    },
+    "kind": "ttft_raw",
+    "new_tiers": [],
+    "refit": 4672503,
+    "folds": {
+     "rd=512": {
+      "strict": 4672503,
+      "augmented": 4672503
+     },
+     "rows=8": {
+      "strict": 4657623,
+      "augmented": 4705143
+     }
+    }
+   },
+   {
+    "group": "GPT-2 首 token",
+    "step": "gpt2_small_rd512",
+    "model": "gpt2_small",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 512,
+     "gemm_rows": 2,
+     "fmt": "fp16"
+    },
+    "kind": "ttft_raw",
+    "new_tiers": [
+     "GEMM 一拍两行(512)"
+    ],
+    "refit": 6224763,
+    "folds": {
+     "rd=512": {
+      "strict": 6224763,
+      "augmented": 6224763
+     }
+    }
+   },
+   {
+    "group": "Gemma 首 token",
+    "step": "gemma3_270m_mx",
+    "model": "gemma3_270m",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 512,
+     "gemm_rows": 1,
+     "fmt": "dse",
+     "rows": 8,
+     "mx_rd": 512
+    },
+    "kind": "ttft_raw",
+    "new_tiers": [],
+    "refit": 8053499,
+    "folds": {
+     "rd=512": {
+      "strict": 8053499,
+      "augmented": 8053499
+     },
+     "rows=8": {
+      "strict": 8036449,
+      "augmented": 8090899
+     }
+    }
+   },
+   {
+    "group": "Gemma 首 token",
+    "step": "gemma3_270m_rd512",
+    "model": "gemma3_270m",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 512,
+     "gemm_rows": 2,
+     "fmt": "fp16"
+    },
+    "kind": "ttft_raw",
+    "new_tiers": [
+     "GEMM 一拍两行(512)"
+    ],
+    "refit": 13119660,
+    "folds": {
+     "rd=512": {
+      "strict": 13119660,
+      "augmented": 13119660
+     }
+    }
+   },
+   {
+    "group": "rank VGG-16",
+    "step": "R_vgg16_w4_rd512_b256",
+    "model": "vgg16",
+    "hw": {
+     "Tout": 32,
+     "Tin": 64,
+     "buf": 262144,
+     "rd": 512,
+     "conv_wt": 512,
+     "fmt": "int4w"
+    },
+    "kind": "tclkraw",
+    "new_tiers": [
+     "INT4 卷积权重",
+     "卷积权重装载 512"
+    ],
+    "refit": 472131.7,
+    "folds": {
+     "arr=Tin64": {
+      "strict": 419455.8,
+      "augmented": 419455.8
+     },
+     "buf=256K": {
+      "strict": 481329.0,
+      "augmented": 481329.0
+     },
+     "rd=512": {
+      "strict": 472131.7,
+      "augmented": 472131.7
+     }
+    }
+   },
+   {
+    "group": "rank VGG-16",
+    "step": "R_vgg16_w4_rd512_b128",
+    "model": "vgg16",
+    "hw": {
+     "Tout": 32,
+     "Tin": 64,
+     "buf": 131072,
+     "rd": 512,
+     "conv_wt": 512,
+     "fmt": "int4w"
+    },
+    "kind": "tclkraw",
+    "new_tiers": [
+     "INT4 卷积权重",
+     "卷积权重装载 512"
+    ],
+    "refit": 547071.8,
+    "folds": {
+     "arr=Tin64": {
+      "strict": 494536.3,
+      "augmented": 494536.3
+     },
+     "buf=128K": {
+      "strict": 555975.4,
+      "augmented": 555975.4
+     },
+     "rd=512": {
+      "strict": 547071.8,
+      "augmented": 547071.8
+     }
+    }
+   },
+   {
+    "group": "rank VGG-16",
+    "step": "R_vgg16_w4_rd256_b512",
+    "model": "vgg16",
+    "hw": {
+     "Tout": 32,
+     "Tin": 64,
+     "buf": 524288,
+     "rd": 256,
+     "conv_wt": 256,
+     "fmt": "int4w"
+    },
+    "kind": "tclkraw",
+    "new_tiers": [
+     "INT4 卷积权重"
+    ],
+    "refit": 555923.5,
+    "folds": {
+     "arr=Tin64": {
+      "strict": 503620.2,
+      "augmented": 487772.3
+     },
+     "buf=512K": {
+      "strict": 548669.2,
+      "augmented": 548669.2
+     }
+    }
+   },
+   {
+    "group": "rank VGG-16",
+    "step": "R_vgg16_w4_rd256_1m",
+    "model": "vgg16",
+    "hw": {
+     "Tout": 32,
+     "Tin": 64,
+     "buf": 1048576,
+     "rd": 256,
+     "conv_wt": 256,
+     "fmt": "int4w"
+    },
+    "kind": "tclkraw",
+    "new_tiers": [
+     "INT4 卷积权重"
+    ],
+    "refit": 551850.8,
+    "folds": {
+     "arr=Tin64": {
+      "strict": 499199.8,
+      "augmented": 488140.6
+     },
+     "buf=1M": {
+      "strict": 464955.1,
+      "augmented": 464955.1
+     }
+    }
+   },
+   {
+    "group": "rank VGG-16",
+    "step": "R_vgg16_w4_rd256_b256",
+    "model": "vgg16",
+    "hw": {
+     "Tout": 32,
+     "Tin": 64,
+     "buf": 262144,
+     "rd": 256,
+     "conv_wt": 256,
+     "fmt": "int4w"
+    },
+    "kind": "tclkraw",
+    "new_tiers": [
+     "INT4 卷积权重"
+    ],
+    "refit": 594311.0,
+    "folds": {
+     "arr=Tin64": {
+      "strict": 542379.2,
+      "augmented": 520556.8
+     },
+     "buf=256K": {
+      "strict": 602012.5,
+      "augmented": 602012.5
+     }
+    }
+   },
+   {
+    "group": "rank VGG-16",
+    "step": "R_vgg16_i8_rd512_b512",
+    "model": "vgg16",
+    "hw": {
+     "Tout": 32,
+     "Tin": 64,
+     "buf": 524288,
+     "rd": 512,
+     "conv_wt": 512,
+     "fmt": "int8"
+    },
+    "kind": "tclkraw",
+    "new_tiers": [
+     "卷积权重装载 512"
+    ],
+    "refit": 657037.4,
+    "folds": {
+     "arr=Tin64": {
+      "strict": 548449.9,
+      "augmented": 548449.9
+     },
+     "buf=512K": {
+      "strict": 662509.8,
+      "augmented": 662509.8
+     },
+     "rd=512": {
+      "strict": 657037.4,
+      "augmented": 657037.4
+     }
+    }
+   },
+   {
+    "group": "rank VGG-16",
+    "step": "R_vgg16_i8_rd512_b256",
+    "model": "vgg16",
+    "hw": {
+     "Tout": 32,
+     "Tin": 64,
+     "buf": 262144,
+     "rd": 512,
+     "conv_wt": 512,
+     "fmt": "int8"
+    },
+    "kind": "tclkraw",
+    "new_tiers": [
+     "卷积权重装载 512"
+    ],
+    "refit": 729164.2,
+    "folds": {
+     "arr=Tin64": {
+      "strict": 620851.0,
+      "augmented": 620851.0
+     },
+     "buf=256K": {
+      "strict": 749308.3,
+      "augmented": 749308.3
+     },
+     "rd=512": {
+      "strict": 729164.2,
+      "augmented": 729164.2
+     }
+    }
+   },
+   {
+    "group": "rank DeiT-S",
+    "step": "R_deit_mx256",
+    "model": "deit_small",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 256,
+     "gemm_rows": 1,
+     "fmt": "dse",
+     "rows": 8,
+     "mx_rd": 256
+    },
+    "kind": "prof_ms",
+    "new_tiers": [],
+    "refit": 25505966.9,
+    "folds": {
+     "rows=8": {
+      "strict": 25104206.9,
+      "augmented": 26387246.9
+     }
+    }
+   },
+   {
+    "group": "rank DeiT-S",
+    "step": "R_deit_mx_c4",
+    "model": "deit_small",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 512,
+     "gemm_rows": 1,
+     "fmt": "dse",
+     "rows": 4,
+     "mx_rd": 512
+    },
+    "kind": "prof_ms",
+    "new_tiers": [
+     "MX 4 行(MX_CHUNK 模拟)"
+    ],
+    "refit": 27151886.9,
+    "folds": {
+     "rd=512": {
+      "strict": 27151886.9,
+      "augmented": 27151886.9
+     }
+    }
+   },
+   {
+    "group": "rank DeiT-S",
+    "step": "R_deit_mx256_c4",
+    "model": "deit_small",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 256,
+     "gemm_rows": 1,
+     "fmt": "dse",
+     "rows": 4,
+     "mx_rd": 256
+    },
+    "kind": "prof_ms",
+    "new_tiers": [
+     "MX 4 行(MX_CHUNK 模拟)"
+    ],
+    "refit": 45067790.9,
+    "folds": {}
+   },
+   {
+    "group": "rank DeiT-S",
+    "step": "R_deit_mx_c2",
+    "model": "deit_small",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 512,
+     "gemm_rows": 1,
+     "fmt": "dse",
+     "rows": 2,
+     "mx_rd": 512
+    },
+    "kind": "prof_ms",
+    "new_tiers": [
+     "MX 2 行(MX_CHUNK 模拟)"
+    ],
+    "refit": 47935476.0,
+    "folds": {
+     "rd=512": {
+      "strict": 47935476.0,
+      "augmented": 47935476.0
+     }
+    }
+   },
+   {
+    "group": "rank DeiT-S",
+    "step": "R_deit_mx256_c2",
+    "model": "deit_small",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 256,
+     "gemm_rows": 1,
+     "fmt": "dse",
+     "rows": 2,
+     "mx_rd": 256
+    },
+    "kind": "prof_ms",
+    "new_tiers": [
+     "MX 2 行(MX_CHUNK 模拟)"
+    ],
+    "refit": 83408965.9,
+    "folds": {}
+   },
+   {
+    "group": "rank DeiT-S",
+    "step": "R_deit_mx_c1",
+    "model": "deit_small",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 512,
+     "gemm_rows": 1,
+     "fmt": "dse",
+     "rows": 1,
+     "mx_rd": 512
+    },
+    "kind": "prof_ms",
+    "new_tiers": [],
+    "refit": 89502654.2,
+    "folds": {
+     "rd=512": {
+      "strict": 89502654.2,
+      "augmented": 89502654.2
+     },
+     "rows=1": {
+      "strict": 89502654.2,
+      "augmented": 89502654.2
+     }
+    }
+   },
+   {
+    "group": "rank DeiT-S",
+    "step": "R_deit_fp16_t8",
+    "model": "deit_small",
+    "hw": {
+     "Tout": 8,
+     "Tin": 8,
+     "rd": 256,
+     "gemm_rows": 1,
+     "fmt": "fp16"
+    },
+    "kind": "prof_ms",
+    "new_tiers": [],
+    "refit": 102196235.5,
+    "folds": {
+     "arr=Tout8": {
+      "strict": 102196235.5,
+      "augmented": 102196235.5
+     }
+    }
+   },
+   {
+    "group": "rank DeiT-S",
+    "step": "R_deit_mx256_c1",
+    "model": "deit_small",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 256,
+     "gemm_rows": 1,
+     "fmt": "dse",
+     "rows": 1,
+     "mx_rd": 256
+    },
+    "kind": "prof_ms",
+    "new_tiers": [],
+    "refit": 160091316.0,
+    "folds": {
+     "rows=1": {
+      "strict": 160091316.0,
+      "augmented": 160091316.0
+     }
+    }
+   },
+   {
+    "group": "rank GPT-2",
+    "step": "R_gpt2_mx_p64",
+    "model": "gpt2_small",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 512,
+     "gemm_rows": 1,
+     "fmt": "dse",
+     "rows": 8,
+     "mx_rd": 512
+    },
+    "kind": "ttft_raw63",
+    "new_tiers": [],
+    "refit": 16455999,
+    "folds": {
+     "rd=512": {
+      "strict": 16455999,
+      "augmented": 16455999
+     },
+     "rows=8": {
+      "strict": 16336959,
+      "augmented": 16717119
+     }
+    }
+   },
+   {
+    "group": "rank GPT-2",
+    "step": "R_gpt2_mx256_p64",
+    "model": "gpt2_small",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 256,
+     "gemm_rows": 1,
+     "fmt": "dse",
+     "rows": 8,
+     "mx_rd": 256
+    },
+    "kind": "ttft_raw63",
+    "new_tiers": [],
+    "refit": 27072831,
+    "folds": {
+     "rows=8": {
+      "strict": 26953791,
+      "augmented": 27333951
+     }
+    }
+   },
+   {
+    "group": "rank GPT-2",
+    "step": "R_gpt2_mx_p64_c4",
+    "model": "gpt2_small",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 512,
+     "gemm_rows": 1,
+     "fmt": "dse",
+     "rows": 4,
+     "mx_rd": 512
+    },
+    "kind": "ttft_raw63",
+    "new_tiers": [
+     "MX 4 行(MX_CHUNK 模拟)"
+    ],
+    "refit": 28002879,
+    "folds": {
+     "rd=512": {
+      "strict": 28002879,
+      "augmented": 28002879
+     }
+    }
+   },
+   {
+    "group": "rank GPT-2",
+    "step": "R_gpt2_rd512_p64",
+    "model": "gpt2_small",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 512,
+     "gemm_rows": 2,
+     "fmt": "fp16"
+    },
+    "kind": "ttft_raw63",
+    "new_tiers": [
+     "GEMM 一拍两行(512)"
+    ],
+    "refit": 28661427,
+    "folds": {
+     "rd=512": {
+      "strict": 28661427,
+      "augmented": 28661427
+     }
+    }
+   },
+   {
+    "group": "rank GPT-2",
+    "step": "R_gpt2_mx256_p64_c4",
+    "model": "gpt2_small",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 256,
+     "gemm_rows": 1,
+     "fmt": "dse",
+     "rows": 4,
+     "mx_rd": 256
+    },
+    "kind": "ttft_raw63",
+    "new_tiers": [
+     "MX 4 行(MX_CHUNK 模拟)"
+    ],
+    "refit": 49236543,
+    "folds": {}
+   },
+   {
+    "group": "rank GPT-2",
+    "step": "R_gpt2_mx_p64_c2",
+    "model": "gpt2_small",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 512,
+     "gemm_rows": 1,
+     "fmt": "dse",
+     "rows": 2,
+     "mx_rd": 512
+    },
+    "kind": "ttft_raw63",
+    "new_tiers": [
+     "MX 2 行(MX_CHUNK 模拟)"
+    ],
+    "refit": 51096639,
+    "folds": {
+     "rd=512": {
+      "strict": 51096639,
+      "augmented": 51096639
+     }
+    }
+   },
+   {
+    "group": "rank GPT-2",
+    "step": "R_gpt2_mx256_p64_c2",
+    "model": "gpt2_small",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 256,
+     "gemm_rows": 1,
+     "fmt": "dse",
+     "rows": 2,
+     "mx_rd": 256
+    },
+    "kind": "ttft_raw63",
+    "new_tiers": [
+     "MX 2 行(MX_CHUNK 模拟)"
+    ],
+    "refit": 93563967,
+    "folds": {}
+   },
+   {
+    "group": "rank GPT-2",
+    "step": "R_gpt2_mx_p64_c1",
+    "model": "gpt2_small",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 512,
+     "gemm_rows": 1,
+     "fmt": "dse",
+     "rows": 1,
+     "mx_rd": 512
+    },
+    "kind": "ttft_raw63",
+    "new_tiers": [],
+    "refit": 95840799,
+    "folds": {
+     "rd=512": {
+      "strict": 95840799,
+      "augmented": 95840799
+     },
+     "rows=1": {
+      "strict": 95840799,
+      "augmented": 95840799
+     }
+    }
+   },
+   {
+    "group": "rank GPT-2",
+    "step": "R_gpt2_mx256_p64_c1",
+    "model": "gpt2_small",
+    "hw": {
+     "Tout": 16,
+     "Tin": 16,
+     "rd": 256,
+     "gemm_rows": 1,
+     "fmt": "dse",
+     "rows": 1,
+     "mx_rd": 256
+    },
+    "kind": "ttft_raw63",
+    "new_tiers": [],
+    "refit": 179448351,
+    "folds": {
+     "rows=1": {
+      "strict": 179448351,
+      "augmented": 179448351
+     }
+    }
+   }
+  ]
+ }
+}

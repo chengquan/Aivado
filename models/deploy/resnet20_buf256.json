@@ -1,0 +1,33 @@
+{
+  "name": "resnet20-cifar100",
+  "port": "COM12",
+  "baud": 1000000,
+  "bit": "fpga/zcu102_psddr/zcu102_cnn_pso_p32f.bit",
+  "bit_md5": "3236642e6cf930f9df3918c5d5e43da5",
+  "bit_build": "cd fpga/zcu102_psddr && vivado -mode batch -source build_cnn_pso_p32f.tcl   (或 powershell -File fpga/zcu102_psddr/run_cnn_ps.ps1 -Cfg p32f -Plat only,bit 出在 cnn_pso_p32f/ 子目录里)",
+  "prog": "sdk/baremetal/build/acc_r20pack.bin",
+  "go": "0x80000000",
+  "until": "hw==golden",
+  "cap_sec": 60,
+  "selftest": true,
+  "loads": [
+    {
+      "tag": "blob",
+      "file": "models/resnet20_2img.bin",
+      "addr": "0x81000000",
+      "skippable": true
+    }
+  ],
+  "golden": "resF byte-exact: PASS | hw==golden: 20/20  (accuracy 6/20 is the model's own top-1 on these 20 images, not a correctness metric)",
+  "expect": [
+    "resF byte-exact: PASS | hw==golden: 20/20"
+  ],
+  "firmware_build": "bash sdk/baremetal/build_qwen.sh acc_r20pack '-DCYC_PER_MS=100000 -DGAP_HW_POOL'  -> 1.062 ms/img (tot_cyc 2123657 / 20 / 100MHz); WITHOUT -DGAP_HW_POOL it is 1.18 ms/img",
+  "firmware_md5": "1a739accd6b9f476cdab150db3f56385",
+  "firmware_md5_note": "交付固件原样(和 resnet20.json 同一条 firmware_build、同一个 .bin)。run_all_manifests.ps1 的 resnet20_256k(本清单)和 resnet20_buf64(交付清单)两步在同一次上板里连着跑,比的是同一份固件在两档缓存上的拍数。",
+  "bit_program": "xsct fpga/zcu102_psddr/board/boot_ps_program.tcl fpga/zcu102_psddr/zcu102_cnn_pso_p32f.bit   (FSBL 拉起 PS-DDR,再烧 bit;之后 deploy 经串口把程序和数据写进 PS-DDR)",
+  "verified": "2026-12-07 晚板验(从 2c3289d8 的 src 建,post-route WNS +0.000 ns(满足,WHS +0.006),BRAM 83.5 个 tile;run_all_manifests.ps1 跑,日志 formal/board/data-2026-12-07/buf32/(resnet20_256k 那步)和 csrfix/(当时还是交付件):resF byte-exact PASS,hw==golden 20/20;20 张 2,152,253 拍(buf32)/ 2,151,585 拍(csrfix),64 KB 那颗 2,153,157(verdict PASS)。",
+  "blob_build": "python models/pack_resnet20_2img.py  (R2IB 2-image packed blob)",
+  "note": "**不是交付件**(2026-12-07 晚之前是):ResNet-20 在 32×32 + POOL_AVG_FLOOR 的 bit 上配 256 KB 权重缓存(RTL 缺省,build_cnn_pso_p32f.tcl)。交付的 resnet20.json 换成了 DSE 选的 64 KB 那颗(p32fb64,只差 WT_BUF_LOG2_OVR=19);这份留着做对照:固件、权重包、装载地址、判据和 resnet20.json 相同。",
+  "first_time": "blob is ~0.7MB over serial (about 8 s at 1 Mbaud); it is skippable, so after one full load `--skip-weights` re-runs until the bit is re-programmed (re-programming re-runs the FSBL, which resets PS-DDR)"
+}

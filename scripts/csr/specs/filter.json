@@ -1,0 +1,44 @@
+{
+  "spec": "aivado-csr/1",
+  "op": "filter",
+  "version": 2,
+  "rtl_dir": "src/operator/ops/filter",
+  "desc": "一维信号滤波(21 抽头卷积 + 平方累加 + 峰值检测),输入一片一片地喂;三个阶段是三个子功能。寄存器用信号处理的说法(CSR v2)。",
+  "start_guard_subfunc": true,
+  "start_guard": "S0、S1:tap_groups 在 1 … 抽头缓冲深度(默认 8 组);S1:in_len 在 1 … 行缓冲长度(transformer bit 288)、out_len 在 1 … 512(平方累加缓冲)。为 0 时循环收不了尾或地址越界,超过缓冲时写地址截位盖掉前面的。S2 不查",
+  "subfuncs": [
+    {"code": 0, "name": "s0", "desc": "装抽头"},
+    {"code": 1, "name": "s1", "desc": "滤一片"},
+    {"code": 2, "name": "s2", "desc": "峰值检测"}
+  ],
+  "fmt_set": {"act": ["FP16"], "wt": ["FP16"], "out": ["FP16"]},
+  "groups": {
+    "addr": [
+      {"name": "taps_base", "index": 0, "desc": "抽头首地址(每组 21 个,补齐到整拍)",
+       "fields": [{"name": "taps_base", "lsb": 0, "width": 32, "v1": "`wt_base`", "legacy": {"name": "wt_in_base_addr", "reg": 2, "lsb": 0, "where": "Elementwise 窗口(128+)"}}]},
+      {"name": "in_base", "index": 1, "desc": "这一片输入的首地址",
+       "fields": [{"name": "in_base", "lsb": 0, "width": 32, "legacy": {"name": "feature_in_base_addr", "reg": 3, "lsb": 0, "where": "Elementwise 窗口(128+)"}}]},
+      {"name": "out_base", "index": 2, "desc": "这一片输出的首地址",
+       "fields": [{"name": "out_base", "lsb": 0, "width": 32, "legacy": {"name": "feature_out_base_addr", "reg": 6, "lsb": 0, "where": "Elementwise 窗口(128+)"}}]},
+      {"name": "hits_base", "index": 3, "desc": "峰值检测命中位置的写出地址",
+       "fields": [{"name": "hits_base", "lsb": 0, "width": 32, "v1": "`index_out_base`", "legacy": {"name": "index_out_base_addr", "reg": 10, "lsb": 0, "where": "Elementwise 窗口(128+)"}}]}
+    ],
+    "shape": [
+      {"name": "in_len", "index": 0, "desc": "这一片的输入样本数",
+       "fields": [{"name": "in_len", "lsb": 0, "width": 32, "v1": "`slice_dat_in_num`", "legacy": {"name": "slice_Dat_In_Num", "reg": 5, "lsb": 0, "where": "Elementwise 窗口(128+)"}}]},
+      {"name": "out_len", "index": 1, "desc": "这一片的输出样本数",
+       "fields": [{"name": "out_len", "lsb": 0, "width": 32, "v1": "`slice_dat_out_num`", "legacy": {"name": "slice_Dat_Out_Num", "reg": 14, "lsb": 0, "where": "Elementwise 窗口(128+)"}}]},
+      {"name": "pad_left", "index": 2, "desc": "首片左边的补零数(只在首片用)",
+       "fields": [{"name": "pad_left", "lsb": 0, "width": 8, "v1": "`px`", "legacy": {"name": "Px", "reg": 9, "lsb": 0, "where": "Elementwise 窗口(128+)"}}]},
+      {"name": "tap_groups", "index": 3, "desc": "抽头组数(每组 21 个);抽头一共读 tap_groups × ⌈21/16⌉ 拍,由硬件算",
+       "fields": [{"name": "tap_groups", "lsb": 0, "width": 8, "v1": "`wt_group_num`(v1 另有 `wt_tout_slice_num` = 组数 × 每组拍数,必须等于这个乘积、硬件不查,v2 删掉)", "legacy": {"name": "wt_group_num", "reg": 12, "lsb": 0, "where": "Elementwise 窗口(128+)"}}]}
+    ],
+    "mode": [
+      {"name": "threshold", "index": 0, "desc": "峰值检测的门限系数",
+       "fields": [{"name": "threshold", "lsb": 0, "width": 20, "desc": "FP20", "v1": "`fp20_factor`", "legacy": {"name": "FP20_factor", "reg": 4, "lsb": 0, "where": "Elementwise 窗口(128+)"}}]},
+      {"name": "slice", "index": 1, "desc": "这一片在整段信号里的位置",
+       "fields": [{"name": "slice_pos", "lsb": 0, "width": 2, "desc": "0 = 中间片,1 = 首片,2 = 末片(3 按中间片)", "v1": "`filter_mode` 3 位(按整值比 001 / 100,别的值都算中间片)", "legacy": {"name": "(对拍向量放在 reg13[1:0])", "reg": 13, "lsb": 0, "where": "Elementwise 窗口(128+)"}},
+         {"name": "valid_start", "lsb": 2, "width": 5, "desc": "首片第一拍里从第几路起是有效样本(0 … TOUT-1)", "v1": "`vld_index` 的高半段(低半段一路传下去没人读,v2 删掉)", "legacy": {"name": "(对拍向量放在 reg13[6:2])", "reg": 13, "lsb": 2, "where": "Elementwise 窗口(128+)"}}]}
+    ]
+  }
+}

@@ -1,0 +1,443 @@
+{
+ "_doc": [
+  "INT8 卷积权重装载 256 / 512 位按阵列档的规则(给 DSE:dse-rd 那条线读;models/dse.py 不归这条线改)。",
+  "写法:Tin × Tout,例如 64×32 = Tin 64、Tout 32。键名里用小写 x。",
+  "数据来源:docs/rtl-cleanup/2026-12-09-conv-rd512.md 第 12.5 节(系统级:生成的平铺顶层 + axi_rd_2path 两条 256 位链,和板上同一套 RTL;原始数据 formal/board/data-2026-12-09/conv_rd512_sweep/sys_flat_2path.csv)。第 4 节(算子级,512 位从机直连)的数和这里差 0–7%。",
+  "gain = 1 − 512 拍数 / 256 拍数(一次卷积调用,逐通道重量化,不补边);wt_demand = 权重字节 ÷ MAC 下限拍数(MAC 下限 = Hout·Wout·K²·⌈CHin/Tin⌉·⌈CHout/Tout⌉),即「算力跑满时每拍要吃几字节权重」。",
+  "整网的收益 = Σ 各层时间占比 × 该层 gain。没有见到 512 比 256 慢的层。"
+ ],
+ "convention": "Tin x Tout",
+ "macros": {
+  "build": [
+   "ACC_CONV_WT_RD512"
+  ],
+  "equivalent": [
+   "ACC_RD512",
+   "CONV_WT_RD_DW=512"
+  ],
+  "tcl_vars": {
+   "CONV_HP23": 1
+  },
+  "tcl_vars_equivalent": [
+   "HP23",
+   "MX_HP23"
+  ],
+  "build_entry": "fpga/zcu102_psddr/build_cnn_pso_p64rd512.tcl",
+  "manifests": [
+   "models/deploy/vgg16_rd512.json",
+   "models/deploy/resnet50_rd512.json"
+  ],
+  "_doc": "src/operator/common/acc_rd512.vh:ACC_CONV_WT_RD512 推出 ACC_RD512 和 CONV_WT_RD_DW=512;DSE / GUI 导出写的 ACC_RD512 + CONV_WT_RD_DW=512 效果相同。生成的平铺顶层(gen_acc_top.py,键里有 convint8)只在 ACC_RD512 和 CONV_WT_RD_DW 都有时把卷积的 M_AXI_WT_* 接到 dmax_*;只有 ACC_RD512 时 dmax_* 接常数(平台 512、卷积仍 256 位)。tcl 那一侧 CONV_HP23 / HP23 / MX_HP23 打开的是同一对 HP2 / HP3。WT_RD_DW 不要加进 ops_builtin 的 cache_macros 以外的地方:生成的顶层读的是宏。"
+ },
+ "requires": {
+  "wt_base_align_bytes": 64,
+  "wt_bits_multiple": 512,
+  "_doc": "512 位时权重基址 64 字节对齐、每趟权重位数是 512 的整数倍,不满足起跑检查就拒绝(只置 STATUS.err)。交付固件(VGG-16 / ResNet-50 的 32×32、64×32)都满足,第 2 节。"
+ },
+ "tiers": {
+  "16x8": {
+   "tin": 16,
+   "tout": 8,
+   "offer_512": false,
+   "gain": 0.0,
+   "_doc": "6 个代表层 256 / 512 拍数逐拍相同(首拍延迟 2 和 20 都一样)。256 位单独口比今天的天然口(64 位)快 1–22%,512 没有更多。"
+  },
+  "16x16": {
+   "tin": 16,
+   "tout": 16,
+   "offer_512": false,
+   "gain": 0.0,
+   "_doc": "同 16×8;天然口 128 位。"
+  },
+  "32x32": {
+   "tin": 32,
+   "tout": 32,
+   "offer_512": true,
+   "gain_vs_wt_demand": [
+    [
+     1.0,
+     0.02
+    ],
+    [
+     5.2,
+     0.12
+    ],
+    [
+     16.0,
+     0.28
+    ],
+    [
+     20.9,
+     0.32
+    ],
+    [
+     256.0,
+     0.29
+    ]
+   ],
+   "_doc": "系统级,两条链首拍延迟 20 拍(gain_vs_wt_demand,缺省用这个,接近板上纯 PS 链)/ 2 拍。按 wt_demand 线性插值,两端外推取端点值;同一需求的几个层取平均。",
+   "gain_vs_wt_demand_lat2": [
+    [
+     1.0,
+     0.02
+    ],
+    [
+     5.2,
+     0.12
+    ],
+    [
+     16.0,
+     0.28
+    ],
+    [
+     20.9,
+     0.32
+    ],
+    [
+     256.0,
+     0.29
+    ]
+   ]
+  },
+  "64x32": {
+   "tin": 64,
+   "tout": 32,
+   "offer_512": true,
+   "gain_vs_wt_demand": [
+    [
+     2.0,
+     0.04
+    ],
+    [
+     10.4,
+     0.22
+    ],
+    [
+     32.0,
+     0.38
+    ],
+    [
+     41.8,
+     0.46
+    ],
+    [
+     512.0,
+     0.43
+    ]
+   ],
+   "_doc": "同 32x32。深层(权重需求 ≥ 30)对延迟敏感:20 拍比 2 拍少 3–7 个百分点。",
+   "gain_vs_wt_demand_lat2": [
+    [
+     2.0,
+     0.05
+    ],
+    [
+     10.4,
+     0.22
+    ],
+    [
+     32.0,
+     0.42
+    ],
+    [
+     41.8,
+     0.46
+    ],
+    [
+     512.0,
+     0.5
+    ]
+   ]
+  }
+ },
+ "bands": {
+  "_doc": "不想插值时的分段(系统级,首拍延迟 20):",
+  "32x32": [
+   {
+    "wt_demand_max": 2,
+    "gain": 0.02
+   },
+   {
+    "wt_demand_max": 8,
+    "gain": 0.12
+   },
+   {
+    "wt_demand_max": 1000000000.0,
+    "gain": 0.29
+   }
+  ],
+  "64x32": [
+   {
+    "wt_demand_max": 2,
+    "gain": 0.04
+   },
+   {
+    "wt_demand_max": 16,
+    "gain": 0.22
+   },
+   {
+    "wt_demand_max": 1000000000.0,
+    "gain": 0.42
+   }
+  ]
+ },
+ "area_ooc": {
+  "64x32": {
+   "lut": 80,
+   "ff": 2809,
+   "bram36": 0,
+   "dsp": 0,
+   "wns_256_ns": 0.362,
+   "wns_512_ns": 0.409
+  },
+  "32x32": {
+   "lut": 319,
+   "ff": 338,
+   "bram36": 0,
+   "dsp": 0,
+   "wns_256_ns": 0.501,
+   "wns_512_ns": 0.459
+  },
+  "src": "formal/board/data-2026-12-09/conv_rd512_ooc/summary.txt(只综合 conv_shell,100 MHz)。64×32 的 +2,809 FF 有 2,688 个是乘加树里布局复制的寄存器,不是新逻辑。之后加的多笔在途拆分器和两倍信用(第 12 节)没重新量,估 +100 LUT / +100 FF 以内。平台一侧(两条 256 位链、axi_rd_2path、HP2 / HP3)记在 platform_rd.json 的 platform.area_512。",
+  "status": "measured"
+ },
+ "platform_rd_suggest": {
+  "_doc": "建议 dse-rd 改 models/platform_rd.json 的 intake.conv_wt(这条线不改那个文件):",
+  "in_tree": true,
+  "area_status": "measured",
+  "area_per_256": {
+   "lut": 320,
+   "ff": 340,
+   "dsp": 0,
+   "bram36": 0
+  },
+  "ooc_src": "formal/board/data-2026-12-09/conv_rd512_ooc/summary.txt",
+  "tcl_var": "platform.tcl_vars_512 写的 HP23 在 build_ps_common.tcl 里从这次起认(和 MX_HP23 / GEMM_HP23 / CONV_HP23 开同一对口)"
+ },
+ "layers": [
+  {
+   "tier": "32x32",
+   "layer": "mbv2_exp",
+   "chin": 96,
+   "chout": 576,
+   "hout": 14,
+   "k": 1,
+   "wt_bytes": 55296,
+   "mac_cycles": 10584,
+   "wt_demand": 5.2,
+   "cycles_256": 14281,
+   "cycles_512_lat20": 12525,
+   "cycles_512_lat2": 12525
+  },
+  {
+   "tier": "32x32",
+   "layer": "r20_s1",
+   "chin": 16,
+   "chout": 16,
+   "hout": 32,
+   "k": 3,
+   "wt_bytes": 9216,
+   "mac_cycles": 9216,
+   "wt_demand": 1.0,
+   "cycles_256": 9486,
+   "cycles_512_lat20": 9301,
+   "cycles_512_lat2": 9286
+  },
+  {
+   "tier": "32x32",
+   "layer": "r20_s3",
+   "chin": 64,
+   "chout": 64,
+   "hout": 8,
+   "k": 3,
+   "wt_bytes": 36864,
+   "mac_cycles": 2304,
+   "wt_demand": 16.0,
+   "cycles_256": 3515,
+   "cycles_512_lat20": 2417,
+   "cycles_512_lat2": 2417
+  },
+  {
+   "tier": "32x32",
+   "layer": "r50_1x1",
+   "chin": 512,
+   "chout": 256,
+   "hout": 7,
+   "k": 1,
+   "wt_bytes": 131072,
+   "mac_cycles": 6272,
+   "wt_demand": 20.9,
+   "cycles_256": 13112,
+   "cycles_512_lat20": 8952,
+   "cycles_512_lat2": 8952
+  },
+  {
+   "tier": "32x32",
+   "layer": "vgg_deep",
+   "chin": 128,
+   "chout": 128,
+   "hout": 2,
+   "k": 3,
+   "wt_bytes": 147456,
+   "mac_cycles": 576,
+   "wt_demand": 256.0,
+   "cycles_256": 6589,
+   "cycles_512_lat20": 4685,
+   "cycles_512_lat2": 4685
+  },
+  {
+   "tier": "32x32",
+   "layer": "vgg_early",
+   "chin": 64,
+   "chout": 64,
+   "hout": 32,
+   "k": 3,
+   "wt_bytes": 36864,
+   "mac_cycles": 36864,
+   "wt_demand": 1.0,
+   "cycles_256": 37709,
+   "cycles_512_lat20": 36977,
+   "cycles_512_lat2": 36977
+  },
+  {
+   "tier": "32x32",
+   "layer": "vgg_mid",
+   "chin": 128,
+   "chout": 128,
+   "hout": 8,
+   "k": 3,
+   "wt_bytes": 147456,
+   "mac_cycles": 9216,
+   "wt_demand": 16.0,
+   "cycles_256": 12463,
+   "cycles_512_lat20": 9439,
+   "cycles_512_lat2": 9439
+  },
+  {
+   "tier": "64x32",
+   "layer": "mbv2_exp",
+   "chin": 96,
+   "chout": 576,
+   "hout": 14,
+   "k": 1,
+   "wt_bytes": 73728,
+   "mac_cycles": 7056,
+   "wt_demand": 10.4,
+   "cycles_256": 10834,
+   "cycles_512_lat20": 8494,
+   "cycles_512_lat2": 8494
+  },
+  {
+   "tier": "64x32",
+   "layer": "r20_s1",
+   "chin": 16,
+   "chout": 16,
+   "hout": 32,
+   "k": 3,
+   "wt_bytes": 18432,
+   "mac_cycles": 9216,
+   "wt_demand": 2.0,
+   "cycles_256": 9861,
+   "cycles_512_lat20": 9385,
+   "cycles_512_lat2": 9349
+  },
+  {
+   "tier": "64x32",
+   "layer": "r20_s3",
+   "chin": 64,
+   "chout": 64,
+   "hout": 8,
+   "k": 3,
+   "wt_bytes": 36864,
+   "mac_cycles": 1152,
+   "wt_demand": 32.0,
+   "cycles_256": 2364,
+   "cycles_512_lat20": 1381,
+   "cycles_512_lat2": 1291
+  },
+  {
+   "tier": "64x32",
+   "layer": "r50_1x1",
+   "chin": 512,
+   "chout": 256,
+   "hout": 7,
+   "k": 1,
+   "wt_bytes": 131072,
+   "mac_cycles": 3136,
+   "wt_demand": 41.8,
+   "cycles_256": 9017,
+   "cycles_512_lat20": 4857,
+   "cycles_512_lat2": 4857
+  },
+  {
+   "tier": "64x32",
+   "layer": "r50_1x1_1024",
+   "chin": 1024,
+   "chout": 256,
+   "hout": 7,
+   "k": 1,
+   "wt_bytes": 262144,
+   "mac_cycles": 6272,
+   "wt_demand": 41.8,
+   "cycles_256": 17993,
+   "cycles_512_lat20": 9673,
+   "cycles_512_lat2": 9673
+  },
+  {
+   "tier": "64x32",
+   "layer": "vgg_deep",
+   "chin": 128,
+   "chout": 128,
+   "hout": 2,
+   "k": 3,
+   "wt_bytes": 147456,
+   "mac_cycles": 288,
+   "wt_demand": 512.0,
+   "cycles_256": 4836,
+   "cycles_512_lat20": 2765,
+   "cycles_512_lat2": 2441
+  },
+  {
+   "tier": "64x32",
+   "layer": "vgg_deep256",
+   "chin": 256,
+   "chout": 256,
+   "hout": 2,
+   "k": 3,
+   "wt_bytes": 589824,
+   "mac_cycles": 1152,
+   "wt_demand": 512.0,
+   "cycles_256": 19000,
+   "cycles_512_lat20": 10757,
+   "cycles_512_lat2": 9461
+  },
+  {
+   "tier": "64x32",
+   "layer": "vgg_early",
+   "chin": 64,
+   "chout": 64,
+   "hout": 32,
+   "k": 3,
+   "wt_bytes": 36864,
+   "mac_cycles": 18432,
+   "wt_demand": 2.0,
+   "cycles_256": 19388,
+   "cycles_512_lat20": 18661,
+   "cycles_512_lat2": 18571
+  },
+  {
+   "tier": "64x32",
+   "layer": "vgg_mid",
+   "chin": 128,
+   "chout": 128,
+   "hout": 8,
+   "k": 3,
+   "wt_bytes": 147456,
+   "mac_cycles": 4608,
+   "wt_demand": 32.0,
+   "cycles_256": 7856,
+   "cycles_512_lat20": 5097,
+   "cycles_512_lat2": 4832
+  }
+ ]
+}

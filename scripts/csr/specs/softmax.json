@@ -1,0 +1,47 @@
+{
+  "spec": "aivado-csr/1",
+  "op": "softmax",
+  "version": 2,
+  "rtl_dir": "src/operator/ops/softmax",
+  "desc": "按行 softmax(FP16 进出,可选因果掩码,每行顺带给出 argmax):heads 个 head × m 行 × 每行 n 个。寄存器按矩阵口径(CSR v2)。",
+  "start_guard": "m、n、heads 都不为 0(为 0 时「x − 1」绕成计数器的最大值:那一层循环走满位宽才结束、地址越过缓冲区,或者一直收不了尾)",
+  "subfuncs": [
+    {"code": 0, "name": "softmax", "desc": "唯一功能"}
+  ],
+  "fmt_set": {"act": ["FP16"], "wt": ["FP16"], "out": ["FP16"]},
+  "groups": {
+    "addr": [
+      {"name": "in_base", "index": 0, "desc": "输入首地址;一个 head 排成 [⌈n/16⌉ 组][m 行][16 路] FP16",
+       "fields": [{"name": "in_base", "lsb": 0, "width": 32, "legacy": {"name": "SOFTMAX_feature_in_base_addr", "reg": 3, "lsb": 0, "where": "Matrix 窗口(192+)"}}]},
+      {"name": "in_gstride", "index": 1, "desc": "输入相邻通道组的字节距离(紧排时 = m × 32)",
+       "fields": [{"name": "in_gstride", "lsb": 0, "width": 32, "v1": "`in_line_stride`", "legacy": {"name": "SOFTMAX_feature_in_line_stride", "reg": 5, "lsb": 0, "where": "Matrix 窗口(192+)"}}]},
+      {"name": "out_base", "index": 2, "desc": "输出首地址,排法同输入",
+       "fields": [{"name": "out_base", "lsb": 0, "width": 32, "legacy": {"name": "SOFTMAX_feature_out_base_addr", "reg": 6, "lsb": 0, "where": "Matrix 窗口(192+)"}}]},
+      {"name": "out_gstride", "index": 3, "desc": "输出相邻通道组的字节距离",
+       "fields": [{"name": "out_gstride", "lsb": 0, "width": 32, "v1": "`out_line_stride`", "legacy": {"name": "SOFTMAX_feature_out_line_stride", "reg": 8, "lsb": 0, "where": "Matrix 窗口(192+)"}}]},
+      {"name": "hstride", "index": 4, "desc": "相邻 head 的字节距离,输入输出共用(输出不能换排法)",
+       "fields": [{"name": "hstride", "lsb": 0, "width": 32, "v1": "`head_stride`", "legacy": {"name": "SOFTMAX_feature_in_head_stride", "reg": 4, "lsb": 0, "where": "Matrix 窗口(192+)"}}]}
+    ],
+    "shape": [
+      {"name": "m", "index": 0, "desc": "每个 head 的行数(注意力里是 query 数)",
+       "fields": [{"name": "m", "lsb": 0, "width": 16, "v1": "`w_in`", "legacy": {"name": "SOFTMAX_w_in", "reg": 12, "lsb": 0, "where": "Matrix 窗口(192+)"}}]},
+      {"name": "n", "index": 1, "desc": "一行的长度(注意力里是 key 数);通道组数 ⌈n/16⌉ 由硬件算,超出 n 的那几路按最负值处理",
+       "fields": [{"name": "n", "lsb": 0, "width": 16, "v1": "`token_in`(v1 另有 `ch_div_tout` = 组数,v2 删掉)", "legacy": {"name": "SOFTMAX_token_in", "reg": 11, "lsb": 0, "where": "Matrix 窗口(192+)"}}]},
+      {"name": "heads", "index": 2, "desc": "head 数",
+       "fields": [{"name": "heads", "lsb": 0, "width": 16, "v1": "`head_in`", "legacy": {"name": "SOFTMAX_head_in", "reg": 10, "lsb": 0, "where": "Matrix 窗口(192+)"}}]},
+      {"name": "mask_offset", "index": 3, "desc": "掩码时第 r 行保留前 mask_offset + r + 1 个",
+       "fields": [{"name": "mask_offset", "lsb": 0, "width": 16, "v1": "`last_token`", "legacy": {"name": "SOFTMAX_last_token", "reg": 14, "lsb": 0, "where": "Matrix 窗口(192+)"}}]}
+    ],
+    "mode": [
+      {"name": "mask", "index": 0, "desc": "掩码",
+       "fields": [{"name": "mask_en", "lsb": 0, "width": 1, "desc": "1 = 因果掩码", "v1": "`need_mask`", "legacy": {"name": "SOFTMAX_need_mask", "reg": 2, "lsb": 0, "where": "Matrix 窗口(192+)"}}]}
+    ]
+  },
+  "status": [
+    {"name": "argmax", "index": 0, "desc": "最后一行的 argmax(做完才稳定)",
+     "fields": [
+       {"name": "argmax_idx", "lsb": 0, "width": 16, "desc": "通道号", "legacy": {"name": "softmax_argmax_pack[15:0]", "reg": 22, "lsb": 0, "where": "Matrix 窗口(192+)"}},
+       {"name": "argmax_val", "lsb": 16, "width": 16, "desc": "最大值(FP16)", "legacy": {"name": "softmax_argmax_pack[31:16]", "reg": 22, "lsb": 16, "where": "Matrix 窗口(192+)"}}
+     ]}
+  ]
+}

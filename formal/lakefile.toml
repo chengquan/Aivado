@@ -1,0 +1,57 @@
+name = "aivado_formal"
+defaultTargets = ["AivadoFormal", "i8ref"]
+
+[[lean_lib]]
+name = "AivadoFormal"
+
+[[lean_exe]]
+name = "i8ref"
+root = "Main"
+
+[[lean_exe]]
+name = "premises"
+root = "PremiseMain"
+
+[[lean_exe]]
+name = "dseselect"
+root = "DseSelectMain"
+
+[[lean_exe]]
+name = "dsecert"
+root = "DseCertMain"
+
+[[lean_exe]]
+name = "hls4mlprem"
+root = "Hls4mlPremMain"
+
+[[lean_exe]]
+name = "flexigenprem"
+root = "FlexiGenPremMain"
+
+[[lean_exe]]
+name = "premeval"
+root = "PremEvalMain"
+
+[[lean_exe]]
+name = "finnprem"
+root = "FinnMain"
+
+[[lean_exe]]
+name = "dsebnb"
+root = "DseBnbMain"
+
+[[lean_exe]]
+name = "regionbnb"
+root = "RegionBnbMain"
+
+[[lean_exe]]
+name = "regionbnb_stress"
+root = "RegionBnbStress"
+
+[[lean_exe]]
+name = "dsemx"
+root = "DseMxMain"
+
+[[lean_exe]]
+name = "intervalbnb"
+root = "IntervalBnbMain"

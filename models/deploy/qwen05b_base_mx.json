@@ -1,0 +1,70 @@
+{
+  "name": "qwen2.5-0.5b-base",
+  "variant": "mxint8 (all projections + lm_head; DSE precision search on the base model's own perplexity; MX read port 512 bits)",
+  "port": "COM12",
+  "baud": 1000000,
+  "bit": "fpga/zcu102_psddr/zcu102_llm_mx_pso.bit",
+  "bit_build": "cd fpga/zcu102_psddr && vivado -mode batch -source build_llm_mx_pso.tcl   (和 qwen05b_mx 同一颗)",
+  "prog": "sdk/baremetal/build/acc_qwen_mx_qwen05b_base.bin",
+  "go": "0x80000000",
+  "until": "Qwen done",
+  "cap_sec": 900,
+  "selftest": false,
+  "loads": [
+    {
+      "tag": "weights",
+      "file": "models/qwen05b_base_mx512.bin",
+      "addr": "0xC0000000",
+      "skippable": true
+    }
+  ],
+  "first_time": "权重 qwen05b_base_mx512.bin(801,615,872 字节,sum32 d2975d0e)只灌一次,之后换 bit / 固件都用 --skip-weights。首选 SD 快载:卡根目录放它、改名 qwen_b5.bin(要把卡取下来插到电脑上拷),然后 `xsct fpga/zcu102_psddr/board/load_sd_any.tcl qwenbasemx`;没有卡时走 JTAG:`xsct fpga/zcu102_psddr/board/load_jtag_any.tcl qwenbasemx`(约 65 分钟)。",
+  "blob_build": "MX_DW=512 MX_HDR=sdk/baremetal/examples/qwen_layout_mx512_qwen05b_base.h python3 models/pack_qwen_mx.py <HF 目录>/Qwen2.5-0.5B/model.safetensors models/qwen05b_base_mx512.bin   (config.json 和 safetensors 同目录;<HF 目录> = 下载 Hugging Face Qwen/Qwen2.5-0.5B 的目录;版图头和 qwen_layout_mx512.h 只差 EOS_ID)",
+  "blob_sum32": "d2975d0e",
+  "golden": "判据 2026-12-15 起是 teacher-force(golden_check):8 步每步板上 token 离 MX 参考 top-1 ≤ 0.5 logit。12-14 板上的 8 个和 MX 参考的 greedy 串相同,每步差 0。以下是之前的记录:8 个 token:12095,13,1084,374,279,6722,315,9625(\" Paris. It is the capital of France\";models/mx/mx_golden.py qwen_base,MX 投影和硬件逐位相同)。FP16 版是 12095,13,1084,374,279,7772,3283,304,第 6 步起不同。最小的 top-1 与 top-2 差 0.031(第 3 步);FP16 固件在板上挺过了 0.014 的差(第 6 步),所以 8 个都判。",
+  "golden_check": {
+    "rule": "teacher_force",
+    "ref": "qwen_base",
+    "ngen": 8,
+    "eos": [
+      151643
+    ],
+    "delta": 0.5,
+    "basis": "2026-12-15 定(改进清单第 89 条):MX 的 LLM 清单不再逐个比 token,改用 teacher-force。板上每一步的 token,把提示和板上自己前面生成的 token 喂给 MX 参考(models/mx/mx_golden.py),参考这一步 top-1 的 logit 减板上 token 的 logit 要 ≤ δ。为什么:MX 参考只有 MX 投影和硬件逐位相同,FP16 加法、LayerNorm、GELU 查表、lm_head 的输出舍入都不舍入;板上 FP16 加法器截断(残差加 round-toward-zero 对上 87.5%,round-to-nearest-even 只有 73%;和 FpSum.lean 的 trunc14 一致)。GPT-2 导出固件量到第一步板上 logits 和 MX 参考最大差 0.35、平均 0.057;参考 top-1 / top-2 只差 0.129 的第 1 步(284 / 262)板上两个 logit 正好相等,argmax 取小下标 262,逐个比就判不过,但不是功能错误。δ = 0.5 比量到的 0.35 留了余量。脚本 models/mx/mx_teacher_force.py(说明在文件头),aivado deploy 跑完自动调;accepted 是已经判过的串,板上的串在表里就不用 torch。δ 沿用 GPT-2 量到的数:这个模型没有导出固件量过板上和参考差多少。",
+    "evidence": "formal/board/data-2026-12-15/gpt2_mx_dump/summary.txt(logits 导出、逐算子比对);重判 12-14 / 12-15 的板上日志:formal/board/data-2026-12-15/mx_teacher_force/summary.txt",
+    "accepted": [
+      {
+        "prompt": "main",
+        "tokens": [
+          12095,
+          13,
+          1084,
+          374,
+          279,
+          6722,
+          315,
+          9625
+        ],
+        "gaps": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "source": "板上 2026-12-14(qwen05b_base_mx,bit 2db58216、固件 1f01b6f2),mx_teacher_force.py --ref 算;和 MX 参考自己的 greedy 串相同"
+      }
+    ]
+  },
+  "firmware_build": "python3 models/gen_llm_firmware.py models/fw_specs/llm/acc_qwen.json && bash sdk/baremetal/build_qwen.sh acc_qwen '-DINVAL_FENCE -DBOARD -DMULTITILE -DHW_RMS -DKV_CACHE -DKT_CACHE -DNO_SETTLE -DHW_ARGMAX -DHW_SILU -DROPE_TAB -DMXW -DMX512 -DQWEN_LAYOUT=qwen_layout_mx512_qwen05b_base.h' acc_qwen_mx_qwen05b_base",
+  "firmware_md5": "f6c2feef72838014ee8df2e426aa8c0f",
+  "firmware_md5_note": "2026-12-17:MX 固件提示阶段的偏置改走硬件(MX 输出按 token 主序进 A_PART、逐元素引擎逐 token 加,模板 qwen2_decoder.c.tmpl hw_elem_add_tok / mx_proj_bias),firmware_md5 换成新编的这份(WSL + xPack riscv-none-elf-gcc 14.2.0-3;新老两份的值见 docs/paper-data-2026-12-17/mx-bias-hw.md);板上 2026-12-17 PASS(代码整理后重跑),formal/board/data-2026-12-17/mxbias/board_X_qwen_base_mx.txt;加 -DMX_BIAS_TILE 编出来逐字节等于之前那份。以下是之前的记录:用 firmware_build 那条命令、WSL + xPack riscv-none-elf-gcc 14.2.0-3 编出来的值(2026-12-09,分支 prec-impl)。 2026-12-09(DSE 定稿,改进清单第 38 条):模板 qwen2_decoder.c.tmpl 的 CYC_PER_MS 缺省 50000 → 100000(交付 bit 都是 100 MHz,串口印的 prefill / decode 毫秒数以前是实际的 2 倍;TTFT_RAW 等原始拍数不变),固件重新生成,固件换了(旧的是 dcf97629,新的见 firmware_md5)(只差这一个常数:同一棵树换回旧模板重编,6 份 Qwen 清单都重现旧 md5)。新固件还没上板,和统一重建后的 bit 一起验。",
+  "bit_program": "xsct fpga/zcu102_psddr/board/load_sd_any.tcl qwenbasemx   (同时灌权重 + 烧 MX_BIT,自动比对 sum32;要卡上有 qwen_b5.bin;没有时 xsct fpga/zcu102_psddr/board/load_jtag_any.tcl qwenbasemx)",
+  "verified": "2026-12-17 板验(bit_md5 那颗重建的交付 bit;firmware_md5 那份固件;日志 formal/board/data-2026-12-17/mxbias/board_X_qwen_base_mx.txt,记录 docs/paper-data-2026-12-17/mx-bias-hw.md):teacher-force PASS,8 步每步和 MX 参考的 top-1 差 0.000;主机墙钟 0.109 s/token,片上 TTFT 28,504,797 拍 = 285.0 ms。 之前的记录:重建待上板(2026-12-10 统一重建,分支 rebuild-1210,src = tag frozen-1210 的 778e51fb;docs/rtl-cleanup/2026-12-10-rebuild.md §3):post-route WNS +0.101 ns / WHS +0.011 ns,LUT 215,758、FF 119,626、BRAM 362、DSP 1571,bit 的 md5 见 bit_md5 字段;还没上板。 之前的记录:还没上板:交付 MX bit 等 2026-12-09 的整批重建(和 qwen05b_mx 同一颗)。固件和 qwen05b_mx 是同一份模板、同一组宏,只差版图头的 EOS_ID;MX 单元台(MX_RD_DW=512、MX_ROWS=8)上本权重包第 0 层 q / k / v / o / gate / up / down 和 lm_head 的真实矩阵 + 真实激活,和 mx_exact 逐位相同。见 docs/rtl-cleanup/2026-12-09-prec-impl.md。",
+  "bit_md5_note": "交付 bit 等 2026-12-09 的整批重建之后建,建好后填 bit_md5 并上板",
+  "note": "2026-12-09 改进清单第 28 条。Qwen base 的 DSE 精度搜索用它自己的 ppl(models/nets/qwen05b_base.json 的 precision 段:FP16 17.267、全 MXINT8 17.432,+0.96% < 1%)选了全 MXINT8;bit 和 Qwen Instruct 的 MX 版相同。FP16 交付版 qwen05b_base.json 不动。",
+  "bit_md5": "2db582162b6bb96ee12d746201afaf53"
+}

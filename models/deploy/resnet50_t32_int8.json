@@ -1,0 +1,41 @@
+{
+  "name": "resnet50-imagenet-t32-int8",
+  "port": "COM12",
+  "baud": 1000000,
+  "bit": "fpga/zcu102_psddr/zcu102_cnn_pso_p32.bit",
+  "bit_md5": "a60222ce2beb5d8495876a6d33cf903f",
+  "bit_build": "cd fpga/zcu102_psddr && vivado -mode batch -source build_cnn_pso_p32.tcl   (几档并行时:powershell -File fpga/zcu102_psddr/run_cnn_ps.ps1 -Cfg p32 -Plat only,bit 出在 cnn_pso_p32/ 子目录里)",
+  "prog": "sdk/baremetal/build/acc_gen_resnet50_t32.bin",
+  "go": "0x80000000",
+  "until": "all-accelerator done",
+  "cap_sec": 120,
+  "selftest": true,
+  "loads": [
+    {
+      "tag": "blob",
+      "file": "models/resnet50_t32.bin",
+      "addr": "0x84100000",
+      "skippable": true
+    },
+    {
+      "tag": "x0",
+      "file": "models/resnet50_t32_x0.bin",
+      "addr": "0x83000000",
+      "skippable": true
+    }
+  ],
+  "golden": "img 0: pred=217 logit=79 / img 1: pred=571 logit=78, logits sum=0x6cacbd12 (image 1), tot_cyc=12,168,617 for 2 images = 60.84 ms/img @100MHz (two runs: 12,168,617 / 12,169,078; until 2026-12-03 the firmware reloaded the activations for every weight batch and took 14,520,457 = 72.60 ms). ★The criterion is NOT pred: it is every layer's full-byte sum32 equal to the integer reference (54 layers + global pool + FC = 56 lines per image). Build the firmware with -DTRACE_LAYER -DDUMP_SUM added, capture the run, and compare: `python3 models/resnet50_ref.py --sum 0 > ref0.txt; python3 models/resnet50_ref.py --sum 1 > ref1.txt; python models/cmp_layer_sums.py <board log> ref0.txt ref1.txt` (the reference needs WSL + torch). With those two flags the UART prints sit inside the timed region, so that build's tot_cyc is not a latency.",
+  "expect": [
+    "img 0: pred=217 logit=79",
+    "img 1: pred=571 logit=78",
+    "logits sum=0x6cacbd12 (image 1)"
+  ],
+  "firmware_build": "bash sdk/baremetal/build_qwen.sh acc_gen_resnet50_t32 '-DPROF -DCYC_PER_MS=100000 -DUART_BIT_DIV=99 -DNRUN=2'   (MUST build in WSL). Regenerate the .c first with `python models/gen_model.py models/fw_specs/resnet50_t32.json`.",
+  "firmware_md5": "4c39dec9c76ffa5d74e15678d018783d",
+  "firmware_md5_note": "md5 of the build made by this manifest's firmware_build line on 2026-12-03 evening (WSL + xPack riscv-none-elf-gcc 14.2.0-3), after the ResNet firmware family started reusing the buffered activations for the 2nd and later weight batches of a strip (reg25 bit1; -DNO_DATREUSE restores the reload). This exact binary produced the timing runs formal/board/data-2026-12-03/demos/r50_t32reuse_prof.txt and _prof2.txt. Previous md5 (reload firmware, 72.60 ms): 1adf3d64bf2b3a07ee857a736ce91407. 2026-12-06:sdk/baremetal/bm.h 的 dcache_invalidate() 改成不丢任何行(现有 bit 上 `csrw 0x3a2` 丢的是 CPU 最后碰过的那一行,见 docs/性能优化与问题定位-台账.md §2),固件重编,firmware_md5 随之更新;这一版还没上板,板验待排。",
+  "bit_program": "xsct fpga/zcu102_psddr/board/boot_ps_program.tcl fpga/zcu102_psddr/zcu102_cnn_pso_p32.bit   (FSBL 拉起 PS-DDR,再烧 bit;之后 deploy 经串口把程序和数据写进 PS-DDR)",
+  "verified": "2026-12-07 晚板验(从 2c3289d8 重建的 bit:CSR 的 err 改成只认上升沿;post-route WNS +0.123 ns;firmware_md5 那份固件;fpga/zcu102_psddr/board/run_all_manifests.ps1 跑,日志 formal/board/data-2026-12-07/buf32/,记录 docs/rtl-cleanup/2026-12-07-cache-fix.md §10):2 张 pred=217 / 571,bit self-test OK;6,161,893 拍 / 张(TCLKRAW 12,323,786 / NRUN 2)(verdict PASS)。下面是上一颗 bit(从 6f5128f4 建的那颗,已归档,不在仓库里)的板验:2026-12-07 板验(从 6f5128f4 重建的 bit:CPU 缓存维护两处修复 + C3 / C4 / C5,post-route WNS +0.063 ns;firmware_md5 那份固件;fpga/zcu102_psddr/board/run_all_manifests.ps1 跑,日志 formal/board/data-2026-12-07/cachefix/,记录 docs/rtl-cleanup/2026-12-07-cache-fix.md):img 0 pred=217、img 1 pred=571,logits sum=0x6cacbd12;tot 12,324,201 拍(NRUN 2)(verdict PASS)。",
+  "blob_build": "python models/resnet50_pc_ptq.py && python models/pack_resnet50.py --tin 32 && python models/pack_resnet50_x0.py 2 --tin 32 && python models/verify_pack_resnet50.py --name resnet50_t32   (WSL, needs torch + torchvision; AIVADO_MODEL_DIR names the directory with resnet50-0676ba61.pth and imagenette2-320/, the blobs are written there -- copy them to models/)",
+  "note": "2026-12-09 起是 INT8 对照清单,不再交付:按「每个模型交付容许损失内最快的精度」(top-1 掉不超过 0.5 个点),这个模型交付的是 INT4 权重(GPTQ,激活仍是 INT8)那份 models/deploy/resnet50_t32.json;本清单留着做 INT8 的对照和板上测时基准(同一个模型、同一份固件源码、同样的装载地址),记录 docs/rtl-cleanup/2026-12-09-cnn-w4.md。以下是改名前的说明,原样保留:  2026-12-05 起默认交付的是**纯 PS 平台**这颗(zcu102_cnn_pso_p32.bit,post-route WNS +0.144 ns):板上不用 PL DDR4,SoC 的全部 DRAM 地址都经 S_AXI_HP0 进 PS-DDR(0x8000_0000.. → PS 0x4000_0000..,0xC000_0000.. → PS 0x0..,fpga/zcu102_psddr/fpga_rtl_psonly/axi_router_psonly.v)。固件、装载地址、算子侧宏集都与 PL 版相同,golden 判据也相同;PL DDR4 那颗留在 models/deploy/resnet50_t32_pl.json(2026-12-08 删了:PL 平台已被纯 PS 取代,那份清单的固件和 bit 早已不配套)。记录:docs/PS-DDR统一-CNN迁移.md。以下是 PL 时期写的说明,算子/固件部分照样成立:  PL DDR4 平台版(2026-12-05 之前的交付,留着让旧平台可复现):默认交付 models/deploy/resnet50_t32.json 已换成纯 PS 平台的 zcu102_cnn_pso_p32.bit(同一份固件、同样的装载地址,见 docs/PS-DDR统一-CNN迁移.md)。 The 32x32 (Tin=32) tier of ResNet-50, on the CNN bit that has the three per-channel fixes: the generated firmware runs with no workaround (128KB strips, as many output groups per call as the 256KB weight cache holds, boot self-test on). Slower than the default 64x32 tier (42.89 ms on the 64x32 bit with the same three fixes) because the array is half as wide. Two load regions: the 26MB weight blob at 0x84100000 and the packed (im2col'd) images at 0x83000000. The blob must not sit AT 0x84000000 -- that word is SIM_EXIT_ADDR, written by finish_to_loader() at the end of every run (scripts/check_load_addrs.py checks this). Both loads are marked skippable: the firmware returns to the resident loader and never writes those regions, so after one full load `--skip-weights` re-runs in seconds; re-programming the bit resets the DDR controller, after which both must be loaded again.",
+  "first_time": "30MB over serial at 1Mbaud is about six minutes (blob 300 s, images 50-60 s)."
+}

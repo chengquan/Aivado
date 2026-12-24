@@ -1,0 +1,43 @@
+{
+  "_doc": "固件规格(transformer):模型描述 + 每个部署清单一个变体。models/gen_llm_firmware.py 读它生成 sdk/baremetal/examples/<source>.c 和各清单的编译宏;字段含义见 docs/自动生成边界.md §3。",
+  "template": "gemma3_decoder",
+  "source": "acc_gemma",
+  "net": "models/nets/gemma3_270m.json",
+  "layout_header": "gemma_layout.h",
+  "banner": "Gemma-3-270m",
+  "done_tag": "Gemma",
+  "ngen": 8,
+  "prompts": [
+    {
+      "tag": "France",
+      "sym": "P_FR",
+      "ids": [2,818,5279,529,7001,563]
+    },
+    {
+      "tag": "Once",
+      "sym": "P_ONCE",
+      "ids": [2,14946,3324,496,990,236764]
+    },
+    {
+      "tag": "Count",
+      "sym": "P_CNT",
+      "ids": [2,236770,236743,236778,236743,236800,236743,236812,236743,236810],
+      "golden": [236743,236825,236743,236832,236743,236828,236743,236819]
+    }
+  ],
+  "prompt64_ids": [2,818,5279,529,7001,563,9079,236761,1030,563,506,1346,13896,3207,528,506,1902,236761,1030,563,506,1346,2,14946,3324,496,990,236764,993,691,496,880,7489,3415,236761,1293,691,496,880,529,1551,33282,236761,1293,2,236770,236743,236778,236743,236800,236743,236812,236743,236810,236743,236825,236743,236832,236743,236828,236743,236819,236743],
+  "variants": {
+    "gemma3_270m": {
+      "bin": "acc_gemma"
+    },
+    "gemma3_270m_rd512": {
+      "bin": "acc_gemma",
+      "note": "宽装载 bit(GEMM 读口 512 位):固件不看读口位宽,和交付清单是同一个 .bin"
+    },
+    "gemma3_270m_mx": {
+      "bin": "acc_gemma_mx",
+      "weight_format": "dse",
+      "note": "每类投影的格式由 DSE 的精度搜索选(层表 precision 段):gate / up 留 FP16,q / k / v / o、down、lm_head MXINT8;权重包 pack_gemma_mx.py → gemma_mx512.bin;bit zcu102_gpt2_mx_pso.bit(和 GPT-2 MX 同一颗)"
+    }
+  }
+}

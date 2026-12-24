@@ -1,0 +1,41 @@
+# golden_cls.tsv —— 分类流水线 golden 集:label<TAB>text,中英各 20 条(good/bad 各半)
+good	这家餐厅的菜太好吃了，回味无穷
+good	服务态度特别好，下次还来
+good	产品质量超出预期，很满意
+good	物流很快，包装完好无损
+good	性价比很高，强烈推荐
+good	界面简洁，用起来很顺手
+good	售后响应及时，问题马上就解决了
+good	电池续航比宣传的还要强
+good	老师讲得很清楚，收获很大
+good	风景美极了，不虚此行
+bad	菜是凉的，特别难吃
+bad	等了两个小时还没上菜
+bad	质量太差，用两天就坏了
+bad	客服一直不回复，很失望
+bad	包装破损，商品也刮花了
+bad	广告夸大，实物完全不符
+bad	系统天天崩溃，根本没法用
+bad	噪音太大，晚上睡不着觉
+bad	退款拖了一个月还没到账
+bad	体验极差，再也不会买了
+good	The food was delicious and fresh.
+good	Great service, highly recommend this place.
+good	Battery life exceeded my expectations.
+good	Fast shipping and careful packaging.
+good	The interface is clean and easy to use.
+good	Amazing view, totally worth the trip.
+good	Support fixed my issue within minutes.
+good	Excellent build quality for the price.
+good	The lecture was clear and inspiring.
+good	Works perfectly right out of the box.
+bad	The soup was cold and tasteless.
+bad	Terrible service, we waited two hours.
+bad	It broke after two days of use.
+bad	Customer support never replied to me.
+bad	The package arrived badly damaged.
+bad	Nothing like the advertisement, total scam.
+bad	The app crashes every single day.
+bad	Too noisy, I could not sleep at all.
+bad	My refund is a month late already.
+bad	Worst purchase I have ever made.

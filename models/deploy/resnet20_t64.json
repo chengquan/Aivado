@@ -1,0 +1,33 @@
+{
+  "name": "resnet20-cifar100",
+  "port": "COM12",
+  "baud": 1000000,
+  "bit": "fpga/zcu102_psddr/zcu102_cnn_pso_p64fb64rd512.bit",
+  "bit_md5": "d58b480f9328533d8e813f37adcd129a",
+  "bit_build": "powershell -File fpga/zcu102_psddr/run_cnn_ps.ps1 -Cfg p64fb64rd512 -Plat only",
+  "prog": "sdk/baremetal/build/acc_r20pack_t64.bin",
+  "go": "0x80000000",
+  "until": "hw==golden",
+  "cap_sec": 60,
+  "selftest": true,
+  "loads": [
+    {
+      "tag": "blob",
+      "file": "models/resnet20_2img_t64.bin",
+      "addr": "0x81000000",
+      "skippable": true
+    }
+  ],
+  "golden": "resF byte-exact: PASS | hw==golden: 20/20  (accuracy 6/20 is the model's own top-1 on these 20 images, not a correctness metric)",
+  "expect": [
+    "resF byte-exact: PASS | hw==golden: 20/20"
+  ],
+  "firmware_build": "bash sdk/baremetal/build_qwen.sh acc_r20pack '-DCYC_PER_MS=100000 -DGAP_HW_POOL -DC8_TIN=64' acc_r20pack_t64   (WSL)",
+  "firmware_md5": "9cbe75838559a1394a1fdc4f4e6cca5a",
+  "firmware_md5_note": "★md5 = 用本清单 firmware_build 那条命令、在 2026-09-22 的工具链(WSL + xPack riscv-none-elf-gcc 14.2.0-3)下重编出来的值,每一个都当天在板上验过(见 verified)。⚠ 换工具链或改 sdk/baremetal/link.ld 都会改变 md5(2026-09-22 就因为 ISA28 往公用 link.ld 加了 .text 8B 对齐,让 deit/gpt2 等的 md5 集体漂移,见踩坑总账 §9.28)。 2026-12-01:INT8 卷积超时时把配置错误寄存器(reg 39)打出来,固件重编,md5 随之更新;只改了超时那一条路径,正常运行的输出不变。新 md5 2026-12-02 在硬件分支 hw-fixes 重建的 bit 上上板验证过,结果与 golden 相同(原始输出 formal/board/data-2026-12-02/demos/,记录 docs/archive/全部demo板级验证-2026-12-02.md)。 2026-12-02 又改一次:正常结束时跑完回装载器(sdk/baremetal/bm.h 的 finish_to_loader),板上不用重烧 bit 就能再跑;md5 随之更新。当天在硬件分支的 bit 上烧一次 bit、连着 deploy 两次,两次都与 golden 相同(formal/board/data-2026-12-02/demos/r41ldr_*)。 2026-12-05(integ-1205):固件开机横幅由旧项目名改成「==== Aivado …」,只改了这一串字,md5 随之更新;新 md5 当天在 integ-1205 重建的纯 PS bit 上板验(见 verified)。 2026-12-06:sdk/baremetal/bm.h 的 dcache_invalidate() 改成不丢任何行(现有 bit 上 `csrw 0x3a2` 丢的是 CPU 最后碰过的那一行,见 docs/性能优化与问题定位-台账.md §2),固件重编,firmware_md5 随之更新;这一版还没上板,板验待排。",
+  "bit_program": "xsct fpga/zcu102_psddr/board/boot_ps_program.tcl fpga/zcu102_psddr/zcu102_cnn_pso_p64fb64rd512.bit",
+  "blob_build": "R20_TIN=64 python models/pack_resnet20_2img.py models/resnet20_int8.npz models/resnet20_2img_t64.bin   (872,448 字节,md5 bf07192200d2e441ebed3736c3bfc280;缺省 R20_TIN=32 逐字节重现交付的 resnet20_2img.bin 038f1217)",
+  "note": "预算切换实验(2026-12-17)的上板清单,不交付。和 resnet20 同一个模型、同一组 20 张图和逐图参考;权重按 Tin 64 排(每组输入通道补到 64)。",
+  "first_time": "blob is ~0.7MB over serial (about 8 s at 1 Mbaud); it is skippable, so after one full load `--skip-weights` re-runs until the bit is re-programmed (re-programming re-runs the FSBL, which resets PS-DDR)",
+  "variant": "budget-cap experiment 2026-12-17 (not delivered): resnet20 on the 64×32 array (Tin 64), 64 KB, conv weight load 512"
+}

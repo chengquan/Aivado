@@ -1,0 +1,49 @@
+{
+  "name": "TinyTransformer-1block (seq=64, d_model=64, heads=8, head_dim=8, ffn=256)",
+  "__doc__": [
+    "单个 transformer encoder block,映射到本仓库 matrix 算子(硬件真实走法)。",
+    "★关键硬件事实(已实测):matrix 是【单头】引擎,MAX_CH_per_HEAD=8。",
+    "  - 线性投影(QKV/输出/FFN)cout>8 → 不能当一个 MVM 跑(width_out=64 挂死),",
+    "    也不能用 H*ci_dt*co_dt 外推(双大情形误差 -21%~+62%)。故用 proj 类型,",
+    "    内部拆成 ceil(cout/8) 个单头 f2w(每头 8 输出通道),成本有 f2w_64 实测背书。",
+    "  - 注意力天然按 head_dim=8 分头:每头 QK^T(mvm-f2w)→softmax→AV(mvm-trp)都在单头域。",
+    "配置:d_model=64=8头×8,seq=64,FFN hidden=256。8 头注意力串行(硬件单头)。",
+    "层顺序:LN1 → QKV/O 投影 → 8×(QK^T,softmax,AV) → LN2 → FFN1(→256) → FFN2(→64)。"
+  ],
+  "layers": [
+    {"name": "LN1",        "type": "ln",   "token": 64, "chin": 64},
+    {"name": "Q_proj",     "type": "proj", "token": 64, "cin": 64, "cout": 64},
+    {"name": "K_proj",     "type": "proj", "token": 64, "cin": 64, "cout": 64},
+    {"name": "V_proj",     "type": "proj", "token": 64, "cin": 64, "cout": 64},
+
+    {"name": "QKt_h0",     "type": "mvm", "variant": "f2w", "token": 64, "width_in": 8, "width_out": 8},
+    {"name": "softmax_h0", "type": "softmax", "token": 64},
+    {"name": "AV_h0",      "type": "mvm", "variant": "trp", "token": 64, "width_in": 8, "width_out": 8},
+    {"name": "QKt_h1",     "type": "mvm", "variant": "f2w", "token": 64, "width_in": 8, "width_out": 8},
+    {"name": "softmax_h1", "type": "softmax", "token": 64},
+    {"name": "AV_h1",      "type": "mvm", "variant": "trp", "token": 64, "width_in": 8, "width_out": 8},
+    {"name": "QKt_h2",     "type": "mvm", "variant": "f2w", "token": 64, "width_in": 8, "width_out": 8},
+    {"name": "softmax_h2", "type": "softmax", "token": 64},
+    {"name": "AV_h2",      "type": "mvm", "variant": "trp", "token": 64, "width_in": 8, "width_out": 8},
+    {"name": "QKt_h3",     "type": "mvm", "variant": "f2w", "token": 64, "width_in": 8, "width_out": 8},
+    {"name": "softmax_h3", "type": "softmax", "token": 64},
+    {"name": "AV_h3",      "type": "mvm", "variant": "trp", "token": 64, "width_in": 8, "width_out": 8},
+    {"name": "QKt_h4",     "type": "mvm", "variant": "f2w", "token": 64, "width_in": 8, "width_out": 8},
+    {"name": "softmax_h4", "type": "softmax", "token": 64},
+    {"name": "AV_h4",      "type": "mvm", "variant": "trp", "token": 64, "width_in": 8, "width_out": 8},
+    {"name": "QKt_h5",     "type": "mvm", "variant": "f2w", "token": 64, "width_in": 8, "width_out": 8},
+    {"name": "softmax_h5", "type": "softmax", "token": 64},
+    {"name": "AV_h5",      "type": "mvm", "variant": "trp", "token": 64, "width_in": 8, "width_out": 8},
+    {"name": "QKt_h6",     "type": "mvm", "variant": "f2w", "token": 64, "width_in": 8, "width_out": 8},
+    {"name": "softmax_h6", "type": "softmax", "token": 64},
+    {"name": "AV_h6",      "type": "mvm", "variant": "trp", "token": 64, "width_in": 8, "width_out": 8},
+    {"name": "QKt_h7",     "type": "mvm", "variant": "f2w", "token": 64, "width_in": 8, "width_out": 8},
+    {"name": "softmax_h7", "type": "softmax", "token": 64},
+    {"name": "AV_h7",      "type": "mvm", "variant": "trp", "token": 64, "width_in": 8, "width_out": 8},
+
+    {"name": "O_proj",     "type": "proj", "token": 64, "cin": 64,  "cout": 64},
+    {"name": "LN2",        "type": "ln",   "token": 64, "chin": 64},
+    {"name": "FFN1",       "type": "proj", "token": 64, "cin": 64,  "cout": 256},
+    {"name": "FFN2",       "type": "proj", "token": 64, "cin": 256, "cout": 64}
+  ]
+}

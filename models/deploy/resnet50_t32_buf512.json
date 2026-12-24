@@ -1,0 +1,41 @@
+{
+  "name": "resnet50-imagenet-t32",
+  "port": "COM12",
+  "baud": 1000000,
+  "bit": "fpga/zcu102_psddr/zcu102_cnn_pso_p32b512.bit",
+  "bit_md5": "0e8788e6ab9835e810dc687370dcc3b6",
+  "bit_build": "cd fpga/zcu102_psddr && vivado -mode batch -source build_cnn_pso_p32b512.tcl   (或 powershell -File fpga/zcu102_psddr/run_cnn_ps.ps1 -Cfg p32b512 -Plat only,bit 出在 cnn_pso_p32b512/ 子目录里)",
+  "prog": "sdk/baremetal/build/acc_gen_resnet50_t32_buf512.bin",
+  "go": "0x80000000",
+  "until": "all-accelerator done",
+  "cap_sec": 120,
+  "selftest": true,
+  "loads": [
+    {
+      "tag": "blob",
+      "file": "models/resnet50_t32.bin",
+      "addr": "0x84100000",
+      "skippable": true
+    },
+    {
+      "tag": "x0",
+      "file": "models/resnet50_t32_x0.bin",
+      "addr": "0x83000000",
+      "skippable": true
+    }
+  ],
+  "golden": "img 0: pred=217 logit=79 / img 1: pred=571 logit=78, logits sum=0x6cacbd12 (image 1), tot_cyc=12,168,617 for 2 images = 60.84 ms/img @100MHz (two runs: 12,168,617 / 12,169,078; until 2026-12-03 the firmware reloaded the activations for every weight batch and took 14,520,457 = 72.60 ms). ★The criterion is NOT pred: it is every layer's full-byte sum32 equal to the integer reference (54 layers + global pool + FC = 56 lines per image). Build the firmware with -DTRACE_LAYER -DDUMP_SUM added, capture the run, and compare: `python3 models/resnet50_ref.py --sum 0 > ref0.txt; python3 models/resnet50_ref.py --sum 1 > ref1.txt; python models/cmp_layer_sums.py <board log> ref0.txt ref1.txt` (the reference needs WSL + torch). With those two flags the UART prints sit inside the timed region, so that build's tot_cyc is not a latency.",
+  "expect": [
+    "img 0: pred=217 logit=79",
+    "img 1: pred=571 logit=78",
+    "logits sum=0x6cacbd12 (image 1)"
+  ],
+  "firmware_build": "bash sdk/baremetal/build_qwen.sh acc_gen_resnet50_t32_buf512 '-DPROF -DCYC_PER_MS=100000 -DUART_BIT_DIV=99 -DNRUN=2'   (MUST build in WSL). Regenerate the .c first with `python models/gen_model.py models/fw_specs/resnet50_t32_buf512.json`.",
+  "firmware_md5": "04245f4eae6e8adf5a707dba56ad93ce",
+  "firmware_md5_note": "和交付的 resnet50_t32.json 同一套构建选项(-DPROF 已经给 [TCLKRAW tot_cyc=…],NRUN 2),只是 .c 由 models/fw_specs/resnet50_t32_buf512.json 生成:那份规格和 resnet50_t32.json 只差 hw.wt_cache_bytes = 524288(交付 262144)和 name / note 两个字段。生成的 .c 只差每层的分批大小(第 26 ~ 53 层和 FC_SPLIT;生成器要求一次调用的权重严格小于缓存)。交付那份 .c 用同一个生成器重生成逐字节不变。256 KB 的对照就是交付清单本身(交付固件已经印 TCLKRAW),两份在同一次上板里连着跑(run_all_manifests.ps1 的 resnet50_t32_256k、resnet50_t32_buf512 两步)。",
+  "bit_program": "xsct fpga/zcu102_psddr/board/boot_ps_program.tcl fpga/zcu102_psddr/zcu102_cnn_pso_p32b512.bit   (FSBL 拉起 PS-DDR,再烧 bit;之后 deploy 经串口把程序和数据写进 PS-DDR)",
+  "verified": "2026-12-07 晚板验(bit 从 2c3289d8 的 src 建,post-route WNS +0.165 ns,BRAM 154.5 个 tile;fpga/zcu102_psddr/board/run_all_manifests.ps1 跑,日志 formal/board/data-2026-12-07/buf32/,记录 docs/改进清单-2026-12-01.md 第 20 节):2 张 pred=217 / 571;6,155,911 拍 / 张,256 KB 6,161,915,快 0.1%(DSE 估 1.0%)(verdict PASS)。",
+  "blob_build": "python models/resnet50_pc_ptq.py && python models/pack_resnet50.py --tin 32 && python models/pack_resnet50_x0.py 2 --tin 32 && python models/verify_pack_resnet50.py --name resnet50_t32   (WSL, needs torch + torchvision; AIVADO_MODEL_DIR names the directory with resnet50-0676ba61.pth and imagenette2-320/, the blobs are written there -- copy them to models/)",
+  "note": "**不是交付件**:ResNet-50 在 32×32 阵列上配 512 KB 权重缓存(交付的 resnet50_t32.json 那颗 p32 是 256 KB)。2026-12-07 重标后的 DSE 在 32×32 上给 ResNet-50 选 512 KB(估 5,842,761 拍 / 2 张;256 KB 5,901,005,1 MB 5,877,850),32×32 换缓存没有板上对照,是外推(docs/DSE-逐算子标定.md §5.4.12 ⑦)。bit 只差 WT_BUF_LOG2_OVR=22(build_cnn_pso_p32b512.tcl,和 vgg16_t32_buf512.json 同一颗),三个 per-channel 修复都在;权重包、x0、装载地址、判据和 resnet50_t32.json 相同。判据照旧是 pred / logits sum 三行;逐层 sum32 的严格判据照 golden 里那条命令另做。",
+  "first_time": "30MB over serial at 1Mbaud is about six minutes (blob 300 s, images 50-60 s)."
+}

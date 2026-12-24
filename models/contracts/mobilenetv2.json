@@ -1,0 +1,1388 @@
+{
+ "generator": "models/assurance_contract.py from models/premises.json + models/premise_cover.json + models/premise_sound.json (all printed by Lean); do not edit",
+ "version": 3,
+ "provenance": {
+  "premises.json": "74fb4ff5125796cbdfce4dd5ad1ffaa7e051e54b6ce251d52b6174f6924f1116",
+  "premise_cover.json": "5aec4fbd4d52c4323ffa2f139ef30ed8fac42a05bffbeb9d5bf8588ae489d101",
+  "premise_sound.json": "734bfabe9468770fe7835f5be8ebac0388f224c4cf747e9493ffd298b5852645",
+  "aggregate_theorem": "Aivado.Premise.registry_sound"
+ },
+ "verify": "python scripts/check_contracts.py --verify <this project directory>",
+ "design": {
+  "operators": [
+   "convdw",
+   "pool"
+  ],
+  "tout": {
+   "convdw": 32,
+   "pool": 32
+  },
+  "tin": {
+   "convdw": 32
+  },
+  "dram_dw": 256,
+  "rd_bits": 256,
+  "conv_wt_buf_bytes": {
+   "convdw": 262144
+  },
+  "mx": null,
+  "model": "MobileNetV2-ImageNet-INT8",
+  "custom_operators": []
+ },
+ "selection_assurance": {
+  "level": "cost-checked",
+  "name": "Level A (cost-checked)",
+  "meaning": "Lean re-derives every cost term (objective value, C_LUTeq, budget), the domain, legality, the selection and the build array / buffer from the trusted inputs listed under trusted_tables",
+  "certificate": "selection_certificate.json",
+  "table_file": "model/selection_table.txt",
+  "table_sha256": "c94c8621a46b2845e24924ce35d2e9dc1259c3bf308343d00078c08ccf96cad1",
+  "candidates": 150,
+  "re_derived_by_lean": [
+   "domain (Tout tiers x Tin x buffer x precision candidate x read path)",
+   "objective value",
+   "C_LUTeq",
+   "budget incl. read-path area",
+   "over-tier flag",
+   "read-path legality",
+   "registry premises (layer:conv)",
+   "two-stage selection",
+   "pick_rd",
+   "build array and buffer"
+  ],
+  "trusted_cost_terms": [],
+  "trusted_tables": [
+   {
+    "table": "layer table",
+    "rows": "L",
+    "n": 54,
+    "source": "model/net.json (formal/dse/dse_dump.layer_row)",
+    "sha256": "05769a289324704a1fd076fc3d9ea1f7d2db50b22992877046a13c1c02a2df14"
+   },
+   {
+    "table": "precision plan",
+    "rows": "K, KM",
+    "n": 1,
+    "source": "dse.precision_plan (per-layer weight bits, format-area flags, MX formats)",
+    "sha256": "e4cf55c9851b08fd16bb667bd2a1d9bad37404ee3f4b2eb6b34702c3922f42bf"
+   },
+   {
+    "table": "objective kind",
+    "rows": "O",
+    "value": "table",
+    "sha256": "ea46c9e9f0befd9544f3ce88a68c63624697139a3cc85cd4b940abf76ac27191"
+   },
+   {
+    "table": "board budget",
+    "rows": "B",
+    "sha256": "b9226dc3772f470dae2ae9eb989e8050654900fdc124a8851fcc9c541e88ba0c"
+   }
+  ]
+ },
+ "cosim": {
+  "source": "models/cosim_coverage.json",
+  "table_sha256": "26954d6c6af9b4f10ed5810a6334293fd4d0c8127574ed33a1e1b0d89bfd9bed",
+  "frozen": {
+   "tag": "frozen-1210",
+   "commit": "3e5985e475fa8c165ba96757490450509c23fe1b"
+  },
+  "key": "an instance counts as co-simulated only if a passing frozen-regression job (groups lean/unit-ref/soc-flat) ran exactly its tier / mode key (tier_keys in models/cosim_coverage.json); the matrix group is split into GEMM / Softmax / LayerNorm / CHPool and the elem group into Elementwise / Filter",
+  "build_macros_not_in_key": [
+   "CI8_NARROW_ACC",
+   "SPLIT_POW2_SHIFT"
+  ],
+  "instances": [
+   {
+    "operator": "convdw",
+    "tier": {
+     "tin": 32,
+     "tout": 32,
+     "wt_fmt": "int8",
+     "wt_port": 256,
+     "wt_buf_bytes": 262144
+    },
+    "status": "co-simulated",
+    "jobs": [
+     "fuseq_default",
+     "fuseq_fuse56",
+     "fuseq_solo112",
+     "fuseq_mixed",
+     "fuseq_reuse",
+     "fuseq_4x4x64",
+     "fuseq_refuse_8x8x64",
+     "fuseq_fab_solo",
+     "fuseq_fab_fuse",
+     "fuseq_awlock",
+     "fuseq_berr",
+     "fuseq_py2"
+    ],
+    "evidence_groups": [
+     "lean"
+    ]
+   },
+   {
+    "operator": "pool",
+    "tier": {
+     "tout": 32
+    },
+    "status": "co-simulated",
+    "jobs": [
+     "pool_t32_f0_s0",
+     "pool_t32_f0_s1",
+     "pool_t32_f0_s2",
+     "pool_t32_f1_s0",
+     "pool_t32_f1_s1",
+     "pool_t32_f1_s2",
+     "pool_t32_s3",
+     "pool_t32_s4",
+     "pool_t32_s7",
+     "pool_t32_s8",
+     "pool_t32_s9",
+     "pool_t32_s10",
+     "pool_t32_stallr",
+     "pool_t32_stallrw",
+     "pool_t32_stallw",
+     "pool_t32_stallw_heavy",
+     "pool_t32_rgap0",
+     "pool_t32_arb1",
+     "pool_t32_arb1_rlat16",
+     "pool_t32_arb2",
+     "pool_t32_berr"
+    ],
+    "evidence_groups": [
+     "lean"
+    ]
+   }
+  ],
+  "all_cosimulated": true,
+  "not_cosimulated": []
+ },
+ "inputs": {
+  "keys": [
+   "convdw",
+   "pool"
+  ],
+  "tout_tier": 32,
+  "op_tout": {},
+  "op_tin": {},
+  "op_buf": {},
+  "dram_dw": 256,
+  "defines": [
+   "DRAM_WIDE",
+   "TS_WIDE",
+   "CI8_NARROW_ACC",
+   "TOUT_T32",
+   "POOL_T32",
+   "CI8_TIN_T32",
+   "TIN_T32",
+   "DISABLE_CONV",
+   "DISABLE_ELEM",
+   "DISABLE_MATRIX",
+   "SOC_100MHZ",
+   "UART_BIT_DIV=99",
+   "SPLIT_POW2_SHIFT"
+  ],
+  "rd_bits": 256,
+  "model_sha256": "467c351dd55829aeee853634ae8d52cdca558db9593db6cbbb8f9f395683bddd",
+  "model_file": "model/net.json"
+ },
+ "admissibility": {
+  "definition": "Admissible envs := forall (s, e) in envs, RegistryOK [s] e (formal/AivadoFormal/PremiseSound.lean; admissibleB_sound: Lean's own evaluator implies it)",
+  "evaluated_by": "models/premise_check.py (Python evaluator and environment extraction: tested against Lean, not proved; trust:py_params)",
+  "envs": [
+   [
+    "op:array",
+    "convdw",
+    {
+     "tout": 32,
+     "pw": 4,
+     "dram_dw": 256
+    }
+   ],
+   [
+    "op:conv",
+    "convdw",
+    {
+     "tout": 32,
+     "tin": 32
+    }
+   ],
+   [
+    "layer:conv",
+    "f0",
+    {
+     "cin": 27,
+     "ky": 1,
+     "kx": 1,
+     "tout": 32,
+     "tin": 32,
+     "wt_buf": 262144,
+     "wt_bits": 8
+    }
+   ],
+   [
+    "layer:dw",
+    "f1.0",
+    {
+     "ky": 3,
+     "kx": 3
+    }
+   ],
+   [
+    "layer:conv",
+    "f1.1",
+    {
+     "cin": 32,
+     "ky": 1,
+     "kx": 1,
+     "tout": 32,
+     "tin": 32,
+     "wt_buf": 262144,
+     "wt_bits": 8
+    }
+   ],
+   [
+    "layer:conv",
+    "f2.0",
+    {
+     "cin": 16,
+     "ky": 1,
+     "kx": 1,
+     "tout": 32,
+     "tin": 32,
+     "wt_buf": 262144,
+     "wt_bits": 8
+    }
+   ],
+   [
+    "layer:dw",
+    "f2.1",
+    {
+     "ky": 3,
+     "kx": 3
+    }
+   ],
+   [
+    "layer:conv",
+    "f2.2",
+    {
+     "cin": 96,
+     "ky": 1,
+     "kx": 1,
+     "tout": 32,
+     "tin": 32,
+     "wt_buf": 262144,
+     "wt_bits": 8
+    }
+   ],
+   [
+    "layer:conv",
+    "f3.0",
+    {
+     "cin": 24,
+     "ky": 1,
+     "kx": 1,
+     "tout": 32,
+     "tin": 32,
+     "wt_buf": 262144,
+     "wt_bits": 8
+    }
+   ],
+   [
+    "layer:dw",
+    "f3.1",
+    {
+     "ky": 3,
+     "kx": 3
+    }
+   ],
+   [
+    "layer:conv",
+    "f3.2",
+    {
+     "cin": 144,
+     "ky": 1,
+     "kx": 1,
+     "tout": 32,
+     "tin": 32,
+     "wt_buf": 262144,
+     "wt_bits": 8
+    }
+   ],
+   [
+    "layer:conv",
+    "f4.0",
+    {
+     "cin": 24,
+     "ky": 1,
+     "kx": 1,
+     "tout": 32,
+     "tin": 32,
+     "wt_buf": 262144,
+     "wt_bits": 8
+    }
+   ],
+   [
+    "layer:dw",
+    "f4.1",
+    {
+     "ky": 3,
+     "kx": 3
+    }
+   ],
+   [
+    "layer:conv",
+    "f4.2",
+    {
+     "cin": 144,
+     "ky": 1,
+     "kx": 1,
+     "tout": 32,
+     "tin": 32,
+     "wt_buf": 262144,
+     "wt_bits": 8
+    }
+   ],
+   [
+    "layer:conv",
+    "f5.0",
+    {
+     "cin": 32,
+     "ky": 1,
+     "kx": 1,
+     "tout": 32,
+     "tin": 32,
+     "wt_buf": 262144,
+     "wt_bits": 8
+    }
+   ],
+   [
+    "layer:dw",
+    "f5.1",
+    {
+     "ky": 3,
+     "kx": 3
+    }
+   ],
+   [
+    "layer:conv",
+    "f5.2",
+    {
+     "cin": 192,
+     "ky": 1,
+     "kx": 1,
+     "tout": 32,
+     "tin": 32,
+     "wt_buf": 262144,
+     "wt_bits": 8
+    }
+   ],
+   [
+    "layer:conv",
+    "f6.0",
+    {
+     "cin": 32,
+     "ky": 1,
+     "kx": 1,
+     "tout": 32,
+     "tin": 32,
+     "wt_buf": 262144,
+     "wt_bits": 8
+    }
+   ],
+   [
+    "layer:dw",
+    "f6.1",
+    {
+     "ky": 3,
+     "kx": 3
+    }
+   ],
+   [
+    "layer:conv",
+    "f6.2",
+    {
+     "cin": 192,
+     "ky": 1,
+     "kx": 1,
+     "tout": 32,
+     "tin": 32,
+     "wt_buf": 262144,
+     "wt_bits": 8
+    }
+   ],
+   [
+    "layer:conv",
+    "f7.0",
+    {
+     "cin": 32,
+     "ky": 1,
+     "kx": 1,
+     "tout": 32,
+     "tin": 32,
+     "wt_buf": 262144,
+     "wt_bits": 8
+    }
+   ],
+   [
+    "layer:dw",
+    "f7.1",
+    {
+     "ky": 3,
+     "kx": 3
+    }
+   ],
+   [
+    "layer:conv",
+    "f7.2",
+    {
+     "cin": 192,
+     "ky": 1,
+     "kx": 1,
+     "tout": 32,
+     "tin": 32,
+     "wt_buf": 262144,
+     "wt_bits": 8
+    }
+   ],
+   [
+    "layer:conv",
+    "f8.0",
+    {
+     "cin": 64,
+     "ky": 1,
+     "kx": 1,
+     "tout": 32,
+     "tin": 32,
+     "wt_buf": 262144,
+     "wt_bits": 8
+    }
+   ],
+   [
+    "layer:dw",
+    "f8.1",
+    {
+     "ky": 3,
+     "kx": 3
+    }
+   ],
+   [
+    "layer:conv",
+    "f8.2",
+    {
+     "cin": 384,
+     "ky": 1,
+     "kx": 1,
+     "tout": 32,
+     "tin": 32,
+     "wt_buf": 262144,
+     "wt_bits": 8
+    }
+   ],
+   [
+    "layer:conv",
+    "f9.0",
+    {
+     "cin": 64,
+     "ky": 1,
+     "kx": 1,
+     "tout": 32,
+     "tin": 32,
+     "wt_buf": 262144,
+     "wt_bits": 8
+    }
+   ],
+   [
+    "layer:dw",
+    "f9.1",
+    {
+     "ky": 3,
+     "kx": 3
+    }
+   ],
+   [
+    "layer:conv",
+    "f9.2",
+    {
+     "cin": 384,
+     "ky": 1,
+     "kx": 1,
+     "tout": 32,
+     "tin": 32,
+     "wt_buf": 262144,
+     "wt_bits": 8
+    }
+   ],
+   [
+    "layer:conv",
+    "f10.0",
+    {
+     "cin": 64,
+     "ky": 1,
+     "kx": 1,
+     "tout": 32,
+     "tin": 32,
+     "wt_buf": 262144,
+     "wt_bits": 8
+    }
+   ],
+   [
+    "layer:dw",
+    "f10.1",
+    {
+     "ky": 3,
+     "kx": 3
+    }
+   ],
+   [
+    "layer:conv",
+    "f10.2",
+    {
+     "cin": 384,
+     "ky": 1,
+     "kx": 1,
+     "tout": 32,
+     "tin": 32,
+     "wt_buf": 262144,
+     "wt_bits": 8
+    }
+   ],
+   [
+    "layer:conv",
+    "f11.0",
+    {
+     "cin": 64,
+     "ky": 1,
+     "kx": 1,
+     "tout": 32,
+     "tin": 32,
+     "wt_buf": 262144,
+     "wt_bits": 8
+    }
+   ],
+   [
+    "layer:dw",
+    "f11.1",
+    {
+     "ky": 3,
+     "kx": 3
+    }
+   ],
+   [
+    "layer:conv",
+    "f11.2",
+    {
+     "cin": 384,
+     "ky": 1,
+     "kx": 1,
+     "tout": 32,
+     "tin": 32,
+     "wt_buf": 262144,
+     "wt_bits": 8
+    }
+   ],
+   [
+    "layer:conv",
+    "f12.0",
+    {
+     "cin": 96,
+     "ky": 1,
+     "kx": 1,
+     "tout": 32,
+     "tin": 32,
+     "wt_buf": 262144,
+     "wt_bits": 8
+    }
+   ],
+   [
+    "layer:dw",
+    "f12.1",
+    {
+     "ky": 3,
+     "kx": 3
+    }
+   ],
+   [
+    "layer:conv",
+    "f12.2",
+    {
+     "cin": 576,
+     "ky": 1,
+     "kx": 1,
+     "tout": 32,
+     "tin": 32,
+     "wt_buf": 262144,
+     "wt_bits": 8
+    }
+   ],
+   [
+    "layer:conv",
+    "f13.0",
+    {
+     "cin": 96,
+     "ky": 1,
+     "kx": 1,
+     "tout": 32,
+     "tin": 32,
+     "wt_buf": 262144,
+     "wt_bits": 8
+    }
+   ],
+   [
+    "layer:dw",
+    "f13.1",
+    {
+     "ky": 3,
+     "kx": 3
+    }
+   ],
+   [
+    "layer:conv",
+    "f13.2",
+    {
+     "cin": 576,
+     "ky": 1,
+     "kx": 1,
+     "tout": 32,
+     "tin": 32,
+     "wt_buf": 262144,
+     "wt_bits": 8
+    }
+   ],
+   [
+    "layer:conv",
+    "f14.0",
+    {
+     "cin": 96,
+     "ky": 1,
+     "kx": 1,
+     "tout": 32,
+     "tin": 32,
+     "wt_buf": 262144,
+     "wt_bits": 8
+    }
+   ],
+   [
+    "layer:dw",
+    "f14.1",
+    {
+     "ky": 3,
+     "kx": 3
+    }
+   ],
+   [
+    "layer:conv",
+    "f14.2",
+    {
+     "cin": 576,
+     "ky": 1,
+     "kx": 1,
+     "tout": 32,
+     "tin": 32,
+     "wt_buf": 262144,
+     "wt_bits": 8
+    }
+   ],
+   [
+    "layer:conv",
+    "f15.0",
+    {
+     "cin": 160,
+     "ky": 1,
+     "kx": 1,
+     "tout": 32,
+     "tin": 32,
+     "wt_buf": 262144,
+     "wt_bits": 8
+    }
+   ],
+   [
+    "layer:dw",
+    "f15.1",
+    {
+     "ky": 3,
+     "kx": 3
+    }
+   ],
+   [
+    "layer:conv",
+    "f15.2",
+    {
+     "cin": 960,
+     "ky": 1,
+     "kx": 1,
+     "tout": 32,
+     "tin": 32,
+     "wt_buf": 262144,
+     "wt_bits": 8
+    }
+   ],
+   [
+    "layer:conv",
+    "f16.0",
+    {
+     "cin": 160,
+     "ky": 1,
+     "kx": 1,
+     "tout": 32,
+     "tin": 32,
+     "wt_buf": 262144,
+     "wt_bits": 8
+    }
+   ],
+   [
+    "layer:dw",
+    "f16.1",
+    {
+     "ky": 3,
+     "kx": 3
+    }
+   ],
+   [
+    "layer:conv",
+    "f16.2",
+    {
+     "cin": 960,
+     "ky": 1,
+     "kx": 1,
+     "tout": 32,
+     "tin": 32,
+     "wt_buf": 262144,
+     "wt_bits": 8
+    }
+   ],
+   [
+    "layer:conv",
+    "f17.0",
+    {
+     "cin": 160,
+     "ky": 1,
+     "kx": 1,
+     "tout": 32,
+     "tin": 32,
+     "wt_buf": 262144,
+     "wt_bits": 8
+    }
+   ],
+   [
+    "layer:dw",
+    "f17.1",
+    {
+     "ky": 3,
+     "kx": 3
+    }
+   ],
+   [
+    "layer:conv",
+    "f17.2",
+    {
+     "cin": 960,
+     "ky": 1,
+     "kx": 1,
+     "tout": 32,
+     "tin": 32,
+     "wt_buf": 262144,
+     "wt_bits": 8
+    }
+   ],
+   [
+    "layer:conv",
+    "f18",
+    {
+     "cin": 320,
+     "ky": 1,
+     "kx": 1,
+     "tout": 32,
+     "tin": 32,
+     "wt_buf": 262144,
+     "wt_bits": 8
+    }
+   ],
+   [
+    "layer:conv",
+    "classifier",
+    {
+     "cin": 1280,
+     "ky": 1,
+     "kx": 1,
+     "tout": 32,
+     "tin": 32,
+     "wt_buf": 262144,
+     "wt_bits": 8
+    }
+   ]
+  ]
+ },
+ "summary": {
+  "proven_static": 6,
+  "enforced_runtime": 0,
+  "tested_only": 4,
+  "reported_only": 1,
+  "assumed": 5,
+  "not_applicable": 9
+ },
+ "registry": {
+  "entries": 20,
+  "theorems": 41,
+  "hypotheses": 68,
+  "by_class": {
+   "lemma": 30,
+   "theorem": 13,
+   "entry": 3,
+   "struct": 2,
+   "quant": 10,
+   "scope": 8,
+   "env": 1,
+   "trust": 1
+  },
+  "admissible_theorems": 41
+ },
+ "classes": {
+  "proven_static": [
+   {
+    "id": "conv.tin_range",
+    "en": "the conv array's input parallelism lies between Tout and 2·Tout (Tout ≤ Tin ≤ 2·Tout)",
+    "zh": "卷积阵列的输入并行度在 Tout 和 2·Tout 之间(Tout ≤ Tin ≤ 2·Tout)",
+    "scope": "op:conv",
+    "predicate": "tout ≤ tin ∧ tin ≤ 2·tout",
+    "checked_at": [
+     "convdw"
+    ],
+    "theorems": [
+     "Aivado.Dse.bus_ok",
+     "Aivado.Dse.socLut_big"
+    ],
+    "connection_lemmas": [
+     "Aivado.Premise.tinRange_sound"
+    ],
+    "admissible_theorems": [
+     "Aivado.Premise.Admissible.Dse.bus_ok",
+     "Aivado.Premise.Admissible.Dse.socLut_big"
+    ],
+    "guards": [
+     {
+      "kind": "static",
+      "ref": "models/premise_check.py"
+     },
+     {
+      "kind": "dse",
+      "ref": "models/dse.py tin_range (Dse.tinsOf)"
+     },
+     {
+      "kind": "static",
+      "ref": "gui/acc_win_export.py _export_params (Tin 档位检查)"
+     }
+    ],
+    "hypotheses": {
+     "discharged": 2,
+     "domain": 4,
+     "via_entries": [],
+     "assumed": 0
+    },
+    "gap": "用到它的是 DSE 的定理(位宽、成本);RTL 侧(conv_post_pack 的 Tin / Tout 比值只做 1 和 2)还没有 Lean 定理",
+    "proof_condition": "proven given the parameter extraction: the Lean theorem Admissible.* (kernel-checked) derives the protected theorem's conclusion from RegistryOK on the configuration environment plus the listed residual hypotheses; that the environment premise_check evaluated is this design's (Python extraction and evaluation) is tested, not proved (trust:py_params)"
+   },
+   {
+    "id": "array.read_half",
+    "en": "the down-sizing ratio R = operator port / DRAM_DW divides 256 (2·pw·Tout divides 256·DRAM_DW; INT8 pw = 4, FP16 pw = 8): a 128-beat burst is split after down-sizing into pieces of at most 256 beats, on wide-beat boundaries, summing to the exact length (the width converter splits bursts since 2026-12-09; before, the read port had to be at least half the operator port, pw·Tout ≤ DRAM_DW)",
+    "zh": "DRAM 读口和算子口的降宽比 R = 算子口 / DRAM_DW 整除 256(2·pw·Tout 整除 256·DRAM_DW;INT8 pw = 4,FP16 pw = 8):一笔 128 拍的突发降宽后拆成每段 ≤ 256 拍的几笔,段界落在宽拍边界上,加起来一拍不差(2026-12-09 起位宽转换器拆突发;以前要求读口不窄于算子口的一半,pw·Tout ≤ DRAM_DW)",
+    "scope": "op:array",
+    "predicate": "0 < dram_dw ∧ (256·dram_dw mod 2·pw·tout) = 0",
+    "checked_at": [
+     "convdw"
+    ],
+    "theorems": [
+     "Aivado.rzd_split_sum",
+     "Aivado.rzd_split_fits",
+     "Aivado.rzd_split_dvd"
+    ],
+    "connection_lemmas": [
+     "Aivado.Premise.readSplit_ratio",
+     "Aivado.Premise.readSplit_burst"
+    ],
+    "admissible_theorems": [
+     "Aivado.Premise.Admissible.rzd_split_sum",
+     "Aivado.Premise.Admissible.rzd_split_fits",
+     "Aivado.Premise.Admissible.rzd_split_dvd"
+    ],
+    "guards": [
+     {
+      "kind": "static",
+      "ref": "models/premise_check.py"
+     },
+     {
+      "kind": "dse",
+      "ref": "models/dse.py rd_narrow_legal(burst_split)"
+     },
+     {
+      "kind": "dse",
+      "ref": "models/dse.py _rd_pick(读通路宽度:DseRd.rdLegal 含 splitOk = 这条谓词,splitOk_pReadSplit)"
+     },
+     {
+      "kind": "static",
+      "ref": "scripts/check_axi_param_consistency.py (入库的 build tcl)"
+     }
+    ],
+    "hypotheses": {
+     "discharged": 2,
+     "domain": 2,
+     "via_entries": [],
+     "assumed": 0
+    },
+    "gap": "只覆盖降宽(DRAM_DW ≤ 算子口);升宽(DRAM_DW > 算子口)走 axi_width_resizer 的另一条路,不在 rzd_split_* 里。R ≤ 2 时一笔就够、不拆(readHalf_burst / Dse.burst_exact);R > 2 时拆,延迟按 DSE 的窄平台模型算",
+    "proof_condition": "proven given the parameter extraction: the Lean theorem Admissible.* (kernel-checked) derives the protected theorem's conclusion from RegistryOK on the configuration environment plus the listed residual hypotheses; that the environment premise_check evaluated is this design's (Python extraction and evaluation) is tested, not proved (trust:py_params)"
+   },
+   {
+    "id": "conv.acc32",
+    "en": "conv / fc layers (deployed shape) have non-zero dimensions and the sum fits the 32-bit accumulator (CHin·Ky·Kx ≤ 131071)",
+    "zh": "卷积 / fc 层(部署的形状)维度不为 0,累加和放得进 32 位累加器(CHin·Ky·Kx ≤ 131071)",
+    "scope": "layer:conv",
+    "predicate": "0 < tin ∧ 0 < cin ∧ 0 < ky ∧ 0 < kx ∧ cin·ky·kx ≤ 131071",
+    "checked_at": [
+     "f0",
+     "f1.1",
+     "f2.0",
+     "f2.2",
+     "f3.0",
+     "f3.2",
+     "f4.0",
+     "f4.2",
+     "f5.0",
+     "f5.2",
+     "f6.0",
+     "f6.2",
+     "f7.0",
+     "f7.2",
+     "f8.0",
+     "f8.2",
+     "f9.0",
+     "f9.2",
+     "f10.0",
+     "f10.2",
+     "f11.0",
+     "f11.2",
+     "f12.0",
+     "f12.2",
+     "f13.0",
+     "f13.2",
+     "f14.0",
+     "f14.2",
+     "f15.0",
+     "f15.2",
+     "f16.0",
+     "f16.2",
+     "f17.0",
+     "f17.2",
+     "f18",
+     "classifier"
+    ],
+    "theorems": [
+     "Aivado.Dse.dse_layer_correct_pc",
+     "Aivado.Dse.premOk_spec"
+    ],
+    "connection_lemmas": [
+     "Aivado.Premise.convAcc_premOk"
+    ],
+    "admissible_theorems": [
+     "Aivado.Premise.Admissible.Dse.dse_layer_correct_pc",
+     "Aivado.Premise.Admissible.Dse.premOk_spec"
+    ],
+    "guards": [
+     {
+      "kind": "static",
+      "ref": "models/premise_check.py"
+     },
+     {
+      "kind": "static",
+      "ref": "models/check_config.py (S 规则:维度为正)"
+     },
+     {
+      "kind": "start_check",
+      "ref": "scripts/csr/specs/convi8.json start_guard"
+     }
+    ],
+    "hypotheses": {
+     "discharged": 4,
+     "domain": 1,
+     "via_entries": [
+      "conv.pad_zero"
+     ],
+     "assumed": 0
+    },
+    "gap": "",
+    "proof_condition": "proven given the parameter extraction: the Lean theorem Admissible.* (kernel-checked) derives the protected theorem's conclusion from RegistryOK on the configuration environment plus the listed residual hypotheses; that the environment premise_check evaluated is this design's (Python extraction and evaluation) is tested, not proved (trust:py_params)"
+   },
+   {
+    "id": "conv.wt_group",
+    "en": "the weight width is 4 or 8 (INT4 / INT8 weight tier) and the weights of one group of Tout output channels (input channels padded to Tin, packed at the weight width) are strictly smaller than the weight buffer",
+    "zh": "权重位宽是 4 或 8(INT4 / INT8 权重档),一组 Tout 个输出通道的权重(输入通道按 Tin 补齐、按位宽打包)严格小于权重缓存",
+    "scope": "layer:conv",
+    "predicate": "wt_bits ∈ {4, 8} ∧ ky·kx·⌈cin/tin⌉·tin·tout·wt_bits < 8·wt_buf",
+    "checked_at": [
+     "f0",
+     "f1.1",
+     "f2.0",
+     "f2.2",
+     "f3.0",
+     "f3.2",
+     "f4.0",
+     "f4.2",
+     "f5.0",
+     "f5.2",
+     "f6.0",
+     "f6.2",
+     "f7.0",
+     "f7.2",
+     "f8.0",
+     "f8.2",
+     "f9.0",
+     "f9.2",
+     "f10.0",
+     "f10.2",
+     "f11.0",
+     "f11.2",
+     "f12.0",
+     "f12.2",
+     "f13.0",
+     "f13.2",
+     "f14.0",
+     "f14.2",
+     "f15.0",
+     "f15.2",
+     "f16.0",
+     "f16.2",
+     "f17.0",
+     "f17.2",
+     "f18",
+     "classifier"
+    ],
+    "theorems": [
+     "Aivado.Dse.convBatch_fits",
+     "Aivado.Dse.choutSplit_fits"
+    ],
+    "connection_lemmas": [
+     "Aivado.Premise.convWtGroup_sound",
+     "Aivado.Premise.convSplit_sound"
+    ],
+    "admissible_theorems": [
+     "Aivado.Premise.Admissible.Dse.convBatch_fits",
+     "Aivado.Premise.Admissible.Dse.choutSplit_fits"
+    ],
+    "guards": [
+     {
+      "kind": "static",
+      "ref": "models/premise_check.py"
+     },
+     {
+      "kind": "dse",
+      "ref": "models/dse.py unified_best 候选域(premise_check.dse_candidate_violations;Lean DseCert.regOk / domain)"
+     },
+     {
+      "kind": "dse",
+      "ref": "models/dse_to_build.py buffer_defines(钉的缓存装不下最大一组时拒绝)"
+     },
+     {
+      "kind": "elab",
+      "ref": "src/operator/ops/conv/conv_top.v (WT_FMT_SET 只能是 INT4 或 INT8,g_bad_wt_fmt_set)"
+     }
+    ],
+    "hypotheses": {
+     "discharged": 3,
+     "domain": 0,
+     "via_entries": [],
+     "assumed": 0
+    },
+    "gap": "models/gen_firmware.py 的 split_of 在一组就装不下时仍按 1 组切(max(1, …)),不拒绝,所以固件生成不算保证人",
+    "proof_condition": "proven given the parameter extraction: the Lean theorem Admissible.* (kernel-checked) derives the protected theorem's conclusion from RegistryOK on the configuration environment plus the listed residual hypotheses; that the environment premise_check evaluated is this design's (Python extraction and evaluation) is tested, not proved (trust:py_params)"
+   },
+   {
+    "id": "dw.kernel",
+    "en": "the depthwise kernel is square (Ky = Kx: the engine has a single kernel size K, scripts/csr/specs/dw.json) and has at most 16 taps (Ky·Kx ≤ 16): the weighted sum fits 32 bits",
+    "zh": "depthwise 核是方的(Ky = Kx:引擎只有一个核尺寸 K,scripts/csr/specs/dw.json)且不超过 16 项(Ky·Kx ≤ 16):加权和放得进 32 位",
+    "scope": "layer:dw",
+    "predicate": "ky = kx ∧ ky·kx ≤ 16",
+    "checked_at": [
+     "f1.0",
+     "f2.1",
+     "f3.1",
+     "f4.1",
+     "f5.1",
+     "f6.1",
+     "f7.1",
+     "f8.1",
+     "f9.1",
+     "f10.1",
+     "f11.1",
+     "f12.1",
+     "f13.1",
+     "f14.1",
+     "f15.1",
+     "f16.1",
+     "f17.1"
+    ],
+    "theorems": [
+     "Aivado.dw_acc_fits32"
+    ],
+    "connection_lemmas": [
+     "Aivado.Premise.dwKernel_sound"
+    ],
+    "admissible_theorems": [
+     "Aivado.Premise.Admissible.dw_acc_fits32"
+    ],
+    "guards": [
+     {
+      "kind": "static",
+      "ref": "models/premise_check.py"
+     }
+    ],
+    "hypotheses": {
+     "discharged": 3,
+     "domain": 0,
+     "via_entries": [],
+     "assumed": 0
+    },
+    "gap": "",
+    "proof_condition": "proven given the parameter extraction: the Lean theorem Admissible.* (kernel-checked) derives the protected theorem's conclusion from RegistryOK on the configuration environment plus the listed residual hypotheses; that the environment premise_check evaluated is this design's (Python extraction and evaluation) is tested, not proved (trust:py_params)"
+   },
+   {
+    "id": "conv.tin_ratio",
+    "en": "the conv array's Tin is Tout or 2·Tout (conv_post_pack only handles the ratios 1 and 2; all tiers are powers of two)",
+    "zh": "卷积阵列的 Tin 是 Tout 或 2·Tout(conv_post_pack 的 Tin / Tout 比只做 1 和 2;档位都是 2 的幂)",
+    "scope": "op:conv",
+    "predicate": "(tin = tout ∨ tin = 2·tout)",
+    "checked_at": [
+     "convdw"
+    ],
+    "theorems": [
+     "Aivado.Dse.choutSplit_fits"
+    ],
+    "connection_lemmas": [
+     "Aivado.Premise.convSplit_sound"
+    ],
+    "admissible_theorems": [
+     "Aivado.Premise.Admissible.Dse.choutSplit_fits"
+    ],
+    "guards": [
+     {
+      "kind": "static",
+      "ref": "models/premise_check.py"
+     },
+     {
+      "kind": "dse",
+      "ref": "models/dse.py tin_range(Dse.tinsOf:Tin ∈ {Tout, 2·Tout})"
+     }
+    ],
+    "hypotheses": {
+     "discharged": 2,
+     "domain": 0,
+     "via_entries": [],
+     "assumed": 0
+    },
+    "gap": "2026-12-10 补(前提登记表剩余假设证明):原来 `convSplit_sound` 把 Tin mod Tout = 0 当「结构」假设(档位是 2 的幂,人工审过)",
+    "proof_condition": "proven given the parameter extraction: the Lean theorem Admissible.* (kernel-checked) derives the protected theorem's conclusion from RegistryOK on the configuration environment plus the listed residual hypotheses; that the environment premise_check evaluated is this design's (Python extraction and evaluation) is tested, not proved (trust:py_params)"
+   }
+  ],
+  "enforced_runtime": [],
+  "tested_only": [
+   {
+    "id": "dw.line_stride",
+    "en": "one depthwise call: the merged-read line stride equals Win·bytes per beat (otherwise the second row of a merged read is fetched from the wrong address)",
+    "zh": "depthwise 一次调用:合并读的行步长 = Win·每拍字节数(一笔连读 n 行时第二行的地址才对)",
+    "scope": "call:dw",
+    "predicate": "line_stride = win·lane_bytes",
+    "checked_at": [],
+    "theorems": [
+     "DwFetch.merged_read_rows"
+    ],
+    "connection_lemmas": [
+     "Aivado.Premise.dwStride_sound"
+    ],
+    "admissible_theorems": [
+     "Aivado.Premise.Admissible.DwFetch.merged_read_rows"
+    ],
+    "guards": [
+     {
+      "kind": "firmware",
+      "ref": "固件和寄存器表都写 Win·DW_LANES(sdk/baremetal 的 dw 驱动)"
+     }
+    ],
+    "hypotheses": {
+     "discharged": 0,
+     "domain": 0,
+     "via_entries": [],
+     "assumed": 0
+    },
+    "gap": "起跑检查(dw_engine cfg_bad)只查行步长按拍对齐,不查它等于 Win·B;只有固件一个保证人"
+   },
+   {
+    "id": "mcif.credit",
+    "en": "MCIF read-port credits never exceed the read-back FIFO depth (no beat is lost)",
+    "zh": "MCIF 读口的 credit 数不超过回读 FIFO 深度(不丢拍)",
+    "scope": "fsm",
+    "predicate": null,
+    "checked_at": [],
+    "theorems": [
+     "Aivado.fifo_never_overflows",
+     "Aivado.credit_returns"
+    ],
+    "connection_lemmas": [],
+    "admissible_theorems": [
+     "Aivado.Premise.Admissible.fifo_never_overflows",
+     "Aivado.Premise.Admissible.credit_returns"
+    ],
+    "guards": [
+     {
+      "kind": "fsm_monitor",
+      "ref": "formal/cosim/lean_mcif_monitor.v"
+     },
+     {
+      "kind": "elab",
+      "ref": "src/operator/common/TOP_defines.vh MCIF_RD_CREDIT_NUM"
+     }
+    ],
+    "hypotheses": {
+     "discharged": 2,
+     "domain": 0,
+     "via_entries": [],
+     "assumed": 1
+    },
+    "gap": ""
+   },
+   {
+    "id": "xbar.no_lost",
+    "en": "the data crossbar never loses a write address (the fixed arbiter)",
+    "zh": "数据 crossbar 的写地址不丢(修过的仲裁)",
+    "scope": "fsm",
+    "predicate": null,
+    "checked_at": [],
+    "theorems": [
+     "Aivado.xw_fixed_no_lost",
+     "Aivado.xr_r_route"
+    ],
+    "connection_lemmas": [],
+    "admissible_theorems": [
+     "Aivado.Premise.Admissible.xw_fixed_no_lost",
+     "Aivado.Premise.Admissible.xr_r_route"
+    ],
+    "guards": [
+     {
+      "kind": "fsm_monitor",
+      "ref": "formal/cosim/lean_xbar_monitor.v"
+     }
+    ],
+    "hypotheses": {
+     "discharged": 0,
+     "domain": 0,
+     "via_entries": [],
+     "assumed": 0
+    },
+    "gap": ""
+   },
+   {
+    "id": "conv.pad_zero",
+    "en": "the padded input channels of a convolution (CHin ≤ ci < G·Tin) contribute 0 to the sum: the packer writes zeros there",
+    "zh": "卷积补齐的输入通道(CHin ≤ ci < G·Tin)对累加和贡献 0:打包把补齐的通道 / 权重写成 0",
+    "scope": "data",
+    "predicate": null,
+    "checked_at": [],
+    "theorems": [
+     "Aivado.Dse.dse_layer_correct_pc"
+    ],
+    "connection_lemmas": [],
+    "admissible_theorems": [
+     "Aivado.Premise.Admissible.Dse.dse_layer_correct_pc"
+    ],
+    "guards": [
+     {
+      "kind": "firmware",
+      "ref": "models/pack_cnn_classifier.py (pack_planes / np.pad 补零;其余 pack_*.py 同样按 Tin / Tout 补零)"
+     }
+    ],
+    "hypotheses": {
+     "discharged": 3,
+     "domain": 1,
+     "via_entries": [],
+     "assumed": 0
+    },
+    "gap": "打包是 Python,没有证明;板上逐层 / 整网和 golden 逐字节相同是它的测试"
+   }
+  ],
+  "reported_only": [
+   {
+    "id": "bus.berr",
+    "en": "a bus error (SLVERR / DECERR) during busy is latched into STATUS.berr of the operator that issued it",
+    "zh": "总线错误(SLVERR / DECERR)在 busy 期间锁进 STATUS.berr、报给发起它的算子",
+    "scope": "runtime",
+    "predicate": null,
+    "checked_at": [],
+    "theorems": [
+     "CsrBerr.run_exact",
+     "CsrBerr.owner_gets_error"
+    ],
+    "connection_lemmas": [],
+    "admissible_theorems": [
+     "Aivado.Premise.Admissible.CsrBerr.run_exact",
+     "Aivado.Premise.Admissible.CsrBerr.owner_gets_error"
+    ],
+    "guards": [
+     {
+      "kind": "runtime",
+      "ref": "STATUS.berr(驱动在调用结束时查)"
+     }
+    ],
+    "hypotheses": {
+     "discharged": 0,
+     "domain": 4,
+     "via_entries": [],
+     "assumed": 0
+    },
+    "gap": ""
+   }
+  ],
+  "assumed": [
+   {
+    "theorem": "Aivado.credit_returns",
+    "hyp": "hrdy",
+    "type": "∀ (j : Nat), j < L + 1 → (inp (n + j)).snd = true",
+    "kind": "env",
+    "why": "下游连续 L+1 拍取数(活性:消费者最终会取走数据)",
+    "for_property": "mcif.credit",
+    "id": "hyp:Aivado.credit_returns#hrdy"
+   },
+   {
+    "id": "trust:lean_rtl",
+    "kind": "trust_boundary",
+    "en": "Lean model ≡ RTL is not proved: each operator is co-simulated against Lean-generated vectors, and bind-attached monitors check the RTL cycle by cycle",
+    "zh": "Lean 模型 ≡ RTL 没有证明:每个算子用 Lean 生成的向量对拍 RTL,另有 bind 到 RTL 的监视器逐拍核对"
+   },
+   {
+    "id": "trust:py_params",
+    "kind": "trust_boundary",
+    "en": "Python parameter extraction (premise_check's environment construction, the DSE's Python implementation) is tested, not proved: check_all's dse-lean compares Python with Lean item by item, the premises item tests counterexample configurations",
+    "zh": "Python 侧取参数(premise_check 的环境构造、DSE 的 Python 实现)是测试过的,不是证明:check_all 的 dse-lean 逐项比对 Python 和 Lean,premises 一项测反例配置"
+   },
+   {
+    "id": "trust:toolchain",
+    "kind": "trust_boundary",
+    "en": "synthesis / implementation (Vivado) preserves the RTL semantics: a vendor tool, outside this repository's proofs",
+    "zh": "综合 / 实现工具(Vivado)保持 RTL 的语义:厂商工具,不在本仓库的证明里"
+   },
+   {
+    "id": "trust:platform",
+    "kind": "trust_boundary",
+    "en": "the PS / DDR / AXI interconnect follows the AXI protocol (bus errors are reported via bus.berr, not proved away)",
+    "zh": "PS / DDR / AXI 互联按 AXI 协议工作(总线错误由 bus.berr 上报,不是证明)"
+   }
+  ]
+ },
+ "not_applicable": [
+  "mx.kmax",
+  "mx.e5m2_kmax",
+  "mx.rows",
+  "mx.shape",
+  "gemm.wt_capacity",
+  "gemm.act_capacity",
+  "nest.nonzero",
+  "mx.align",
+  "gemm.shape_nonzero"
+ ]
+}

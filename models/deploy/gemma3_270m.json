@@ -1,0 +1,35 @@
+{
+  "name": "gemma3-270m",
+  "port": "COM12",
+  "baud": 1000000,
+  "bit": "fpga/zcu102_psddr/zcu102_gpt2_pso.bit",
+  "bit_md5": "6fbdb6c081405b25272ea4b588635fab",
+  "bit_build": "cd fpga/zcu102_psddr && vivado -mode batch -source build_gpt2_pso.tcl   (2026-12-05 起 Gemma 和 GPT-2 共用这颗:LLM 配置 + ELEM_GELU + ELEM_GELU_NEW,elem 查 tanh 式 GELU 表;几档并行时:powershell -File fpga/zcu102_psddr/run_cnn_ps.ps1 -Cfg gpt2,bit 出在 gpt2_pso/ 子目录里)",
+  "prog": "sdk/baremetal/build/acc_gemma.bin",
+  "go": "0x80000000",
+  "until": "Gemma done",
+  "cap_sec": 120,
+  "selftest": false,
+  "loads": [
+    {
+      "tag": "weights",
+      "file": "models/gemma_hw.bin",
+      "addr": "0xC0000000",
+      "skippable": true
+    }
+  ],
+  "first_time": "Weights (gemma_hw.bin, 536MB) load ONCE and then persist across bit/ELF swaps -- afterwards always deploy with --skip-weights. Preferred: SD fast-load, `xsct fpga/zcu102_psddr/board/load_sd_any.tcl gemma` (~1 min); it also programs the matching bit. It checks the copier's full-byte sum32 against b576c757 (== `python fpga/zcu102_psddr/board/blob_sum.py models/gemma_hw.bin`) and refuses to program the bit on a mismatch. Equivalent but slower: full JTAG, `xsct fpga/zcu102_psddr/board/load_jtag_any.tcl gemma` (~42 min). Both paths were board-verified to the same golden on 2026-09-06.",
+  "golden": "Count prompt 8 tokens byte-exact vs fp32 HF golden: 236743 236825 236743 236832 236743 236828 236743 236819",
+  "expect": [
+    "9079 236764 532 625 563 506 1346 13896",
+    "993 691 496 3953 7489 60708 236761 2625",
+    "236743 236825 236743 236832 236743 236828 236743 236819"
+  ],
+  "firmware_build": "python3 models/gen_llm_firmware.py models/fw_specs/llm/acc_gemma.json && bash sdk/baremetal/build_qwen.sh acc_gemma '-DINVAL_FENCE -DBOARD -DMULTITILE -DKV_CACHE -DNGEN=8 -DHW_ARGMAX -DHW_ELEM_GELU_NEW'   (MUST build in WSL)",
+  "firmware_md5": "1ac6b379017b2aabf0d5a09a4416ef33",
+  "firmware_md5_note": "★2026-12-08:首 token 之后多打一行 [TTFT_RAW cycles=N](片上 raw mcycle)(新 md5 见 firmware_md5);寄存器写入逐行标注是纯注释,不影响二进制。这份固件还没上板(和 CSR v2 的 bit 一起上)。★md5 = 用本清单 firmware_build 那条命令、在 2026-09-22 的工具链(WSL + xPack riscv-none-elf-gcc 14.2.0-3)下重编出来的值,每一个都当天在板上验过(见 verified)。⚠ 换工具链或改 sdk/baremetal/link.ld 都会改变 md5(2026-09-22 就因为 ISA28 往公用 link.ld 加了 .text 8B 对齐,让 deit/gpt2 等的 md5 集体漂移,见踩坑总账 §9.28)。",
+  "bit_program": "xsct fpga/zcu102_psddr/board/load_sd_any.tcl gemma   (同时灌权重 + 烧 GPT-2 那颗 bit(GPT2_BIT),自动比对 sum32)",
+  "verified": "bit_md5 在 2026-12-18 换成 2026-12-10 批重建的这颗(同一颗 bit 上 gpt2_small 当天板验 PASS,见那份清单);本清单自己在重建的 bit 上没有重跑。 之前的记录:2026-12-07 板验(从 6f5128f4 重建的 bit:CPU 缓存维护两处修复 + C3 / C4 / C5,post-route WNS +0.064 ns;firmware_md5 那份固件;fpga/zcu102_psddr/board/run_all_manifests.ps1 跑,日志 formal/board/data-2026-12-07/cachefix/,记录 docs/rtl-cleanup/2026-12-07-cache-fix.md):3 × 8 token 与 golden 相同(Count:TTFT 635 ms、总 3,051 ms)(verdict PASS)。下面是上一颗 bit(B5-CNN 时从 0a148c5f 建的那颗,已归档,不在仓库里)的板验:2026-12-06 refactor-b5 的 CNN 一侧板验(B5b 两套卷积合成一个参数化骨架、B5c 公共读写 DMA、B5e 池化换公共 MCIF、GPT-2 去掉 prefill_pad;从最终 head 0a148c5f 重建的纯 PS bit zcu102_gpt2_pso.bit,post-route WNS +0.324 ns;firmware_md5 那份固件):SD 拷贝,3 个提示词 × 8 token 全对;Count TTFT 635 ms / 总 3,051 ms(verdict PASS)。",
+  "blob_build": "python3 models/pack_gemma.py, then python3 models/verify_pack_gemma.py must report 3/3 == golden before going to the board",
+  "note": "2026-12-05(固件提速):Gemma 不再复用 DeiT 那颗,改烧 GPT-2 那颗(zcu102_gpt2_pso.bit)—— GELU 走 elem 的 gelu_new 查表,和本固件原来 CPU 上那张表(权重包里的)比 |x| ≤ 2 处最多差 1 ulp,另有次正规数冲 0、x < −2 负尾的差别(绝对值 < 1e-3);三个提示词的 token 与 golden 逐个相同,2026-12-05 决定接受这个差别、不另建 bit。要回到 CPU 查表:去掉 -DHW_ELEM_GELU_NEW,并烧回 DeiT 或 LLM 那颗。  2026-12-05 起默认交付的是**纯 PS 平台**这颗(zcu102_deit_pso.bit):板上不用 PL DDR4,SoC 的全部 DRAM 地址都经 S_AXI_HP0 进 PS-DDR(0x8000_0000.. → PS 0x4000_0000..,0xC000_0000.. → PS 0x0..)。固件、权重、SD 拷贝程序都不变(权重仍在 PS 0x0);混合平台那颗(zcu102_deit_soc100_clean.bit)2026-12-09 随混合平台删了。记录:docs/PS-DDR统一-CNN迁移.md。以下是之前写的说明:  2026-09-06: moved to the multi-outstanding LLM bit (build_deit_from_src_mo.tcl). Board A/B, same firmware and weights: decode 478 -> 445 ms/tok (2.09 -> 2.25 tok/s, +7.5%), TTFT 909 -> 871 ms; tokens byte-identical. The plain zcu102_deit_from_src.bit still works, just slower."
+}

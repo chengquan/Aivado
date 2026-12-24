@@ -1,0 +1,649 @@
+{
+  "generator": "FINN Xilinx/finn 893210c3918371cde59fdb58731393e77e5b6042 + finn-hlslib be12614deb277a7ae9fa415a35d1aebf4f668ced + QONNX 4c1f9b4452bb90e743f3bd7e182603fa5096af06",
+  "status": "P7 declared domain table (prereg 4.1), written from node-attribute types, docstrings and checks before the theorems; shared by arms B, C, D, E",
+  "types": {
+    "TI8": [
+      "BIPOLAR",
+      "BINARY",
+      "UINT2",
+      "UINT3",
+      "UINT4",
+      "UINT5",
+      "UINT6",
+      "UINT7",
+      "UINT8",
+      "INT2",
+      "INT3",
+      "INT4",
+      "INT5",
+      "INT6",
+      "INT7",
+      "INT8"
+    ],
+    "TI8_NOBIP": [
+      "BINARY",
+      "UINT2",
+      "UINT3",
+      "UINT4",
+      "UINT5",
+      "UINT6",
+      "UINT7",
+      "UINT8",
+      "INT2",
+      "INT3",
+      "INT4",
+      "INT5",
+      "INT6",
+      "INT7",
+      "INT8"
+    ],
+    "TI16_NOBIP": [
+      "BINARY",
+      "UINT2",
+      "UINT3",
+      "UINT4",
+      "UINT5",
+      "UINT6",
+      "UINT7",
+      "UINT8",
+      "UINT9",
+      "UINT10",
+      "UINT11",
+      "UINT12",
+      "UINT13",
+      "UINT14",
+      "UINT15",
+      "UINT16",
+      "INT2",
+      "INT3",
+      "INT4",
+      "INT5",
+      "INT6",
+      "INT7",
+      "INT8",
+      "INT9",
+      "INT10",
+      "INT11",
+      "INT12",
+      "INT13",
+      "INT14",
+      "INT15",
+      "INT16"
+    ]
+  },
+  "common": {
+    "flow": "harness builds the node as the project's own tests do (HW custom op, or QONNX pool node + InferPool), then runs the FINN build-flow steps in order: InferShapes/InferDataTypes, step_minimize_bit_width_datatype_only (always), SpecializeLayers with preferred_impl_style=hls, folding attributes, step_minimize_bit_width (MinimizeWeightBitWidth/MinimizeAccumulatorWidth if minimize, RoundAndClipThresholds always, MinimizeWeightBitWidth again if minimize), then PrepareCppSim / CompileCppSim / execute_onnx",
+    "minimize": {
+      "domain": [
+        0,
+        1
+      ],
+      "default": 1,
+      "source": "DataflowBuildConfig.minimize_bit_width (bool, default True)"
+    },
+    "fpgapart": {
+      "domain": [
+        "xczu3eg-sbva484-1-e"
+      ],
+      "source": "test_fpga_part of the project's tests; does not reach C-sim"
+    },
+    "inputs": "every tensor element uniform over its declared datatype (BIPOLAR = {-1,+1}); full bit patterns of the type",
+    "rejection": "a configuration that FINN rejects (assert / exception / compile error / static_assert) is a category (iii) outcome, not outside the domain",
+    "per_case_cap": "one case = one configuration + its inputs; caps chosen so that one case (python + g++ -O3 + run) takes <= 60 s median"
+  },
+  "ops": {
+    "MVAU": {
+      "entry": "HW node MVAU (finn.custom_op.fpgadataflow), specialized to MVAU_hls -> finn-hlslib mvau.hpp Matrix_Vector_Activate[_Stream]_Batch",
+      "fields": {
+        "MW": {
+          "domain": [
+            1,
+            64
+          ],
+          "source": "attr MW ('i', required); cap 64"
+        },
+        "MH": {
+          "domain": [
+            1,
+            64
+          ],
+          "source": "attr MH ('i', required); cap 64"
+        },
+        "SIMD": {
+          "domain": [
+            1,
+            64
+          ],
+          "source": "attr SIMD ('i', required, > 0); cap 64; divisibility is checked by FINN, not a domain restriction"
+        },
+        "PE": {
+          "domain": [
+            1,
+            64
+          ],
+          "source": "attr PE ('i', required, > 0); cap 64"
+        },
+        "inputDataType": {
+          "domain": "TI8",
+          "source": "attr inputDataType (QONNX DataType name); cap 8 bits (prereg E3)"
+        },
+        "weightDataType": {
+          "domain": "TI8",
+          "source": "attr weightDataType"
+        },
+        "noActivation": {
+          "domain": [
+            0,
+            1
+          ],
+          "source": "attr noActivation ('i', {0,1})"
+        },
+        "outputDataType": {
+          "domain": "TI8",
+          "when": "noActivation = 0",
+          "source": "attr outputDataType; for noActivation = 1 FINN overwrites it with the accumulator type (MinimizeAccumulatorWidth), so it is not a field there"
+        },
+        "ActVal": {
+          "domain": [
+            -256,
+            256
+          ],
+          "when": "noActivation = 0",
+          "source": "attr ActVal ('i', default 0); cap"
+        },
+        "numSteps": {
+          "domain": [
+            1,
+            63
+          ],
+          "when": "noActivation = 0",
+          "source": "threshold tensor shape (o_size, n_thres) of the node docstring; cap 63"
+        },
+        "thr_rows": {
+          "domain": [
+            "1",
+            "MH"
+          ],
+          "when": "noActivation = 0",
+          "source": "get_hw_compatible_threshold_tensor tiles a single row to MH rows"
+        },
+        "thresholds": {
+          "domain": "half-integers in [L-4, H+4], any order, where [L, H] is the worst-case accumulator range of MW, inputDataType, weightDataType",
+          "when": "noActivation = 0",
+          "source": "MultiThreshold thresholds are real; RoundAndClipThresholds maps every value outside [L, H+1] to the boundary, so the cap keeps all distinct behaviours"
+        },
+        "mem_mode": {
+          "domain": [
+            "internal_embedded",
+            "internal_decoupled",
+            "external",
+            "external_mem"
+          ],
+          "source": "attr mem_mode set; 'dynamic' (MLO, no weight initializer) excluded"
+        },
+        "resType": {
+          "domain": [
+            "auto",
+            "lut",
+            "dsp"
+          ],
+          "source": "attr resType"
+        },
+        "runtime_writeable_weights": {
+          "domain": [
+            0,
+            1
+          ],
+          "source": "attr runtime_writeable_weights ('i', {0,1})"
+        },
+        "numInputVectors": {
+          "domain": "[n] with n in [1,4], or [1,h,w] with h,w in [1,3]",
+          "source": "attr numInputVectors ('ints', default [1]); cap"
+        },
+        "x": {
+          "domain": "numInputVectors x MW elements of inputDataType"
+        },
+        "W": {
+          "domain": "MW x MH elements of weightDataType"
+        }
+      },
+      "spec": "y = matmul(x, W) (BIPOLAR x BIPOLAR: xnor-popcount = number of equal signs); if noActivation = 0: y = ActVal + #{i : T[c][i] <= y} (outputDataType BIPOLAR: 2*count - 1); MVAU.execute_node + qonnx multithreshold"
+    },
+    "VVAU": {
+      "entry": "HW node VVAU, specialized to VVAU_hls -> vvau.hpp Vector_Vector_Activate[_Stream]_Batch",
+      "fields": {
+        "Channels": {
+          "domain": [
+            1,
+            16
+          ],
+          "source": "attr Channels ('i', required); cap"
+        },
+        "Kernel": {
+          "domain": "[kh, kw], each in [1, 4]",
+          "source": "attr Kernel ('ints', required); cap"
+        },
+        "Dim": {
+          "domain": "[h, w], each in [1, 3]",
+          "source": "attr Dim ('ints', required); cap"
+        },
+        "SIMD": {
+          "domain": [
+            1,
+            16
+          ],
+          "source": "attr SIMD ('i', default 1)"
+        },
+        "PE": {
+          "domain": [
+            1,
+            16
+          ],
+          "source": "attr PE ('i')"
+        },
+        "inputDataType": {
+          "domain": "TI8"
+        },
+        "weightDataType": {
+          "domain": "TI8"
+        },
+        "noActivation": {
+          "domain": [
+            0,
+            1
+          ]
+        },
+        "outputDataType": {
+          "domain": "TI8",
+          "when": "noActivation = 0"
+        },
+        "ActVal": {
+          "domain": [
+            -256,
+            256
+          ],
+          "when": "noActivation = 0"
+        },
+        "numSteps": {
+          "domain": [
+            1,
+            63
+          ],
+          "when": "noActivation = 0"
+        },
+        "thr_rows": {
+          "domain": [
+            "1",
+            "Channels"
+          ],
+          "when": "noActivation = 0"
+        },
+        "thresholds": {
+          "domain": "half-integers in [L-4, H+4] as for MVAU with MW = kh*kw",
+          "when": "noActivation = 0"
+        },
+        "mem_mode": {
+          "domain": [
+            "internal_embedded",
+            "internal_decoupled",
+            "external"
+          ],
+          "source": "attr mem_mode set"
+        },
+        "resType": {
+          "domain": [
+            "auto",
+            "lut",
+            "dsp"
+          ]
+        },
+        "runtime_writeable_weights": {
+          "domain": [
+            0,
+            1
+          ]
+        },
+        "x": {
+          "domain": "1 x h x w x (kh*kw*Channels) elements of inputDataType, in the SWG layout of VVAU.execute_node"
+        },
+        "W": {
+          "domain": "Channels x 1 x kh x kw elements of weightDataType"
+        }
+      },
+      "spec": "depthwise: y[c] = sum_k x[k][c] * W[c][k] (BIPOLAR x BIPOLAR: (sum + kh*kw)/2), then the multithreshold of MVAU; VVAU.execute_node"
+    },
+    "Thresholding": {
+      "entry": "HW node Thresholding, specialized to Thresholding_hls -> thresholding.hpp thresholding<> (binary search)",
+      "fields": {
+        "NumChannels": {
+          "domain": [
+            1,
+            64
+          ],
+          "source": "attr NumChannels ('i', required); cap"
+        },
+        "PE": {
+          "domain": [
+            1,
+            64
+          ],
+          "source": "attr PE ('i', required)"
+        },
+        "numSteps": {
+          "domain": [
+            1,
+            63
+          ],
+          "source": "attr numSteps ('i', required) = threshold columns; cap"
+        },
+        "thr_rows": {
+          "domain": [
+            "1",
+            "NumChannels"
+          ],
+          "source": "threshold tensor (NumChannels or 1, numSteps)"
+        },
+        "thresholds": {
+          "domain": "half-integers in [min(inputDataType)-4, max(inputDataType)+4], any order",
+          "source": "MultiThreshold thresholds are real; RoundAndClipThresholds clips to [min, max+1]"
+        },
+        "inputDataType": {
+          "domain": "TI8"
+        },
+        "outputDataType": {
+          "domain": "TI8"
+        },
+        "ActVal": {
+          "domain": [
+            -256,
+            256
+          ],
+          "source": "attr ActVal ('i', default 0)"
+        },
+        "depth_trigger_bram": {
+          "domain": [
+            0,
+            1024
+          ],
+          "source": "attr ('i', default 512); cap"
+        },
+        "depth_trigger_uram": {
+          "domain": [
+            0,
+            1024
+          ],
+          "source": "attr ('i', default 0); cap"
+        },
+        "runtime_writeable_weights": {
+          "domain": [
+            0,
+            1
+          ],
+          "source": "attr ('i', {0,1})"
+        },
+        "numInputVectors": {
+          "domain": "[n] with n in [1,4], or [1,h,w] with h,w in [1,3]"
+        },
+        "x": {
+          "domain": "numInputVectors x NumChannels elements of inputDataType"
+        }
+      },
+      "fixed": {
+        "weightDataType": "FLOAT32 before the flow (MultiThreshold thresholds are float); RoundAndClipThresholds / MinimizeWeightBitWidth set the integer type"
+      },
+      "spec": "y = ActVal + #{i : T[c][i] <= x} (outputDataType BIPOLAR: 2*count - 1); Thresholding.execute_node + qonnx multithreshold"
+    },
+    "Requant": {
+      "entry": "HW node Requant, specialized to Requant_hls -> requant.hpp Requant_Batch",
+      "fields": {
+        "NumChannels": {
+          "domain": [
+            1,
+            64
+          ],
+          "source": "attr NumChannels ('i', required); cap"
+        },
+        "PE": {
+          "domain": [
+            1,
+            64
+          ],
+          "source": "attr PE ('i', default 1)"
+        },
+        "inputDataType": {
+          "domain": "TI16_NOBIP",
+          "source": "attr inputDataType; FLOAT32 inputs excluded (floating point out of scope, prereg 3)"
+        },
+        "outputDataType": {
+          "domain": "TI8_NOBIP",
+          "source": "attr outputDataType"
+        },
+        "narrow": {
+          "domain": [
+            0,
+            1
+          ],
+          "source": "attr narrow ('i', default 0)"
+        },
+        "scale_rows": {
+          "domain": [
+            "1",
+            "NumChannels"
+          ],
+          "source": "docstring: scale per-channel or scalar"
+        },
+        "bias_rows": {
+          "domain": [
+            "1",
+            "NumChannels"
+          ],
+          "source": "docstring: bias per-channel or scalar"
+        },
+        "scale": {
+          "domain": "finite float32 bit patterns with |s| <= 2^12 (incl. 0, negative, subnormal)",
+          "source": "input[1] float32 initializer; cap keeps |x*s+b| < 2^31 (no out-of-range float->int, C++ UB)"
+        },
+        "bias": {
+          "domain": "finite float32 bit patterns with |b| <= 2^20",
+          "source": "input[2] float32 initializer; cap as above"
+        },
+        "mem_mode": {
+          "domain": [
+            "internal_embedded",
+            "internal_decoupled"
+          ],
+          "source": "attr of the parent HW op; the HLS backend embeds parameters either way"
+        },
+        "numInputVectors": {
+          "domain": "[n] with n in [1,4], or [1,h,w] with h,w in [1,3]"
+        },
+        "x": {
+          "domain": "numInputVectors x NumChannels elements of inputDataType"
+        }
+      },
+      "spec": "y = clip(floor(x*s + b + 1/2), MIN, MAX) in exact arithmetic on the float32 values of s and b; MIN/MAX of outputDataType and narrow (min_int/max_int); Requant.execute_node ('round-half-up')"
+    },
+    "ElementwiseBinary": {
+      "entry": "ONNX node Add / Sub / Mul (as test_elementwise_binary_operation) -> InferElementwiseBinaryOperation -> ElementwiseAdd / ElementwiseSub / ElementwiseMul -> *_hls (code generated in elementwise_binary_hls.py docompute)",
+      "fields": {
+        "op": {
+          "domain": [
+            "Add",
+            "Sub",
+            "Mul"
+          ],
+          "source": "prereg 3 subset"
+        },
+        "lhs_shape": {
+          "domain": "rank 1..4, dims in [1, 8], numel <= 256",
+          "source": "attr lhs_shape ('ints', required); cap"
+        },
+        "rhs_shape": {
+          "domain": "rank 1..4, dims in [1, 8], numel <= 256",
+          "source": "attr rhs_shape; out_shape = numpy broadcast (checked by FINN)"
+        },
+        "lhs_dtype": {
+          "domain": "TI8_NOBIP",
+          "source": "attr lhs_dtype"
+        },
+        "rhs_dtype": {
+          "domain": "TI8_NOBIP",
+          "source": "attr rhs_dtype"
+        },
+        "initializers": {
+          "domain": [
+            "none",
+            "lhs",
+            "rhs"
+          ],
+          "source": "test_elementwise_binary_operation 'initializers' (const operand -> *_style = const)"
+        },
+        "PE": {
+          "domain": [
+            1,
+            8
+          ],
+          "source": "attr PE ('i', default 1); cap"
+        },
+        "mem_mode": {
+          "domain": [
+            "internal_embedded",
+            "internal_decoupled"
+          ],
+          "source": "attr mem_mode set"
+        },
+        "lhs": {
+          "domain": "lhs_shape elements of lhs_dtype"
+        },
+        "rhs": {
+          "domain": "rhs_shape elements of rhs_dtype"
+        },
+        "minimize": {
+          "domain": [
+            0,
+            1
+          ],
+          "source": "common 'minimize'; with a constant operand MinimizeWeightBitWidth narrows its type from the values"
+        }
+      },
+      "fixed": {
+        "out_dtype": "derived by MinimizeAccumulatorWidth (_derive_out_dtype) in the always-run datatype-only pass for integer inputs; the initial attribute is INT32"
+      },
+      "spec": "y = lhs op rhs with numpy broadcasting, exact integers (ElementwiseBinaryOperation.execute_node computes in int64)"
+    },
+    "Pool": {
+      "entry": "ONNX MaxPool (NCHW) or QONNX QuantAvgPool2d (data_layout NCHW), as test_convert_to_hw_pool -> InferPool -> Transpose + Pool + Transpose -> Pool_hls (pad.hpp + input_gen.hpp + pool.hpp pool<F>)",
+      "fields": {
+        "op": {
+          "domain": [
+            "MaxPool",
+            "QuantAvgPool2d"
+          ],
+          "source": "InferPool sources used by the project's test"
+        },
+        "Channels": {
+          "domain": [
+            1,
+            8
+          ],
+          "source": "input tensor shape; cap"
+        },
+        "IFMDim": {
+          "domain": "[h, w], each in [1, 8]",
+          "source": "input tensor shape; cap"
+        },
+        "kernel": {
+          "domain": "MaxPool: [kh, kw] each in [1, 4]; QuantAvgPool2d: k in [1, 4]",
+          "source": "kernel_shape / kernel attrs"
+        },
+        "stride": {
+          "domain": "MaxPool: [sh, sw] each in [1, 4]; QuantAvgPool2d: s in [1, 4]",
+          "source": "strides / stride attrs"
+        },
+        "pads": {
+          "domain": "MaxPool: 4 values each in [0, 2]; QuantAvgPool2d: none",
+          "source": "pads attr"
+        },
+        "ceil_mode": {
+          "domain": [
+            0,
+            1
+          ],
+          "when": "MaxPool",
+          "source": "ONNX ceil_mode attr"
+        },
+        "ibits": {
+          "domain": "= bitwidth(inputDataType)",
+          "when": "QuantAvgPool2d",
+          "source": "test_convert_to_hw_pool sets ibits = idt.bitwidth()"
+        },
+        "obits": {
+          "domain": [
+            1,
+            8
+          ],
+          "when": "QuantAvgPool2d",
+          "source": "obits attr; output tensor annotated INT/UINT<obits> with the input's signedness"
+        },
+        "signed": {
+          "domain": "= signed(inputDataType)",
+          "when": "QuantAvgPool2d",
+          "source": "test_convert_to_hw_pool sets signed = idt.signed()"
+        },
+        "inputDataType": {
+          "domain": "TI8_NOBIP",
+          "source": "input tensor annotation"
+        },
+        "PE": {
+          "domain": [
+            1,
+            8
+          ],
+          "source": "Pool attr PE"
+        },
+        "Eager": {
+          "domain": [
+            0,
+            1
+          ],
+          "source": "Pool attr Eager ('i', {0,1})"
+        },
+        "x": {
+          "domain": "1 x h x w x Channels elements of inputDataType"
+        }
+      },
+      "spec": "MaxPool: ONNX MaxPool (padding never wins; ceil_mode as ONNX), output type = input type; QuantAvgPool2d: (sum over the k x k window) >> shifts, shifts = max(0, bitlen((2^ibits-1)k^2) - obits) (qonnx QuantAvgPool2d.execute_node); output shape as ONNX"
+    },
+    "GlobalAccPool": {
+      "entry": "HW node GlobalAccPool, specialized to GlobalAccPool_hls -> pool.hpp pool_global<SumPool>",
+      "fields": {
+        "NumChannels": {
+          "domain": [
+            1,
+            64
+          ],
+          "source": "attr NumChannels ('i', required); cap"
+        },
+        "PE": {
+          "domain": [
+            1,
+            64
+          ],
+          "source": "attr PE ('i', required)"
+        },
+        "inputDataType": {
+          "domain": "TI16_NOBIP",
+          "source": "attr inputDataType"
+        },
+        "numInputVectors": {
+          "domain": "[1, h, w], h, w in [1, 8]",
+          "source": "attr numInputVectors (verify_node: 3 entries)"
+        },
+        "x": {
+          "domain": "1 x h x w x NumChannels elements of inputDataType"
+        }
+      },
+      "spec": "y[c] = sum over h, w of x[h][w][c] (GlobalAccPool.execute_node)"
+    }
+  }
+}

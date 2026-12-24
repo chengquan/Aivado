@@ -1,0 +1,45 @@
+{
+  "name": "deit-small",
+  "variant": "mixed precision (same as deit_small_mx), MX read port 256 bits -- DSE ranking experiment, not delivered",
+  "port": "COM12",
+  "baud": 1000000,
+  "bit": "fpga/zcu102_psddr/zcu102_deit_mx256_pso.bit",
+  "bit_build": "cd fpga/zcu102_psddr && vivado -mode batch -source build_deit_mx256_pso.tcl   (= build_deit_mx_pso.tcl 去掉 MX_RD_DW=512 / ACC_MX_RD512 / MX_HP23;几档并行时:powershell -File fpga/zcu102_psddr/run_cnn_ps.ps1 -Cfg deit_mx256)",
+  "prog": "sdk/baremetal/build/acc_deit_mx256.bin",
+  "go": "0x80000000",
+  "until": "DeiT done",
+  "cap_sec": 120,
+  "selftest": false,
+  "loads": [
+    {
+      "tag": "weights",
+      "file": "models/deit_small_mx256.bin",
+      "addr": "0xC0000000",
+      "skippable": true
+    },
+    {
+      "tag": "x0",
+      "file": "models/deit_small_x0_t16.bin",
+      "addr": "0x85000000"
+    }
+  ],
+  "first_time": "权重 deit_small_mx256.bin(40,742,912 字节,sum32 312b7f52 —— 和 512 位那份字节和相同,只是重排 + 补零,靠大小区分)只灌一次,之后换固件用 --skip-weights。SD 快载:卡根目录放它、改名 deit_m2.bin,然后 `xsct fpga/zcu102_psddr/board/load_sd_any.tcl deitmx2`;没有卡时 `xsct fpga/zcu102_psddr/board/load_jtag_any.tcl deitmx2`(约 3.5 分钟)。",
+  "blob_build": "MX_DW=256 MX_HDR=sdk/baremetal/examples/deit_layout_mx256.h python3 models/pack_vit_mx.py deit <模型目录>/deit_small_patch16_224.pth models/deit_small_mx256.bin   (格式同 deit_small_mx,权重流按 MX 读口 256 位排;同时写版图头 deit_layout_mx256.h)",
+  "blob_sum32": "312b7f52",
+  "golden": "同 deit_small_mx:top-5 cls = 258,259,261,257,248(读口位宽只改权重流的排法,MX 的算术逐位相同)",
+  "expect": [
+    "cls=258 logit*100=",
+    "cls=259 logit*100=",
+    "cls=261 logit*100=",
+    "cls=257 logit*100=",
+    "cls=248 logit*100="
+  ],
+  "firmware_build": "python3 models/gen_llm_firmware.py models/fw_specs/llm/acc_deit.json && bash sdk/baremetal/build_qwen.sh acc_deit '-DBOARD -DINVAL_FENCE -DTRP_QKT -DTRP_BARRIER -DTOUT16 -DGELU_LUT -DHW_ELEM_GELU -DMULTITILE -DRED_MAX=320 -DOFFLOAD_QCOPY -DOFFLOAD_RESID -DBIAS_HOIST -DPROF -DCYC_PER_MS=100000 -DUART_BIT_DIV=99 -DMXW -DMX_LAYOUT=deit_layout_mx256.h' acc_deit_mx256",
+  "firmware_md5": "7b556839ea42429e92fbdf070edea0b6",
+  "firmware_md5_note": "用 firmware_build 那条命令、WSL + xPack riscv-none-elf-gcc 14.2.0-3 编出来的值(2026-12-10,分支 dse-valid);同一次编出来的交付固件 md5 不变(模板里加的 MX_CHUNK 在 #ifdef 里)。",
+  "bit_program": "xsct fpga/zcu102_psddr/board/load_sd_any.tcl deitmx2   (同时灌权重 + 烧 DEIT_MX256_BIT,自动比对 sum32 和大小;要卡上有 deit_m2.bin;没有时 xsct fpga/zcu102_psddr/board/load_jtag_any.tcl deitmx2)",
+  "verified": "pending-rebuild(DSE 排序实验的研究 bit,docs/重建清单-2026-12-09.md「排序实验」):还没建、没上板;建好后填 bit_md5,按 fpga/zcu102_psddr/board/run_all_manifests.ps1 -Ranking 上板。",
+  "bit_md5_note": "研究 bit,建好后填 bit_md5",
+  "note": "**不是交付件**:DSE 硬件排序实验(改进清单第 53 条,2026-12-10 定的是完整档;docs/rtl-cleanup/2026-12-10-dse-validation.md §8)的研究清单。板上那一步的名字、DSE 事先登记的预测见 models/dse_validation_prereg.json 的 ranking 段。DSE 对 DeiT-S 排第 2(MX 8 行、读口 256 位,估 23,609,412 拍 / 张;交付的读口 512 位那颗第 1,15,315,012)。行数 4 / 2 / 1 的点在这颗上用 -DMX_CHUNK 的固件模拟(每次 MX 调用只交 r 个 token)。",
+  "bit_md5": ""
+}

@@ -1,0 +1,20 @@
+{
+ "schema": "aivado-dse-timing-failures/1",
+ "note": "已知时序不过的配置(冲突割)。只给 --dse-mode bnb 用(formal/DseBnbMain.lean 的 CUT 行);缺省 DSE 不读这份文件。每一条都要能在 docs/性能优化与问题定位-台账.md 里找到那次构建。",
+ "failures": [
+  {
+   "name": "deit_mx8r512_wns",
+   "models": ["DeiT-Small-ImageNet-FP16", "ViT-Small-ImageNet-FP16"],
+   "tout": 16,
+   "tin": 16,
+   "mx_formats": ["mxint8", "mxfp4"],
+   "mx_rows": 8,
+   "mx_rd_dw": 512,
+   "wns_ns": -1.546,
+   "build_date": "2026-12-10",
+   "build_script": "build_deit_mx_pso.tcl",
+   "ledger": "docs/性能优化与问题定位-台账.md 第 3 节 2026-12-10 那条(WNS -1.546 ns,TNS -672.1 ns,1,136 个端点,clk_soc_mmcm 100 MHz)",
+   "scope": "建过的是 DeiT-Small;ViT-Small 的层表和 DeiT-Small 逐层相同(同一个 GELU、同一条 MX 读口),按同一配置记,ViT 本身没有单独建过"
+  }
+ ]
+}

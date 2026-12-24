@@ -1,0 +1,365 @@
+# ============ Aivado .gitignore ============
+# 原则:源码 / 配置 / 脚本 / 文档 / 预编译镜像(image/*.elf)入库;
+#       一切可现场生成的构建产物、波形、日志、中间 hex 不入库。
+
+# ---- 仿真器构建产物(tb_soc + 各算子 tb_soc_<op>:verilator/iverilog 现场生成)----
+# 通配覆盖主 tb 和所有算子验证目录(tb_soc_softmax/ 等),每个 build_vl 可达 80MB+
+tb/**/build/
+tb/**/build_vl/
+tb/**/build_vl_trace_*/
+tb/tb_soc*/build/
+tb/tb_soc*/build_vl/
+tb/tb_soc*/build_vl_trace_*/
+# tb_soc_filter 调试时用 vbld_<档>[_变体]/ 命名 verilator 产物目录(Vtb_soc_filter.*)+
+#   _vf*.sh 临时构建脚本变体(build.sh 的带后缀副本)。都是现场可重建产物,不入库。
+tb/**/vbld_*/
+tb/tb_soc*/_vf*.sh
+# tb_convint8 自包含 tb 用的是 bc/bctr/bd/bd2 这种短名产物目录(verilator Vtb_*/*.o/*.a/*.gch)
+tb/tb_convint8/bc/
+tb/tb_convint8/bctr/
+tb/tb_convint8/bd/
+tb/tb_convint8/bd2/
+tb/tb_convint8/build_vl*/
+# 算子核单元测试时散落在 src 树里的 verilator 产物目录(纯产物,无源文件)
+src/operator/04_CONV_INT8/Activation/bp/
+# 兜底:任何含 verilator 输出(Vtb_*/V*__024root)的散落目录里的产物
+**/V*__024root*
+**/V*__Syms.*
+**/V*__verFiles.dat
+# 算子验证目录里现场生成的 image/disk hex(源 .v/.c 已入库,跑 build/run 再生)
+tb/tb_soc*/*.hex
+
+# ---- 波形(可达 GB 级,绝不入库)----
+*.fst
+*.fst.hier
+*.vcd
+
+# ---- 仿真镜像 hex ----
+# 原则:【需编译才能得到的】裸机/QSPI 示例 hex(bm_*/flash_*/xip_*,源 .c 已入库,
+#       但要装工具链编译才有)入库,clone 后命令行可直接跑;
+#       【能从已入库 elf 直接转换、不用编译的】image*.hex 不入库(make_hex 随时再生)。
+# 注:.gitignore 模式行【不支持行内注释】(# 后会被当成路径一部分),注释必须独立成行。
+tb/tb_soc/image.hex
+tb/tb_soc/image_diag.hex
+sdk/baremetal/build/
+sdk/linux/build/
+
+# ---- 运行期临时 / 日志 ----
+tb/tb_soc/*.log
+tb/tb_soc/boot_*.log
+tb/tb_soc/live_soc.txt
+tb/tb_soc/.gui_input.txt
+tb/tb_soc/smoke*
+tb/tb_soc/final*
+*.log
+
+# ---- SBI 引导器(bootloader/)的构建产物;只入库源码 ----
+bootloader/obj/
+bootloader/*.elf
+bootloader/*.bin
+bootloader/*.dtb
+
+# ---- 镜像:保留 hvc0 / ttyul0 / 默认;忽略 diag 调试变体(可重建)----
+image/biriscv-linux-5.4-diag.elf
+
+# ---- 通用编译产物 ----
+*.o
+*.a
+*.so
+
+# ---- Python ----
+__pycache__/
+*.pyc
+# GUI 的 Python 虚拟环境(PySide6/NodeGraphQt 依赖,682MB,可 python -m venv 随时重建,绝不入库)
+gui/.venv/
+**/.venv/
+venv/
+
+# ---- 编辑器 / 系统 ----
+*.swp
+*~
+.DS_Store
+
+tb/tb_soc/qspi_result.txt
+tb/tb_soc*/build_vl_*/
+tb/**/build_vl_*/
+scratch/
+docs/图/
+
+# ---- TinyStories LLM 权重(可由 mnist/export_tinystories.py 现场重生成,数十MB不入库)----
+models/tinystories8m_fp16.npz
+models/tinystories8m_hw.npz
+models/tinystories_weights.npz
+models/tinystories8m_tok/tokenizer.json
+# 上板/仿真产物(权重bin/程序bin/合并hex),现场生成不入库
+sdk/baremetal/build/tinystories*.bin
+sdk/baremetal/build/tinystories*.elf
+sdk/baremetal/build/tinystories*.hex
+
+# TinyStories 复现产物(现场生成,不入库)
+fpga/genesys2/scripts/tinystories/build/
+models/build_ts/
+models/tinystories8m_fp16.npz
+
+# ---- 模型数据/打包 blob/中间产物(可由 models/*.py 现场重生成,不入库;脚本本身入库)----
+models/*.npz
+models/*.bin
+
+# ---- ViT/DeiT deploy: downloadable weights + generated goldens + datasets (regenerate on the spot)
+models/*.pth
+models/*_golden.txt
+models/imagenette2-320.tgz
+models/imagenette2-320/
+
+# ---- Qwen/GPT-2 HF model downloads (config/tokenizer/safetensors; re-download, never commit) ----
+models/qwen/
+models/gpt2/
+
+# ---- Vivado PS-DDR project (made by the early build_psddr.tcl, deleted 2026-12-08; regenerable) ----
+fpga/zcu102/psddr/ps_proj/
+
+# ---- baremetal build products (.bin/.elf; rebuild via build_*.sh) ----
+sdk/baremetal/examples/build/
+sdk/baremetal/build/
+
+# ---- python bytecode ----
+**/__pycache__/
+*.pyc
+
+# ---- iverilog sim executables + hex outputs (models/dqtest, regenerable via gen_*.py) ----
+models/dqtest/*_sim
+models/dqtest/*_got.hex
+# ---- Vivado journals/logs ----
+*.jou
+*.log
+
+# 会话临时 build 拷贝(可从主源重生)
+sdk/baremetal/examples/*_prof.c
+
+# ---- agent 运行时产物 / 生成的源码副本(2026-08-05)----
+agent/transcript.jsonl
+# chat_qwen.py 每条消息重生成;kvtest/benchmvm 是 acc_qwen.c 的历史构建名副本
+sdk/baremetal/examples/acc_qwen_chat.c
+sdk/baremetal/examples/acc_qwen_kvtest.c
+sdk/baremetal/examples/acc_qwen_benchmvm.c
+agent/workspace/
+
+# ---- DeiT-TRP debug (2026-08-13): build_qwen.sh 从 acc_deit.c 拷出的调试副本,可重生,不入库 ----
+sdk/baremetal/examples/acc_deit_*.c
+sdk/baremetal/examples/acc_csrdrop_soc.c
+#   ★2026-09-29 清掉两条死条目:原先这里挡 iverilog 全 SoC tb 的生成副本
+#     (tb/tb_soc_mvmtrp/{tb_soc_iv.v,w25q_iv.v},由 full_soc_iv.sh 用 sed 现场生成)。
+#     那个生成器 2026-09-17 就随「仓库内 iverilog 调用清零」一起删了(commit 4dc714d),
+#     所以这两个文件**不可能再出现** —— 条目成了死的。
+#   ★为什么死条目要清:它会**静默藏住**一个将来同名的文件(同「死条目 = 永绿灯」那条教训)。
+#     而这两份残留正好咬过一次:`tb_soc_iv.v` 也声明 `module tb_soc_mvmtrp` 但没有自测块,
+#     导出树 glob 全收后被 verilator 当成先出现的那个、把真 tb 顶掉 —— 症状是**挂住不是报错**
+#     (踩坑总账 §9.51)。留着 ignore 等于让这种残留继续隐身。
+#   ☆保护措施**保留**(给还留着旧 checkout 的机器):导出跳过 `*_iv.v`
+#     + check_flow_smoke 的「同目录不许有同名 module」守卫。
+# iverilog 可执行 + 运行日志
+*.vvp
+tb/tb_acc_csrdrop/*.log
+# RTL/脚本备份(.bak_*,现场可从 git 回退)
+*.bak_iv
+*.bak_trpfix
+tb/tb_soc_mvmtrp/.in.txt
+tools/ecc_qat/.venv/
+
+# ecc_qat 生成物(码字/波形/中间数据,可由脚本重生成)
+tools/ecc_qat/*.hex
+tools/ecc_qat/*.npy
+
+# vla_hil 的本地 venv(可由 README 重建)
+tools/vla_hil/.venv/
+
+# VLA checkpoint(7.1GB,由 README 的 snapshot_download 重下)
+tools/vla_hil/ckpt_libero_spatial/
+tools/vla_hil/space/assets/
+
+# ---- VLA HIL:第三方源码树 / 大权重 / 演示产物,均可按 README 重建 ----
+tools/vla_hil/LIBERO/
+tools/vla_hil/SpaceRobotEnv/
+tools/vla_hil/ckpt_libero_spatial/
+tools/vla_hil/.venv/
+tools/vla_hil/**/__pycache__/
+tools/vla_hil/*.whl
+tools/vla_hil/pack/w4/
+tools/vla_hil/**/*.gif
+tools/vla_hil/golden_*.np[yz]
+
+# ============================================================
+# Vivado FPGA 综合/实现产物(2026-08-23)——每 build 的 dcp/rpt/bit 留在板机本地
+#   (C:\qsoc_fpga\)供随时提数据,不入 git;只入 build/gen 脚本+约束(2026-12-18 起 IP 的 .xci 也不入库,由 gen_ips_*.tcl 现场生成)。
+#   现场重生:先 gen_ips_*.tcl 再生 IP,再 build_*_from_src.tcl 出 bit。
+# ============================================================
+# Vivado 工程运行/临时目录
+fpga/**/.Xil/
+fpga/**/.gen/
+fpga/**/.srcs/
+fpga/**/.cache/
+fpga/**/.hw/
+fpga/**/.ip_user_files/
+fpga/**/.runs/
+fpga/**/.tmpCRC/
+# 运行期杂项输出
+fpga/**/clockInfo.txt
+fpga/**/dfx_runtime.txt
+fpga/**/tight_setup_hold_pins.txt
+fpga/**/psu_init.tcl
+# bitstream(只在 fpga/ 下,26MB/个)
+fpga/**/*.bit
+# 检查点 + 报告(post_synth / post_opt / post_route 的 dcp/rpt,含 util/timing/power)
+fpga/**/post_*.dcp
+fpga/**/post_*.rpt
+fpga/**/post_synth_fmtfanout_*.txt
+# RTL pctiming 备份(现场可从 git 回退)
+*.bak_pctiming
+# IP 现场生成物:fpga/zcu102_psddr/ip_repo/ 整个目录都是 gen_ips_psddr.tcl 生成的(2026-12-18 起 .xci 也是)
+fpga/zcu102_psddr/ip_repo/
+# 其余 recipe 目录的 IP 生成物(跑各自的 gen_ips_*.tcl 再生)
+fpga/**/ip_repo/**/*.dcp
+fpga/**/ip_repo/**/*.veo
+fpga/**/ip_repo/**/*.vho
+fpga/**/ip_repo/**/*.xml
+fpga/**/ip_repo/**/*_sim_netlist.v
+fpga/**/ip_repo/**/*_sim_netlist.vhdl
+fpga/**/ip_repo/**/*_stub.v
+fpga/**/ip_repo/**/*_stub.vhdl
+fpga/**/ip_repo/**/*_sv.sv
+fpga/**/ip_repo/**/*_sv.sveo
+fpga/**/ip_repo/**/*.xdc
+fpga/**/ip_repo/*/doc/
+fpga/**/ip_repo/*/hdl/
+fpga/**/ip_repo/*/sim/
+fpga/**/ip_repo/*/synth/
+fpga/**/ip_repo/*/simulation/
+fpga/**/ip_repo/*/sysc/
+fpga/**/ip_repo/*/bd_0/
+fpga/**/ip_repo/*/ip_0/
+fpga/**/ip_repo/*/ip_1/
+fpga/**/ip_repo/*/par/
+fpga/**/ip_repo/*/rtl/
+fpga/**/ip_repo/*/sim_tlm/
+fpga/**/ip_repo/*/sw/
+fpga/**/ip_repo/*/tb/
+
+# gui/flatten 纯 Python 内联中间件(★勿 yosys;inline_soc.py 现场重生)
+gui/flatten/biriscv_soc_flat.v
+
+# 顶层 convint8 sim 产物目录(verilator/iverilog 日志+vvp,现场重生)
+sim_convint8_t16/
+
+# ---- VGG16 调试/废稿副本(2026-08-23)——规范源 acc_vgg16_pc{,_t16,_t32}.c 已入库 ----
+#   同 acc_qwen_chat.c 惯例:这些是从规范源拷出的调试/旧档变体,无脚本引用,不入库。
+#   pc100.c=旧 Tout8 档;_t32_diag{,2}.c=Tout32 诊断副本(build_diag_l8.sh 编的是入库的 _t32.c)。
+sdk/baremetal/examples/acc_vgg16_pc100.c
+sdk/baremetal/examples/acc_vgg16_pc_t32_diag*.c
+# build_cnn_from_src.tcl 的机器专属变体(IP 路径写死 /c/qsoc_fpga/,非可移植,不入库)
+
+# Gemma-3-270m weights + build artifacts (large / derived)
+models/gemma/
+models/gemma_hw.bin
+models/gemma_hw_layout.json
+
+# SD card staging dir (weights are large / gitignored)
+_SD_CARD_COPY_ME/
+
+# MobileNetV2 exported project: regenerate with the one command in docs/MobileNetV2-流程补齐.md.
+# Only the generated top, address map and file list are tracked as evidence of what the canvas
+# produced; os_linux/ and fpga/ are boilerplate copies (39 of the 42 MB).
+fpga/zcu102_mbv2/*
+!fpga/zcu102_mbv2/rtl/
+fpga/zcu102_mbv2/rtl/*
+!fpga/zcu102_mbv2/rtl/interconnect/
+fpga/zcu102_mbv2/rtl/interconnect/*
+!fpga/zcu102_mbv2/rtl/interconnect/acc_mbv2_top.v
+!fpga/zcu102_mbv2/addr_map.json
+!fpga/zcu102_mbv2/README.md
+dfx_runtime.txt
+
+# Vivado managed-IP scratch project (regenerable)
+fpga/**/ip_proj/
+
+# 个人的 agent 配置(含本机绝对路径):拷 agent/example_config.json 自建
+agent/my_config.json
+
+# 构建产物的手工备份目录(bit/dcp 太大且可重生,不入库)
+fpga/**/_keep/
+
+# 仓库根的延迟/资源汇总表:【生成物】,由 docs/analysis-scripts/model_latency_resource_xlsx.py
+#   从各 bit 的 post-route 报告 + 板测延迟现场抽取生成(每个数都来自报告文件,不是手打)。
+#   按「可复现的产物写复现命令、不签入 git」(docs/模型产物-复现而非签入.md)不入库:
+#     python docs/analysis-scripts/model_latency_resource_xlsx.py
+/Aivado_ZCU102_latency_resources.xlsx
+
+# 探针 build 的日志/中间产物(tcl 本身入库、日志不入库;见 踩坑总账 §9.47)
+fpga/zcu102_psddr/probe18_run.txt
+fpga/zcu102_psddr/probe18_synth.*
+fpga/zcu102_psddr/probe18_full*
+#   ★2026-09-28 改成通配:原来写死 `probe17b*`,于是新起的 `probe17c_run.txt`(719KB 的
+#     Vivado 日志)被当成新文件提交进去了。探针日志/产物一律不入库(只留 dcp/报告在本地,
+#     按「每次 build 留 post-route dcp + 报告」那条规矩存在盘上,不进 git)。
+fpga/zcu102_psddr/probe17*
+#   ★2026-09-29 降频探针(§9.55 修法①)的产物,同样不入库;build tcl 本身入库
+fpga/zcu102_psddr/zcu102_llm_soc90.bit
+fpga/zcu102_psddr/post_*_llm_soc90.*
+fpga/zcu102_psddr/probe_soc90*
+fpga/zcu102_psddr/zcu102_llm_soc87.bit
+fpga/zcu102_psddr/post_*_llm_soc87.*
+fpga/zcu102_psddr/probe_soc87*
+fpga/zcu102_psddr/zcu102_llm_soc100_hieff.bit
+fpga/zcu102_psddr/post_*_llm_soc100_hieff.*
+fpga/zcu102_psddr/probe_soc100hi*
+#   ★2026-10-01 增量优化(opt_soc100hi_more.tcl)的产物。上一次我只加了 probe_soc100hi*
+#     就以为盖住了,结果 probe_soc100more_run.txt 被提交进去(12KB)——
+#     与 2026-09-29 那次「probe17b* 没盖住 probe17c*」一模一样的错。
+#     ⇒ 通配符要按**前缀族**写,别按某一次的具体名字写。
+fpga/zcu102_psddr/probe_soc100*
+#   ★2026-10-01 探针脚本自己写出来的 report(report_timing -file / pblock 利用率)——
+#     这一族也不入库。我刚把 timing_dwconv_path.rpt 提交进去了,**同一天第二次**
+#     漏产物(上一次是 probe_soc100more_run.txt)⇒ 新脚本一旦会写文件,先补 ignore。
+#   ★★2026-10-01 第三次漏产物之后换个写法:**按产物后缀写,不按脚本名字写**。
+#     前两次我加的是 probe_soc100* / probe_soc87* / probe_soc90* / probe17* —— 按名字加,
+#     下一个探针叫 probe_clkout0 就又漏了(当天第三次)。产物的后缀只有三种,穷尽得了;
+#     而名字是无穷的。⚠ 注意**不能**写 probe_*:那会把入库的 probe_*.tcl 脚本也忽略掉。
+fpga/zcu102_psddr/*.log
+fpga/zcu102_psddr/*.jou
+fpga/zcu102_psddr/*_run.txt
+fpga/zcu102_psddr/stage_*.txt
+fpga/zcu102_psddr/*.out
+fpga/zcu102_psddr/.Xil/
+#     ☆例外:`corner_probe_run.txt`(2026-12-04 起在 archive/timing_2026-10/ 下)是**故意入库**的 —— 它是 §9.55 那组换角数字
+#       (慢角 −1.391/1664 vs 快角 +2.201/0)的原始证据。已入库的文件不受 ignore 影响,
+#       这里写明是为了下一个人别把它当漏网的产物删掉。
+fpga/zcu102_psddr/timing_*.rpt
+fpga/zcu102_psddr/zcu102_deit_soc100_clean.bit
+fpga/zcu102_psddr/post_*_deit_soc100_clean.*
+fpga/zcu102_psddr/pblock_*.rpt
+fpga/zcu102_psddr/zcu102_llm_soc100*.bit
+fpga/zcu102_psddr/post_*_llm_soc100*.*
+fpga/zcu102_psddr/zcu102_llm_wtbuf1*.bit
+fpga/zcu102_psddr/post_*_llm_wtbuf1*.rpt
+fpga/zcu102_psddr/post_*_llm_wtbuf1*.dcp
+
+# GUI「注册新算子 / 从 JSON 导入」写的本机注册表(2026-11-24 起不入库:导入一次就改动入库文件,见 gui/custom_ops.py)
+gui/custom_ops.json
+# models/mx/qwen_mx4_gptq.py 用的 WikiText-2 文本(从 HuggingFace 取,不入库)
+models/mx/data/
+
+# 构建 / 板测时落在源码树里的副产物(2026-12-03 补):Vivado 批处理的标准输出、拥塞报告、ILA 探针表、VIO 转储
+fpga/**/build_*.out
+fpga/**/iter_*_CongestedCLBsAndNets.txt
+fpga/**/bwtest/*.ltx
+fpga/**/bwtest/vio_dump*.txt
+
+# ---- 示例命令的输出目录(README / doctor / quickstart 的例子都写到这里,不进仓库)----
+/work/
+
+# run_cnn_ps.ps1 的构建目录(cnn_pso_<档>/、<档>_pso/)和测量 / 实验构建的子目录(tier_*/、pdw_lat/):bit、dcp、报告、日志、IP 中间件
+fpga/zcu102_psddr/cnn_pso_*/
+fpga/zcu102_psddr/*_pso/
+fpga/zcu102_psddr/tier_*/
+fpga/zcu102_psddr/pdw_lat/
+# board/mbv2 的逐层对拍工具抓到的串口输出、层 trace、烧 bit 日志
+fpga/zcu102_psddr/board/mbv2/out/

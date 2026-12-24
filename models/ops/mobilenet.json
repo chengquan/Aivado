@@ -1,0 +1,107 @@
+{
+ "__doc__": "CSR-contract specs for MobileNetV2 on the Aivado CNN bit (convint8 + pool are the only operators in it -- built with DISABLE_CONV/DISABLE_ELEM/DISABLE_MATRIX). Derived from the board-verified ops/vgg.json and ops/convint8.json; see the per-op doc for what changed.",
+ "ops": [
+  {
+   "name": "run_ci8_pc",
+   "ret": "void",
+   "op": "convi8",
+   "profile": "conv_pc",
+   "prof": "p_conv",
+   "timeout": "200000000",
+   "on_timeout": "uart_puts(\"[ci8 TIMEOUT] cfg_err=\"); uart_puthex(CONVI8_RD(CFG_ERR)); uart_puts(\"\\n\"); for(;;){}",
+   "prologue": [
+    "g_nb++;"
+   ],
+   "args": "uint32_t in_base,uint32_t wt_base,uint32_t out_base,int CHIN,int CHOUT,int Hin,int Win,int Hstride,int HOstride,int Kx,int Ky,int Sx,int Sy,int Px,int Py,int relu,int split,uint32_t param_base,uint32_t res_base",
+   "derived": ["int CHIN_PAD=((CHIN+C8_TIN-1)/C8_TIN)*C8_TIN, CHOUT_PAD=((CHOUT+C8_POUT-1)/C8_POUT)*C8_POUT;", "int WT_CHIN_DT_TIN=((CHIN+C8_TIN-1)/C8_TIN), WT_BITS=Kx*Ky*CHOUT_PAD*(WT_CHIN_DT_TIN*C8_TIN)*C8_WTDW;", "int HOUT=(Hin+2*Py-Ky)/Sy+1, WOUT=(Win+2*Px-Kx)/Sx+1;"],
+   "csr": [
+    ["CHIN", "CHIN_PAD"],
+    ["WIN", "Win"],
+    ["HIN", "Hin"],
+    ["WOUT", "WOUT"],
+    ["HOUT", "HOUT"],
+    ["CHOUT", "CHOUT_PAD"],
+    ["EFFECT_PIXEL", "WOUT*HOUT"],
+    ["IN_BASE", "in_base"],
+    ["WT_BASE", "wt_base"],
+    ["WT_SIZE_BITS", "WT_BITS"],
+    ["OUT_BASE", "out_base"],
+    ["CHOUT_SPLIT_MINUS1", "split-1"],
+    ["ACT", "CI_REG16(relu,0)|CI_PCBIT"],
+    ["PAD", "ACC_FLD(CONVI8_PY, Py) | ACC_FLD(CONVI8_PX, Px)"],
+    ["STRIDE", "ACC_FLD(CONVI8_SX, Sx) | ACC_FLD(CONVI8_SY, Sy)"],
+    ["KERNEL", "ACC_FLD(CONVI8_KX, Kx) | ACC_FLD(CONVI8_KY, Ky)"],
+    ["REUSE", "(g_wt_reuse?0x1u:0u)|CI_DAT_REUSE_BIT"],
+    ["BN_BASE", "param_base"],
+    ["RESADD_BASE", "res_base"],
+    ["POST_RELU", "0"],
+    ["IN_SURFACE_STRIDE", "C8_PIN*Win*Hstride"],
+    ["IN_LINE_STRIDE", "C8_PIN*Win"],
+    ["OUT_SURFACE_STRIDE", "C8_POUT*WOUT*HOstride"],
+    ["OUT_LINE_STRIDE", "C8_POUT*WOUT"],
+    ["LAUNCH", "res_base ? 0x51Fu : 0x11Fu"]
+   ],
+   "start": [
+    "CONV"
+   ],
+   "doc": "per-channel-requant INT8 conv with full geometry and optional residual add. pc path (reg16 CI_PCBIT, reg26 param_base) from run_ci8_pc_r; geometry/relu/res from run_ci8. res_base=0 disables the add. Hstride/HOstride are the input/output channel-group strides in ROWS; pass Hin/HOUT for a whole image, or the full image height when running one row-strip at a time. split = CHout split passes (reg14 = split-1): reg12 is the WHOLE layer's weight size and the operator stages it in the 256KB weight buffer, so a layer whose weights exceed that must be split or the operator never completes. cache_guard: dcache_flush is a whole-cache operation, so with thousands of tiled calls per image the driver hoists it to once per layer and sets g_cache_hoisted.",
+   "cache_guard": "!g_cache_hoisted",
+   "__note_reg25": [
+    "reg25: [0]=dma_wt_reuse(VGG 的权重驻留跨图批) [1]=dma_dat_reuse(跳过激活 DMA,复用缓冲里那份)。",
+    "CI_DAT_REUSE_BIT 默认展开成 0u —— 编译器直接折叠掉,所以默认构建的二进制【逐字节不变】",
+    "(md5 33cd33e46e21e1158e64a116c92f5e3e)。只有 -DFUSE_DRYRUN 才把它接到 g_dat_reuse 上。",
+    "FUSE_DRYRUN 的用途:在【交付 bit】上跑融合的【调用模式】(一个输出组一次调用 + dat_reuse),",
+    "  但输出照旧落 DRAM、dw 层照旧独立跑。这样量到的 tot_cyc 增量 = 纯粹的「多出来的调用开销」,",
+    "  不含任何流量变化 —— 融合收益侧和成本侧就能分开量,不用靠估。"
+   ]
+  },
+  {
+   "name": "run_gap",
+   "ret": "void",
+   "op": "pool",
+   "profile": "pool",
+   "prof": "p_pool",
+   "timeout": "40000000",
+   "on_timeout": "uart_puts(\"[pool TIMEOUT]\\n\"); for(;;){}",
+   "args": "uint32_t in_base,uint32_t out_base,int CHIN,int H,int W,int K",
+   "derived": [
+    "int KX=K,KY=K,SX=K,SY=K,P_left=0,P_up=0,P_right=0,P_down=0;",
+    "int WOUT=(W-KX)/SX+1, HOUT=(H-KY)/SY+1, overlap_x=KX-SX, overlap_y=KY-SY;",
+    "int max_ow=(POOL_1D_DEP-KX)/SX+1, split_w=(WOUT+max_ow-1)/max_ow;",
+    "int fwo,fwi,mwo,mwi,lwo,lwi;",
+    "if(split_w==1){ fwo=WOUT; fwi=W; } else { fwo=max_ow; fwi=(fwo-1)*SX+KX-P_left; }",
+    "mwo=max_ow; mwi=max_ow*SX+overlap_x;",
+    "if((WOUT-fwo)%mwo==0){ split_w=(WOUT-fwo)/mwo+1; lwo=mwo; } else { split_w=(WOUT-fwo)/mwo+2; lwo=(WOUT-fwo)%mwo; }",
+    "if(split_w==1){ lwi=fwi; lwo=fwo; } else { lwi=W-fwi+overlap_x-(split_w-2)*(mwi-overlap_x); }",
+    "int m1=mwo*KX, f1=fwo*KX-P_left, l1;",
+    "if(lwi>=(KX+(lwo-1)*SX)){ l1=lwo*KX; P_right=0; } else { P_right=(KX+(lwo-1)*SX)-lwi-(split_w==1?P_left:0); l1=lwo*KX-P_right; }",
+    "int split_h=HOUT, fhi=KY-P_up, mhi=KY, lhi=H-fhi+KY-SY-(split_h-2)*SY; if(lhi>mhi) lhi=mhi;"
+   ],
+   "csr": [
+    ["IN_BASE", "in_base"],
+    ["IN_SURFACE_STRIDE", "POOL_PIX*W*H"],
+    ["IN_LINE_STRIDE", "POOL_PIX*W"],
+    ["OUT_BASE", "out_base"],
+    ["OUT_SURFACE_STRIDE", "POOL_PIX*WOUT*HOUT"],
+    ["OUT_LINE_STRIDE", "POOL_PIX*WOUT"],
+    ["CH_DIV_TOUT", "(CHIN+POOL_TOUT-1)/POOL_TOUT"],
+    ["H_OUT", "HOUT"],
+    ["KERNEL", "ACC_FLD(POOL_KX, KX) | ACC_FLD(POOL_SX, SX)"],
+    ["PAD", "ACC_FLD(POOL_P_LEFT, P_left) | ACC_FLD(POOL_P_UP, P_up) | ACC_FLD(POOL_P_DOWN, P_down) | ACC_FLD(POOL_P_RIGHT, P_right)"],
+    ["WIDTH_IN", "ACC_FLD(POOL_FIRST_WIDTH_IN, fwi) | ACC_FLD(POOL_MIDDLE_WIDTH_IN, mwi)"],
+    ["LAST_WIDTH_IN", "lwi"],
+    ["WIDTH_OUT", "ACC_FLD(POOL_FIRST_WIDTH_OUT, fwo) | ACC_FLD(POOL_MIDDLE_WIDTH_OUT, mwo)"],
+    ["LAST_WIDTH_OUT", "lwo"],
+    ["RD1D", "ACC_FLD(POOL_FIRST_1D_RD_NUM, f1) | ACC_FLD(POOL_MIDDLE_1D_RD_NUM, m1) | ACC_FLD(POOL_LAST_1D_RD_NUM, l1)"],
+    ["SPLIT", "ACC_FLD(POOL_SPLIT_W_NUM, split_w) | ACC_FLD(POOL_SPLIT_H_NUM, split_h)"],
+    ["HEIGHT_IN", "ACC_FLD(POOL_FIRST_HEIGHT_IN, fhi) | ACC_FLD(POOL_MIDDLE_HEIGHT_IN, mhi)"],
+    ["LAST_HEIGHT_IN", "lhi"],
+    ["OVERLAP", "ACC_FLD(POOL_OVERLAP_X, overlap_x) | ACC_FLD(POOL_OVERLAP_Y, overlap_y)"],
+    ["OUT_BITS", "1"],
+    ["AVG", "(1<<8)/(KX*KY)"],
+    ["START", "POOL_METHOD"]
+   ],
+   "doc": "average pool with a square KxK window (pooling_method=2). The engine computes avg = (sum * ONE_DIV) >> 8 with ONE_DIV = 256/(KX*KY) -- an INTEGER reciprocal, so for K=7 it divides by 51.2, not 49. Fold the residual factor into the next layer's per-channel requant scale; do not assume a true mean."
+  }
+ ]
+}

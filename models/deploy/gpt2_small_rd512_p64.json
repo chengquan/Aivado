@@ -1,0 +1,32 @@
+{
+  "name": "gpt2-small-124m",
+  "port": "COM12",
+  "baud": 1000000,
+  "bit": "fpga/zcu102_psddr/zcu102_gpt2_rd512_pso.bit",
+  "bit_md5": "",
+  "bit_build": "cd fpga/zcu102_psddr && vivado -mode batch -source build_gpt2_rd512_pso.tcl   (= 交付的 zcu102_gpt2_pso.bit 那套宏集 + ACC_GEMM_WT_RD512;GEMM 的 F2W + FP16 权重一拍两行、经 HP2 / HP3;或 powershell -File fpga/zcu102_psddr/run_cnn_ps.ps1 -Cfg gpt2_rd512)",
+  "prog": "sdk/baremetal/build/acc_gpt2_p64.bin",
+  "go": "0x80000000",
+  "until": "GPT2 done",
+  "cap_sec": 120,
+  "selftest": false,
+  "loads": [
+    {
+      "tag": "weights",
+      "file": "models/gpt2_hw16.bin",
+      "addr": "0xC0000000",
+      "skippable": true
+    }
+  ],
+  "golden": "提示 = 规格 acc_gpt2.json 的 prompt64_ids(63 个 token),-DPROMPT64 只生成 1 个 token:1598(models/mx/mx_golden.py 的同一套参考,FP16 和 MX 都是它;top-1 与 top-2 差 0.323 / 0.280)。板上量的是 [TTFT_RAW cycles=](T = 63 的预填充,片上原始拍数)",
+  "expect": [
+    "gen id=1598"
+  ],
+  "firmware_build": "python3 models/gen_llm_firmware.py models/fw_specs/llm/acc_gpt2.json && bash sdk/baremetal/build_qwen.sh acc_gpt2 '-DBOARD -DNO_SETTLE -DMULTITILE -DKV_CACHE -DTOUT16 -DUART_BIT_DIV=99 -DHW_RESID -DRED_MAX=512 -DKV_KT -DHW_ARGMAX -DHW_ELEM_GELU_NEW -DPROMPT64' acc_gpt2_p64",
+  "firmware_md5": "2d6ab01902c6457b0fd773d66accc021",
+  "firmware_md5_note": "用 firmware_build 那条命令、WSL + xPack riscv-none-elf-gcc 14.2.0-3 编出来的值(2026-12-10,分支 dse-valid);同一次编出来的交付固件 md5 不变(模板里加的 MX_CHUNK 在 #ifdef 里)。",
+  "bit_program": "AIVADO_BIT_OVERRIDE=fpga/zcu102_psddr/zcu102_gpt2_rd512_pso.bit xsct fpga/zcu102_psddr/board/load_sd_any.tcl gpt2   (灌 gpt2_hw16 权重、烧 rd512 这颗;或先 load_sd_any.tcl gpt2 再 reprogram_keep_weights.tcl gpt2 fpga/zcu102_psddr/zcu102_gpt2_rd512_pso.bit)",
+  "verified": "pending-rebuild(DSE 排序实验的研究 bit,docs/重建清单-2026-12-09.md「排序实验」):还没建、没上板;建好后填 bit_md5,按 fpga/zcu102_psddr/board/run_all_manifests.ps1 -Ranking 上板。",
+  "first_time": "Weights (gpt2_hw16.bin, 328MB) load ONCE and then persist across bit/ELF swaps -- afterwards always deploy with --skip-weights. Preferred: SD fast-load, `xsct fpga/zcu102_psddr/board/load_sd_any.tcl gpt2` (~1 min); it also programs the matching bit. It checks the copier's full-byte sum32 against c7ede98f (== `python fpga/zcu102_psddr/board/blob_sum.py models/gpt2_hw16.bin`) and refuses to program the bit on a mismatch. Equivalent but slower: full JTAG, `xsct fpga/zcu102_psddr/board/load_jtag_any.tcl gpt2` (~26 min). Both paths were board-verified to the same golden on 2026-09-06.",
+  "note": "**不是交付件**:DSE 硬件排序实验(改进清单第 53 条,2026-12-10 定的是完整档;docs/rtl-cleanup/2026-12-10-dse-validation.md §8)的研究清单。板上那一步的名字、DSE 事先登记的预测见 models/dse_validation_prereg.json 的 ranking 段。FP16、GEMM 一拍两行(DSE 对 GPT-2 排第 4)。和 gpt2_small_rd512.json 只差固件 -DPROMPT64(同 gpt2_small_p64 那个 .bin)。"
+}

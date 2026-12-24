@@ -1,0 +1,7 @@
+# W4A16 INT4 (G=128, symmetric per-out-channel per-in-group) on-board golden.
+# RAW prompt "The capital of France is" ids [785,6722,315,9625,374].
+# Reconstructed from qwen_hw_int4.bin (HW-faithful dequant): INT4 lm_head classifier + FP16 embed lookup.
+# first token 12095 " Paris" (== FP16 golden); greedy diverges after (equally-valid continuation).
+first_token 12095
+greedy [12095, 13, 576, 6722, 315, 15344, 374, 21718]
+decoded " Paris. The capital of Italy is Rome"

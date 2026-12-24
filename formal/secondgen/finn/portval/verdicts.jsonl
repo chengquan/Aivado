@@ -1,0 +1,50 @@
+{"id": "pv00_MVAU", "op": "MVAU", "n_out": 16, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true}
+{"id": "pv01_MVAU", "op": "MVAU", "n_out": 16, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true}
+{"id": "pv02_MVAU", "op": "MVAU", "n_out": 16, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true}
+{"id": "pv03_MVAU", "op": "MVAU", "n_out": 16, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true}
+{"id": "pv04_MVAU", "op": "MVAU", "n_out": 16, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true}
+{"id": "pv05_MVAU", "op": "MVAU", "n_out": 16, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true}
+{"id": "pv06_MVAU", "op": "MVAU", "n_out": 16, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true}
+{"id": "pv07_MVAU", "op": "MVAU", "n_out": 16, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true}
+{"id": "pv08_MVAU", "op": "MVAU", "n_out": 16, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true}
+{"id": "pv09_MVAU", "op": "MVAU", "n_out": 16, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true}
+{"id": "pv10_VVAU", "op": "VVAU", "n_out": 300, "n_undef": 0, "diffs": [[0, -1, 1], [1, -1, 1], [3, -1, 1], [5, -1, 1], [8, -1, 1], [11, -1, 1], [12, -1, 1], [13, -1, 1]], "verdict": "mismatch", "n_diff": 113, "python_eq": true, "model_eq": true}
+{"id": "pv11_VVAU", "op": "VVAU", "n_out": 300, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true}
+{"id": "pv12_VVAU", "op": "VVAU", "n_out": 300, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true}
+{"id": "pv13_VVAU", "op": "VVAU", "n_out": 600, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true}
+{"id": "pv14_VVAU", "op": "VVAU", "n_out": 600, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true}
+{"id": "pv15_VVAU", "op": "VVAU", "n_out": 300, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true}
+{"id": "pv16_VVAU", "op": "VVAU", "n_out": 300, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true}
+{"id": "pv17_VVAU", "op": "VVAU", "n_out": 300, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true}
+{"id": "pv18_Thresholding", "op": "Thresholding", "n_out": 6, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true, "prep_eq": true}
+{"id": "pv19_Thresholding", "op": "Thresholding", "verdict": "rejected", "msg": "ValueError: Thresholding_hls_0: every threshold is always or never met over the input range, so the output is constant"}
+{"id": "pv20_Thresholding", "op": "Thresholding", "verdict": "rejected", "msg": "ValueError: Thresholding_hls_0: every threshold is always or never met over the input range, so the output is constant"}
+{"id": "pv21_Thresholding", "op": "Thresholding", "n_out": 24, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true, "prep_eq": true}
+{"id": "pv22_Thresholding", "op": "Thresholding", "n_out": 16, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true, "prep_eq": true}
+{"id": "pv23_Thresholding", "op": "Thresholding", "n_out": 64, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true, "prep_eq": true}
+{"id": "pv24_Thresholding", "op": "Thresholding", "verdict": "rejected", "msg": "ValueError: Thresholding_hls_0: every threshold is always or never met over the input range, so the output is constant"}
+{"id": "pv25_Thresholding", "op": "Thresholding", "n_out": 64, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true, "prep_eq": true}
+{"id": "pv26_Requant", "op": "Requant", "n_out": 16, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true}
+{"id": "pv27_Requant", "op": "Requant", "n_out": 16, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true}
+{"id": "pv28_Requant", "op": "Requant", "n_out": 16, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true}
+{"id": "pv29_Requant", "op": "Requant", "n_out": 16, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true}
+{"id": "pv30_Requant", "op": "Requant", "n_out": 32, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true}
+{"id": "pv31_Requant", "op": "Requant", "n_out": 32, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true}
+{"id": "pv32_ElementwiseBinary", "op": "ElementwiseBinary", "n_out": 1536, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true}
+{"id": "pv33_ElementwiseBinary", "op": "ElementwiseBinary", "n_out": 1536, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true}
+{"id": "pv34_ElementwiseBinary", "op": "ElementwiseBinary", "n_out": 10752, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true}
+{"id": "pv35_ElementwiseBinary", "op": "ElementwiseBinary", "n_out": 1536, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true}
+{"id": "pv36_ElementwiseBinary", "op": "ElementwiseBinary", "n_out": 10752, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true}
+{"id": "pv37_ElementwiseBinary", "op": "ElementwiseBinary", "n_out": 1536, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true}
+{"id": "pv38_GlobalAccPool", "op": "GlobalAccPool", "n_out": 64, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true}
+{"id": "pv39_GlobalAccPool", "op": "GlobalAccPool", "n_out": 64, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true}
+{"id": "pv40_GlobalAccPool", "op": "GlobalAccPool", "n_out": 64, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true}
+{"id": "pv41_GlobalAccPool", "op": "GlobalAccPool", "n_out": 64, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true}
+{"id": "pv42_Pool", "op": "Pool", "n_out": 4, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true}
+{"id": "pv43_Pool", "op": "Pool", "n_out": 36, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true}
+{"id": "pv44_Pool", "op": "Pool", "n_out": 36, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true}
+{"id": "pv45_Pool", "op": "Pool", "n_out": 4, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true}
+{"id": "pv46_Pool", "op": "Pool", "n_out": 9, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true}
+{"id": "pv47_Pool", "op": "Pool", "n_out": 12, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true}
+{"id": "pv48_Pool", "op": "Pool", "n_out": 36, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true}
+{"id": "pv49_Pool", "op": "Pool", "n_out": 64, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true}

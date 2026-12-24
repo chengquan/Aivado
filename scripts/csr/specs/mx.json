@@ -1,0 +1,46 @@
+{
+  "spec": "aivado-csr/1",
+  "op": "mx",
+  "version": 1,
+  "rtl_dir": "src/operator/ops/mx",
+  "desc": "MX 权重 x FP16 激活的矩阵-向量乘(权重 MXINT8 / MXFP4,构建时可加 NVFP4,由 FMT.wt_fmt 选)。起跑检查(在 mx_fsm,不合规就置 err、不起跑):K、N 不为 0,K 是 64 的倍数且 <= KMAX,N 是 16 的倍数;三个首地址和四个步长 32 字节对齐(读口 512 位时权重流首地址 64 字节对齐);NT = 0 当 1。",
+  "subfuncs": [
+    {"code": 0, "name": "gemv", "desc": "唯一功能"}
+  ],
+  "fmt_set": {"act": ["FP16"], "wt": ["MXINT8", "MXFP4"], "out": ["FP16"]},
+  "status": [
+    {"name": "engine_err", "index": 0, "desc": "引擎报的错(STATUS.err 是它们的或)",
+     "fields": [{"name": "fmt_err", "lsb": 0, "width": 1, "desc": "格式错", "legacy": {"name": "err_i", "reg": 1, "lsb": 1, "where": "MX"}},
+       {"name": "int_err", "lsb": 1, "width": 1, "desc": "整数溢出", "legacy": {"name": "ierr_i", "reg": 1, "lsb": 2, "where": "MX"}}]}
+  ],
+  "groups": {
+    "addr": [
+      {"name": "act_base", "index": 0, "desc": "激活(FP16)首地址",
+       "fields": [{"name": "act_base", "lsb": 0, "width": 32, "legacy": {"name": "act_base", "reg": 2, "lsb": 0, "where": "MX"}}]},
+      {"name": "wt_base", "index": 1, "desc": "权重流首地址",
+       "fields": [{"name": "wt_base", "lsb": 0, "width": 32, "legacy": {"name": "wt_base", "reg": 3, "lsb": 0, "where": "MX"}}]},
+      {"name": "out_base", "index": 2, "desc": "输出(FP16)首地址",
+       "fields": [{"name": "out_base", "lsb": 0, "width": 32, "legacy": {"name": "out_base", "reg": 4, "lsb": 0, "where": "MX"}}]},
+      {"name": "act_gstride", "index": 3, "desc": "激活相邻两组的字节距离",
+       "fields": [{"name": "act_gstride", "lsb": 0, "width": 32, "legacy": {"name": "act_gstride", "reg": 9, "lsb": 0, "where": "MX"}}]},
+      {"name": "act_tstride", "index": 4, "desc": "激活相邻两个 token 的字节距离",
+       "fields": [{"name": "act_tstride", "lsb": 0, "width": 32, "legacy": {"name": "act_tstride", "reg": 10, "lsb": 0, "where": "MX"}}]},
+      {"name": "out_gstride", "index": 5, "desc": "输出相邻两组的字节距离",
+       "fields": [{"name": "out_gstride", "lsb": 0, "width": 32, "legacy": {"name": "out_gstride", "reg": 11, "lsb": 0, "where": "MX"}}]},
+      {"name": "out_tstride", "index": 6, "desc": "输出相邻两个 token 的字节距离",
+       "fields": [{"name": "out_tstride", "lsb": 0, "width": 32, "legacy": {"name": "out_tstride", "reg": 12, "lsb": 0, "where": "MX"}}]}
+    ],
+    "shape": [
+      {"name": "k", "index": 0, "desc": "归约长度",
+       "fields": [{"name": "k", "lsb": 0, "width": 32, "legacy": {"name": "K", "reg": 5, "lsb": 0, "where": "MX"}}]},
+      {"name": "n", "index": 1, "desc": "输出个数",
+       "fields": [{"name": "n", "lsb": 0, "width": 32, "legacy": {"name": "N", "reg": 6, "lsb": 0, "where": "MX"}}]},
+      {"name": "nt", "index": 2, "desc": "token 数",
+       "fields": [{"name": "nt", "lsb": 0, "width": 16, "desc": "写 0 当 1", "zero_as_one": true, "legacy": {"name": "NT", "reg": 8, "lsb": 0, "where": "MX"}}]}
+    ],
+    "mode": [
+      {"name": "out_scale", "index": 0, "if_fmt": {"wt": ["NVFP4"]},
+       "desc": "NVFP4 的张量缩放(FP32 位型):每个输出乘它一次(累加值留最高 26 位、丢掉的位并进最低位,乘完一次舍入到 FP16)"}
+    ]
+  }
+}

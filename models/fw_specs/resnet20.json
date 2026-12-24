@@ -1,0 +1,112 @@
+{
+  "name": "ResNet-20 (CIFAR-100, INT8, Aivado convint8 32x32)",
+  "family": "cnn_classifier",
+  "blob_magic": "R20B",
+  "hw": {
+    "tin": 32,
+    "tout": 32,
+    "wt_dw": 8,
+    "win_ci8": 262144,
+    "blob_base": "0x81000000",
+    "buffers": {
+      "H0": "0x80100000",
+      "H1": "0x80200000",
+      "A": "0x80300000",
+      "SKIP": "0x80400000"
+    }
+  },
+  "input": {
+    "h": 32,
+    "w": 32,
+    "cin_pad": 16
+  },
+  "stem": {
+    "cin": 16,
+    "cout": 16,
+    "k": 3,
+    "s": 1,
+    "p": 1,
+    "relu": 1
+  },
+  "blocks": [
+    {
+      "cin": 16,
+      "cout": 16,
+      "stride": 1,
+      "downsample": false,
+      "hin": 32
+    },
+    {
+      "cin": 16,
+      "cout": 16,
+      "stride": 1,
+      "downsample": false,
+      "hin": 32
+    },
+    {
+      "cin": 16,
+      "cout": 16,
+      "stride": 1,
+      "downsample": false,
+      "hin": 32
+    },
+    {
+      "cin": 16,
+      "cout": 32,
+      "stride": 2,
+      "downsample": true,
+      "hin": 32
+    },
+    {
+      "cin": 32,
+      "cout": 32,
+      "stride": 1,
+      "downsample": false,
+      "hin": 16
+    },
+    {
+      "cin": 32,
+      "cout": 32,
+      "stride": 1,
+      "downsample": false,
+      "hin": 16
+    },
+    {
+      "cin": 32,
+      "cout": 64,
+      "stride": 2,
+      "downsample": true,
+      "hin": 16
+    },
+    {
+      "cin": 64,
+      "cout": 64,
+      "stride": 1,
+      "downsample": false,
+      "hin": 8
+    },
+    {
+      "cin": 64,
+      "cout": 64,
+      "stride": 1,
+      "downsample": false,
+      "hin": 8
+    }
+  ],
+  "head": {
+    "gap": {
+      "h": 8,
+      "w": 8,
+      "ch": 64
+    },
+    "fc": {
+      "cin": 64,
+      "cout": 100
+    },
+    "ncls": 100
+  },
+  "op_specs": [
+    "ops/convint8.json"
+  ],
+  "build": "-DPROF -DCYC_PER_MS=100000"
+}

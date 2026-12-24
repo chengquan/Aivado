@@ -1,0 +1,37 @@
+{
+  "name": "Qwen2.5-0.5B-Instruct (FP16, RMSNorm+RoPE+SwiGLU, GQA causal decoder)",
+  "family": "transformer",
+  "subfamily": "qwen_decoder",
+  "layout_header": "qwen_layout.h",
+  "banner": "Qwen2.5-0.5B (generated)",
+  "prompt_ids": [
+    785,
+    6722,
+    315,
+    9625,
+    374
+  ],
+  "dims": {
+    "D": 896,
+    "NBLK": 24,
+    "NH": 14,
+    "HD": 64,
+    "KVD": 128,
+    "FFN": 4864,
+    "VOCAB": 151936,
+    "MAXTOK": 256,
+    "TMAX": 64
+  },
+  "variants": {
+    "norm": "rmsnorm",
+    "activation": "silu_swiglu",
+    "embed": "token_tied",
+    "attention": "causal_gqa",
+    "position": "rope",
+    "head": "lm_argmax",
+    "decode": "kv_cache_autoregressive"
+  },
+  "note": "GQA: 14 query heads / 2 kv heads (NREP=7). FP16 default; -DINT4W selects qwen_layout_int4.h. golden [785,6722,315,9625,374 -> 785,6722,315,9625]. Build DEFS default (build_qwen.sh) = HW_RMS/KV/KT/HW_ARGMAX/HW_SILU/ROPE_TAB (md5 51a43e6a).",
+  "op_specs": [],
+  "build": "-DINVAL_FENCE -DBOARD -DMULTITILE -DHW_RMS -DKV_CACHE -DKT_CACHE -DNO_SETTLE -DHW_ARGMAX -DHW_SILU -DROPE_TAB"
+}

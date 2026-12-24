@@ -1,0 +1,15 @@
+#!/bin/bash
+# stub makeinfo (texinfo not installed, no root): report a modern version and write a minimal
+# valid info file (install-info rejects empty files). Documentation is not needed for this build.
+if [ "$1" = "--version" ]; then echo "texi2any (GNU texinfo) 6.8"; exit 0; fi
+out=""; prev=""
+for a in "$@"; do
+  case "$prev" in -o|--output) out="$a";; esac
+  case "$a" in --output=*) out="${a#--output=}";; -o?*) out="${a#-o}";; esac
+  prev="$a"
+done
+if [ -z "$out" ]; then for a in "$@"; do case "$a" in *.texi|*.texinfo) out="$(basename "${a%.*}").info";; esac; done; fi
+[ -z "$out" ] && exit 0
+n=$(basename "$out" .info)
+printf 'This is %s, a placeholder written by a makeinfo stub (documentation not built).\n\nINFO-DIR-SECTION Stub\nSTART-INFO-DIR-ENTRY\n* %s: (%s).   Placeholder.\nEND-INFO-DIR-ENTRY\n\n\037\nFile: %s.info,  Node: Top,  Up: (dir)\n\nPlaceholder.\n' "$n" "$n" "$n" "$n" > "$out"
+exit 0

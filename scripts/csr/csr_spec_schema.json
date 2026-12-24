@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aivado-csr/1",
+  "title": "Aivado 算子寄存器描述(一个算子一份)",
+  "description": "scripts/gen_csr.py 读它,生成 <name>_csr.v、C 头文件和 markdown 寄存器表。固定寄存器 reg0..reg4(CTRL/STATUS/ID/CYCLES/FMT)由生成器自己加,这里不写;这里写只读状态组(reg5..15)和三个分组里的寄存器。规则见 docs/算子重构-模板与路线.md。文件名必须是 <name>.json。",
+  "type": "object",
+  "required": ["spec", "op", "version", "rtl_dir", "fmt_set", "groups"],
+  "additionalProperties": false,
+  "properties": {
+    "spec":    {"const": "aivado-csr/1"},
+    "op":      {"enum": ["conv", "gemm", "elem", "filter", "softmax", "ln", "chpool", "pool", "dw", "mx"],
+                "description": "算子 id(ID 寄存器 [7:0] 的编号由它定)"},
+    "name":    {"type": "string", "pattern": "^[a-z][a-z0-9_]*$",
+                "description": "模块 / 文件 / C 宏前缀;省略时等于 op。同一个 op 有两份布局时用它区分(conv 的 convfp / convi8)"},
+    "rtl_dir": {"type": "string", "description": "生成的 <name>_csr.v 放在仓库的哪个目录"},
+    "start_guard": {"type": "string",
+                "description": "给了就多一个输入 start_ok_i:起跑那一拍它为 0 则不起跑、置 err(和 FMT 不支持一样)。值是这个检查的说明"},
+    "version": {"type": "integer", "minimum": 0, "maximum": 255, "description": "寄存器布局版本,读 ID 寄存器 [15:8] 可见;布局变了就加一"},
+    "desc":    {"type": "string"},
+    "subfuncs": {
+      "description": "CTRL[7:4] 的取值表。只有一个功能的算子写一项 code 0。",
+      "type": "array",
+      "items": {"type": "object", "required": ["code", "name"], "additionalProperties": false,
+                "properties": {"code": {"type": "integer", "minimum": 0, "maximum": 15},
+                               "name": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+                               "desc": {"type": "string"}}}
+    },
+    "fmt_set": {
+      "description": "该算子支持的格式(格式名见 common/fmt/acc_fmt.vh 的位号)。生成 RTL 时作为参数 FMT_SET_ACT/WT/OUT 的默认值,DSE 可以按实例覆盖。",
+      "type": "object", "required": ["act", "wt", "out"], "additionalProperties": false,
+      "properties": {
+        "act": {"$ref": "#/$defs/fmtlist"},
+        "wt":  {"$ref": "#/$defs/fmtlist"},
+        "out": {"$ref": "#/$defs/fmtlist"}
+      }
+    },
+    "status": {
+      "description": "只读状态组:reg5..reg15(0x14..0x3C),index 0..10。值由引擎从同名输入端口给;字段不能有 reset / zero_as_one / tmr。",
+      "type": "array", "maxItems": 11, "items": {"$ref": "#/$defs/reg"}
+    },
+    "groups": {
+      "description": "三个分组,各最多 16 个寄存器:addr 从 0x40 起,shape 从 0x80 起,mode 从 0xC0 起。",
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "addr":  {"$ref": "#/$defs/reglist"},
+        "shape": {"$ref": "#/$defs/reglist"},
+        "mode":  {"$ref": "#/$defs/reglist"}
+      }
+    }
+  },
+  "$defs": {
+    "fmtlist": {"type": "array", "items": {"enum": ["INT4", "INT8", "FP16", "BF16", "FP8_E4M3", "FP8_E5M2", "FP20",
+                                                     "MXINT8", "MXFP8_E4M3", "MXFP8_E5M2", "MXFP6_E3M2", "MXFP6_E2M3",
+                                                     "MXFP4", "NVFP4"]}},
+    "reglist": {"type": "array", "maxItems": 16, "items": {"$ref": "#/$defs/reg"}},
+    "reg": {
+      "type": "object", "required": ["name", "index"], "additionalProperties": false,
+      "properties": {
+        "name":  {"type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "寄存器名;C 宏 <OP>_CSR_<NAME>"},
+        "index": {"type": "integer", "minimum": 0, "maximum": 15, "description": "组内序号;偏移 = 组基址 + 4*index"},
+        "desc":  {"type": "string"},
+        "tmr":   {"type": "boolean", "default": false,
+                  "description": "字段存成三模冗余(common_misc_tmr_reg),并多出输出 <字段>_tmr_mismatch"},
+        "if_fmt": {"type": "object", "additionalProperties": false,
+                   "properties": {"act": {"$ref": "#/$defs/fmtlist"}, "wt": {"$ref": "#/$defs/fmtlist"}, "out": {"$ref": "#/$defs/fmtlist"}},
+                   "description": "只给某些格式用的寄存器(例:mx 的 out_scale 只给 NVFP4):对应角色的掩码参数里有列出的任一格式时才存在,否则读 0、写无效,综合后没有触发器。不能和 tmr 一起用,也不能用在状态组"},
+        "fields": {
+          "description": "省略时整个寄存器是一个 32 位字段,名字同寄存器名。",
+          "type": "array",
+          "items": {
+            "type": "object", "required": ["name", "lsb", "width"], "additionalProperties": false,
+            "properties": {
+              "name":  {"type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "字段名 = 生成模块的输出端口名;一个算子内唯一"},
+              "lsb":   {"type": "integer", "minimum": 0, "maximum": 31},
+              "width": {"type": "integer", "minimum": 1, "maximum": 32},
+              "reset": {"type": "integer", "minimum": 0, "default": 0},
+              "zero_as_one": {"type": "boolean", "default": false, "description": "写 0 当 1 送出(如 dw 的 NG,老固件不写也能跑一组)"},
+              "desc":  {"type": "string"},
+              "legacy": {
+                "description": "迁移用:这个字段在 B4 之前的位置。只进 markdown 表末尾的「B4 之前的位置」,不进 RTL。",
+                "type": "object", "required": ["name", "reg", "lsb"], "additionalProperties": false,
+                "properties": {"name": {"type": "string"}, "reg": {"type": "integer"}, "lsb": {"type": "integer"},
+                               "where": {"type": "string", "description": "旧寄存器在哪个窗口 / 哪一段"}}
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

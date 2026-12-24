@@ -1,0 +1,49 @@
+{
+  "_doc": "固件规格(transformer):模型描述 + 每个部署清单一个变体。models/gen_llm_firmware.py 读它生成 sdk/baremetal/examples/<source>.c 和各清单的编译宏;字段含义见 docs/自动生成边界.md §3。",
+  "template": "qwen2_decoder",
+  "source": "acc_qwen",
+  "net": "models/nets/qwen05b.json",
+  "layout_header": "qwen_layout.h",
+  "banner": "Qwen2.5-0.5B",
+  "done_tag": "Qwen",
+  "prompt_text": "The capital of France is",
+  "prompt_ids": [785,6722,315,9625,374],
+  "prompt_fill": 24,
+  "ngen": 8,
+  "golden": {
+    "ids": [12095,13,1084,374,279,7772,3283,304],
+    "text": " Paris. It is the largest city in"
+  },
+  "variants": {
+    "qwen05b": {
+      "bin": "acc_qwen"
+    },
+    "qwen05b_rd512": {
+      "bin": "acc_qwen",
+      "note": "宽装载 bit(GEMM 读口 512 位):固件不看读口位宽,和交付清单是同一个 .bin"
+    },
+    "qwen05b_base": {
+      "bin": "acc_qwen_qwen05b_base",
+      "layout_header": "qwen_layout_qwen05b_base.h",
+      "note": "同结构的 Qwen2.5-0.5B base 权重(aivado new 生成的版图,EOS 不同)"
+    },
+    "qwen05b_mx": {
+      "bin": "acc_qwen_mx",
+      "weight_format": "mxint8",
+      "note": "全 MXINT8;DSE 选 MX 读口 512 位 → qwen_layout_mx512.h"
+    },
+    "qwen05b_mx_nv4": {
+      "bin": "acc_qwen_mx_nv4",
+      "weight_format": ["mxint8","nvfp4"],
+      "note": "gate/up NVFP4、其余 MXINT8 → qwen_layout_mx_nv4.h"
+    },
+    "qwen05b_base_mx": {
+      "bin": "acc_qwen_mx_qwen05b_base",
+      "golden": {"ids": [12095, 13, 1084, 374, 279, 6722, 315, 9625], "note": "models/mx/mx_golden.py qwen_base 的 8 个 token(\" Paris. It is the capital of France\");FP16 版 12095,13,1084,374,279,7772,3283,304,第 6 步起不同。最小的 top-1 与 top-2 差 0.031(第 3 步);FP16 固件在板上挺过了 0.014(第 6 步)"},
+      "net": "models/nets/qwen05b_base.json",
+      "weight_format": "dse",
+      "layout_header": "qwen_layout_mx512_qwen05b_base.h",
+      "note": "Qwen2.5-0.5B base 的 MX 版:DSE 的精度搜索按 base 自己量的困惑度(qwen05b_base.json 的 precision 段)选全 MXINT8、MX 读口 512 位;版图是 base 权重打的(和 qwen_layout_mx512.h 只差 EOS),bit 同 qwen05b_mx"
+    }
+  }
+}

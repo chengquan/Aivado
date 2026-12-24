@@ -1,0 +1,32 @@
+{
+  "name": "vgg16-cifar100-t32",
+  "port": "COM12",
+  "baud": 1000000,
+  "bit": "fpga/zcu102_psddr/zcu102_cnn_pso_p32b512.bit",
+  "bit_md5": "0e8788e6ab9835e810dc687370dcc3b6",
+  "bit_build": "cd fpga/zcu102_psddr && vivado -mode batch -source build_cnn_pso_p32b512.tcl   (或 powershell -File fpga/zcu102_psddr/run_cnn_ps.ps1 -Cfg p32b512 -Plat only,bit 出在 cnn_pso_p32b512/ 子目录里)",
+  "prog": "sdk/baremetal/build/acc_vgg16_pc_t32_b512_hwcnt.bin",
+  "go": "0x80000000",
+  "until": "VGG-PC feat",
+  "cap_sec": 120,
+  "selftest": true,
+  "loads": [
+    {
+      "tag": "blob",
+      "file": "models/vgg16_pc_t32_4k.bin",
+      "addr": "0x81000000",
+      "skippable": true
+    }
+  ],
+  "golden": "VGG-PC feat byte-exact: 2/2 -> PASS (512-dim conv features of the first NRUN images == golden)",
+  "expect": [
+    "VGG-PC feat byte-exact: 2/2  ->  PASS"
+  ],
+  "firmware_build": "bash sdk/baremetal/build_qwen.sh acc_vgg16_pc_t32 '-DDATREUSE=1 -DWT_CACHE_BYTES=524288 -DPROF -DHW_CNT -DCYC_PER_MS=100000' acc_vgg16_pc_t32_b512_hwcnt   (MUST build in WSL)",
+  "firmware_md5": "e0353ba9f21449b5d2df46058127a31d",
+  "firmware_md5_note": "测时版(交付选项 -DDATREUSE=1,加 -DPROF -DHW_CNT -DCYC_PER_MS=100000,和 vgg16_buf512.json 那份 64×32 测时固件同一套计时宏):一次跑完给出 2/2 逐字节判据、[TCLKRAW tot_cyc=…] 的总拍数(÷2 = 每张)和逐层 HC 计数器;-DCYC_PER_MS 只让 ms 那几行按 100 MHz 换算,拍数不受影响。NRUN 用缺省 2,判据和交付的 vgg16_t32.json 相同。交付那颗(p32,256 KB)的对照用同样的选项、只把 -DWT_CACHE_BYTES 换成 262144 的那一份(build_qwen.sh acc_vgg16_pc_t32 '-DDATREUSE=1 -DWT_CACHE_BYTES=262144 -DPROF -DHW_CNT -DCYC_PER_MS=100000' acc_vgg16_pc_t32_hwcnt,它的 md5 记在 fpga/zcu102_psddr/board/run_all_manifests.ps1);两份 .bin 只差一个字节(切批常数),在同一次上板里连着跑(该脚本的 vgg16_t32_timed、vgg16_t32_buf512 两步)。",
+  "bit_program": "xsct fpga/zcu102_psddr/board/boot_ps_program.tcl fpga/zcu102_psddr/zcu102_cnn_pso_p32b512.bit   (FSBL 拉起 PS-DDR,再烧 bit;之后 deploy 经串口把程序和数据写进 PS-DDR)",
+  "verified": "2026-12-07 晚板验(bit 从 2c3289d8 的 src 建,post-route WNS +0.165 ns,BRAM 154.5 个 tile;fpga/zcu102_psddr/board/run_all_manifests.ps1 跑,日志 formal/board/data-2026-12-07/buf32/,记录 docs/改进清单-2026-12-01.md 第 20 节):feat byte-exact 2/2;913,282 拍 / 张,同一次上板交付的 256 KB 那颗 971,602,快 6.0%(DSE 估 5.5%)(verdict PASS)。",
+  "blob_build": "models/vgg16_pc_t32_4k.bin = the t32 pack realigned by models/realign_blob_4k.py (4KB-aligned segments)",
+  "note": "**不是交付件**:VGG-16 在 32×32 阵列上配 512 KB 权重缓存(交付的 vgg16_t32.json 那颗 p32 是 256 KB = RTL 缺省)。2026-12-07 重标后的 DSE 在 32×32 上给 VGG-16 选 512 KB(估 869,450 拍 / 张;256 KB 920,224,1 MB 880,398),但 32×32 换缓存从没在板上比过,512 KB 更快是外推(docs/DSE-逐算子标定.md §5.4.12 ⑦)。这份清单用来在板上比两档缓存:bit 只差 WT_BUF_LOG2_OVR=22(交付不写,缺省 21),激活缓存同为默认;固件同一份源码,按 512 KB 切批(-DWT_CACHE_BYTES=524288;13 层的调用次数 1,1,1,1,1,2,2,3,8,8,8,8,8 共 52 次,256 KB 时 1,1,1,1,2,3,3,8,16,16,16,16,16 共 100 次)。权重包、装载地址、判据和 vgg16_t32.json 相同。models/dse_to_build.py 的 CNN_RECIPES 没有登记这颗,上板比完再决定。"
+}

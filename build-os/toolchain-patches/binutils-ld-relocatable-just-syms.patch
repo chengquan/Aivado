@@ -1,0 +1,24 @@
+ld: don't abort on non-object inputs in a relocatable link (`ld -r -R <executable>`)
+
+Linux 5.4 builds arch/riscv/kernel/vdso/vdso-syms.o with
+    ld -melf32lriscv -r -R vdso-dummy.o -o vdso-syms.o
+where vdso-dummy.o is an ET_EXEC used only for its symbols (-R = just-symbols).
+Since the object-only-section support, binutils (seen in 2.47, still in master
+2026-12) classifies that input as lto_non_object and hits `default: abort ()`:
+    ld: internal error: aborting at ldlang.c:... in cmdline_check_object_only_section
+A non-object input has nothing to put in an object-only section, so skip it.
+Applied by build-os/Makefile (build_gcc_linux) before configure; build-os/_ld.sh
+rebuilds just ld for a toolchain that was built without it.
+
+--- a/ld/ldlang.c
++++ b/ld/ldlang.c
+@@ -11465,6 +11465,9 @@ cmdline_check_object_only_section (bfd *abfd, bool lto)
+ 	case lto_non_ir_object:
+ 	  cmdline_object_only_list_append (cmdline_is_bfd_enum, abfd);
+ 	  break;
++	case lto_non_object:
++	  /* e.g. an executable given with -R (just symbols): nothing to add.  */
++	  break;
+ 	case lto_slim_ir_object:
+ 	case lto_fat_ir_object:
+ 	  break;

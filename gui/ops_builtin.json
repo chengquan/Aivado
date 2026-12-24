@@ -1,0 +1,603 @@
+{
+ "__doc__": [
+  "内置五算子(conv/convint8/elem/matrix/pool)的【唯一真相源】(2026-07 起,内置也走 JSON)。",
+  "formats:每个算子四个角色 act / wt / out / wt_scale 的格式全集,名字同 src/operator/common/fmt/acc_fmt.vh(INT8、FP16、MXINT8、BLK32 …)。键是 CSR 寄存器表名(scripts/csr/specs/<名>.json):单算子的单位就是它自己,算子组 / 融合壳按 gen.ctrl_ports 的 op。",
+  "  全集里只列 RTL 真能编进去的;default 是交付的选择(没写 default 或没写某个角色 = 全集),要等于 RTL 参数的默认值和 CSR 规格的 fmt_set。wt_scale 只对有权重的算子写。",
+  "fmt_params:全集多于一项、建 bit 时能裁的角色 → 例化参数名 param、平铺顶层用的宏 macro、声明 WT_FMT_SUPPORTED(权重缩放 wt_scale 是 WT_SCALE_SUPPORTED)的壳文件 rtl。",
+  "  选的集合等于 default 时生成器什么都不写(交付 bit 的宏集不变);不等时写 <macro>=16'hXXXX(models/dse_to_build.py 的 fmt_defines)。",
+  "DSE 的配方(models/precision_formats.json 的 formats)也按这四个角色写:算子能执行配方 = 配方的四个角色都在它的全集里(models/dse.py 的 op_formats)。",
+  "  scripts/check_fmt_decl.py(check_all 的 fmt-decl)核对本表、RTL、CSR 规格、配方四处一致。",
+  "  生成器(gen_acc_top.py --fmt)把选的掩码写成例化参数 .<param>(16'hXXXX);导出器从构建宏里认出 <macro>=… 再交给生成器,所以导出的结构顶层不靠全局宏。",
+  "node.axi_dw:M_AXI 数据宽是固定值的算子(mx 只支持 256)在节点上照这个显示,不按 Tout 算。",
+  "GUI 启动/生成器/导出 都从本文件构建内置算子定义,程序里不再硬编码。三段结构:",
+  "  node   —— GUI 节点(名称/旋钮/缓存档位/子功能复选框/提示文案);",
+  "  gen    —— 生成器 OP_LIBRARY 条目(例化模板所需字段:mod/inst/参数名/mems);",
+  "  export —— 导出归档(src_dir + MCIF 认领 hint + tb 目录 + 裸机驱动前缀)。",
+  "★缺省推导(2026-07-08 精简,写了显式值则优先):",
+  "  export.out   = op_<key>;export.mod = gen.mod;",
+  "  export.shell = <src_dir>/<mod>.v(壳文件名 = 壳模块名 <op>_shell;src_dir 是列表时取第一项);",
+  "  node 的 SRAM 提示缺省由 gen.mems 自动格式化(写 hints.mem 可覆盖补充说明);",
+  "  空列表字段(subfuncs/cache_spec/conflict_keys/mems)可整个省略;",
+  "  CSR 窗口不在本文件配置——由分配器按画布顺序/节点「CSR 窗口」下拉决定。",
+  "共享派生:MEM_OF_OP 由 gen.mems 的 idx 推导;BUILTIN_KEYS/BUILTIN_MEM_IDX 同源推导。",
+  "改内置算子定义 → 只改这里;新增自定义算子 → 用 gui/custom_ops.json(params-style,见 example)。"
+ ],
+ "conv": {
+  "formats": {"convfp": {"act": ["FP16"], "wt": ["INT4"], "out": ["FP16"], "wt_scale": ["NONE"]}},
+  "node": {
+   "node_name": "Conv 核 (独立 AXI)",
+   "tout_configurable": true,
+   "tin_configurable": true,
+   "res_add": true,
+   "cache_spec": [
+    [
+     "dat_buf_log2bits",
+     "数据缓存容量",
+     "buf_log2bits",
+     null,
+     20
+    ],
+    [
+     "dat_bram_num",
+     "数据 BRAM 个数",
+     "bram_num",
+     [
+      "1",
+      "2",
+      "4"
+     ],
+     1
+    ],
+    [
+     "wt_buf_log2bits",
+     "权重缓存容量",
+     "buf_log2bits",
+     null,
+     20
+    ]
+   ],
+   "hints": {
+    "mcif": "4读1写(mcif_rd_4r + mcif_wr_1w)",
+    "res_add_text": "启用(conv + FP16 残差)"
+   }
+  },
+  "gen": {
+   "mod": "conv_shell",
+   "fixed_params": {"PREC": "\"FP16_INT4\""},
+   "has_done": true,
+   "inst": "u_conv",
+   "tout_param": "TOUT",
+   "tin_param": "TIN",
+   "cache_params": {
+    "dat_bram_num": "DAT_BRAM_NUM",
+    "dat_buf_log2bits": "DAT_BUF_LOG2BITS",
+    "wt_buf_log2bits": "WT_BUF_LOG2BITS"
+   },
+   "mems": [
+    {
+     "idx": 0,
+     "aw": 12,
+     "dw": 256
+    },
+    {
+     "idx": 1,
+     "aw": 13,
+     "dw": 128
+    }
+   ]
+  },
+  "export": {
+   "src_dir": "ops/conv",
+   "mcif_hint": "conv_selfcontained_no_01mcif",
+   "tbs": [
+    "tb_soc_conv",
+    "tb_soc_convres"
+   ],
+   "drvs": [
+    "acc_conv",
+    "acc_convres"
+   ]
+  }
+ },
+ "convint8": {
+  "formats": {"convi8": {"act": ["INT8"], "wt": ["INT8", "INT4"], "out": ["INT8"], "wt_scale": ["TENSOR", "CHANNEL"], "default": {"wt": ["INT8"]}}},
+  "fmt_params": {"convi8": {"wt": {"param": "WT_FMT_SET", "macro": "CONV_WT_FMT_SET", "rtl": "src/operator/ops/conv/conv_shell.v"}, "wt_scale": {"param": "WT_SCALE_SET", "macro": "CONV_WT_SCALE_SET", "rtl": "src/operator/ops/conv/conv_shell.v"}}},
+  "node": {
+   "node_name": "ConvInt8 核 (INT8×INT8, 独立 AXI)",
+   "per_ch_bits": 8,
+   "tout_configurable": true,
+   "tin_configurable": true,
+   "res_add": true,
+   "cache_spec": [
+    [
+     "dat_buf_log2bits",
+     "数据缓存容量",
+     "buf_log2bits",
+     null,
+     20
+    ],
+    [
+     "dat_bram_num",
+     "数据 BRAM 个数",
+     "bram_num",
+     [
+      "1",
+      "2",
+      "4"
+     ],
+     1
+    ],
+    [
+     "wt_buf_log2bits",
+     "权重缓存容量",
+     "buf_log2bits",
+     null,
+     20
+    ],
+    ["conv_wt_rd_dw", "权重装载一拍几位(512 要接 512 位读通路;DSE 按 models/platform_rd.json 选)", "rd_dw", ["256", "512"], 256]
+   ],
+   "hints": {
+    "mcif": "4读1写(conv_mcif,与 FP 档同一个)",
+    "mem": "mem6(12b/128b), mem7(13b/128b) —— 独立,可与 Conv 共存",
+    "res_add_text": "启用(conv + INT8 残差)"
+   }
+  },
+  "gen": {
+   "mod": "conv_shell",
+   "fixed_params": {"PREC": "\"INT8\""},
+   "inst": "u_convint8",
+   "tout_param": "TOUT",
+   "tin_param": "TIN",
+   "int8": true,
+   "has_done": true,
+   "cache_params": {
+    "dat_bram_num": "DAT_BRAM_NUM",
+    "dat_buf_log2bits": "DAT_BUF_LOG2BITS",
+    "wt_buf_log2bits": "WT_BUF_LOG2BITS"
+   },
+   "cache_macros": {"conv_wt_rd_dw": "CONV_WT_RD_DW"},
+   "_cache_macros_doc": "conv_wt_rd_dw 只走宏(CONV_WT_RD_DW):conv_shell 的 WT_RD_DW 例化参数在分支 conv-rd512,并进来后再加进 cache_params",
+   "mems": [
+    {
+     "idx": 6,
+     "port": "mem0",
+     "aw": 12,
+     "dw": 128
+    },
+    {
+     "idx": 7,
+     "port": "mem1",
+     "aw": 13,
+     "dw": 128
+    }
+   ]
+  },
+  "export": {
+   "src_dir": "ops/conv",
+   "shell": "ops/conv/conv_shell.v",
+   "mcif_hint": "convint8",
+   "tbs": [
+    "tb_convint8",
+    "tb_soc_convint8"
+   ],
+   "drvs": [
+    "acc_convint8",
+    "acc_reg14"
+   ]
+  }
+ },
+ "elem": {
+  "formats": {"elem": {"act": ["FP16"], "wt": ["FP16"], "out": ["FP16"]}, "filter": {"act": ["FP16"], "wt": ["FP16"], "out": ["FP16"]}},
+  "node": {
+   "node_name": "Elementwise 组 (elem / filter 两个算子,共用一个 MCIF)",
+   "tout_configurable": true,
+   "cache_spec": [
+    [
+     "filter_wt_max_num",
+     "Filter 权重条数",
+     "wt_max_num",
+     [
+      "256",
+      "512",
+      "1024",
+      "2048"
+     ],
+     256
+    ]
+   ],
+   "subfuncs": [
+    [
+     "sf_filter",
+     "Filter",
+     "DISABLE_FILTER",
+     "op"
+    ]
+   ],
+   "hints": {
+    "mcif": "1读1写(mcif_rd_1r + mcif_wr_1w)",
+    "mem": "无私有数据缓存(纯流式);AUX 为共享件"
+   },
+   "enable_subfuncs": [
+    [
+     "sf_vla",
+     "VLA 扩展 mode",
+     "ELEM_VLA"
+    ]
+   ]
+  },
+  "gen": {
+   "mod": "elem_group",
+   "has_done": true,
+   "inst": "u_elem",
+   "ctrl_ports": [
+    {"op": "elem", "prefix": "elem_", "win": 2},
+    {"op": "filter", "prefix": "filter_", "win": 9}
+   ],
+   "tout_param": "ELEM_TOUT",
+   "cache_params": {
+    "filter_wt_max_num": "ELEM_FILTER_WT_MAX_NUM"
+   }
+  },
+  "export": {
+   "src_dir": ["group/elem", "ops/elem", "ops/filter"],
+   "mcif_hint": "elem_selfcontained_no_01mcif",
+   "tbs": [
+    "tb_soc_elementwise",
+    "tb_soc_filter"
+   ],
+   "drvs": [
+    "acc_elementwise",
+    "acc_filter"
+   ]
+  }
+ },
+ "matrix": {
+  "formats": {
+   "gemm":    {"act": ["FP16"], "wt": ["FP16", "INT4"], "out": ["FP16"], "wt_scale": ["NONE", "GRP"]},
+   "softmax": {"act": ["FP16"], "wt": ["FP16"], "out": ["FP16"]},
+   "ln":      {"act": ["FP16"], "wt": ["FP16"], "out": ["FP16"]},
+   "chpool":  {"act": ["FP16"], "wt": ["FP16"], "out": ["FP16"]}
+  },
+  "fmt_params": {"gemm": {"wt": {"param": "GEMM_WT_FMT_SET", "macro": "GEMM_WT_FMT_SET", "rtl": "src/operator/ops/gemm/gemm_shell.v"}}},
+  "node": {
+   "node_name": "Matrix 组 (GEMM/Softmax/LN/CHPool 四个算子,共用一个 MCIF)",
+   "tout_configurable": true,
+   "cache_spec": [
+    [
+     "dat_buf_log2bits",
+     "数据缓存容量 (GEMM)",
+     "buf_log2bits",
+     null,
+     20
+    ],
+    [
+     "wt_buf_log2bits",
+     "权重缓存容量 (GEMM)",
+     "buf_log2bits",
+     [
+      [
+       "16Kb",
+       14
+      ],
+      [
+       "32Kb",
+       15
+      ],
+      [
+       "64Kb",
+       16
+      ],
+      [
+       "128Kb",
+       17
+      ],
+      [
+       "256Kb",
+       18
+      ]
+     ],
+     16
+    ],
+    ["gemm_wt_rd_dw", "GEMM 权重装载一拍几位(512 要接 512 位读通路;DSE 按 models/platform_rd.json 选)", "rd_dw", ["256", "512"], 256]
+   ],
+   "subfuncs": [
+    [
+     "sf_chpool",
+     "CHPool",
+     "DISABLE_CHPOOL",
+     "chpool"
+    ],
+    [
+     "sf_ln",
+     "LayerNorm",
+     "DISABLE_LN",
+     "ln"
+    ],
+    [
+     "sf_mvm",
+     "GEMM(F2W/TRP)",
+     "DISABLE_GEMM",
+     "gemm"
+    ],
+    [
+     "sf_softmax",
+     "Softmax",
+     "DISABLE_SOFTMAX",
+     "softmax"
+    ]
+   ],
+   "hints": {
+    "mcif": "2读1写(mcif_rd_2r:dat+Wt + mcif_wr_1w)",
+    "mem": "mem2/3/4(13b/128b), mem5(9b/128b)"
+   }
+  },
+  "gen": {
+   "mod": "matrix_group",
+   "has_done": true,
+   "inst": "u_matrix",
+   "ctrl_ports": [
+    {"op": "gemm", "prefix": "gemm_", "win": 3},
+    {"op": "softmax", "prefix": "softmax_", "win": 6},
+    {"op": "ln", "prefix": "ln_", "win": 7},
+    {"op": "chpool", "prefix": "chpool_", "win": 8}
+   ],
+   "tout_param": "MATRIX_TOUT",
+   "cache_params": {
+    "dat_buf_log2bits": "MATRIX_S_DAT_BUF_LOG2BITS",
+    "wt_buf_log2bits": "MATRIX_S_WT_BUF_LOG2BITS"
+   },
+   "cache_macros": {"gemm_wt_rd_dw": "GEMM_WT_RD_DW"},
+   "_cache_macros_doc": "gemm_wt_rd_dw 只走宏(GEMM_WT_RD_DW):matrix_group 的例化参数在分支 gemm-rd512,并进来后再加进 cache_params",
+   "mems": [
+    {
+     "idx": 2,
+     "aw": 13,
+     "dw": 128
+    },
+    {
+     "idx": 3,
+     "aw": 13,
+     "dw": 128
+    },
+    {
+     "idx": 4,
+     "aw": 13,
+     "dw": 128
+    },
+    {
+     "idx": 5,
+     "aw": 9,
+     "dw": 128
+    }
+   ]
+  },
+  "export": {
+   "src_dir": ["group/matrix", "ops/gemm", "ops/softmax", "ops/ln", "ops/chpool", "ops/mx"],
+   "mcif_hint": "matrix_selfcontained_no_01mcif",
+   "tbs": [
+    "tb_soc_softmax",
+    "tb_soc_chpool",
+    "tb_soc_layernorm",
+    "tb_soc_mvm",
+    "tb_soc_mvmtrp"
+   ],
+   "drvs": [
+    "acc_softmax",
+    "acc_chpool",
+    "acc_layernorm",
+    "acc_mvm",
+    "acc_mvmtrp"
+   ]
+  }
+ },
+ "pool": {
+  "formats": {"pool": {"act": ["INT8"], "wt": ["INT8"], "out": ["INT8"]}},
+  "node": {
+   "node_name": "Pool 核 (INT8 空间池化, 独立 AXI)",
+   "per_ch_bits": 8,
+   "tout_configurable": true,
+   "hints": {
+    "mcif": "1读1写(mcif_rd_1r + mcif_wr_1w)",
+    "mem": "无外部口(自带片上 ping-pong buffer)",
+    "axi_m": "地址 32b / 数据 = 8×Tout(选 8→64b · 16→128b · 32→256b),外接 resizer 收/扩到总线宽"
+   },
+   "method_prop": {
+    "name": "pool_method",
+    "default": "max",
+    "items": [
+     "max",
+     "min",
+     "avg"
+    ]
+   }
+  },
+  "gen": {
+   "mod": "pool_shell",
+   "has_done": true,
+   "inst": "u_pool",
+   "dw_macro": "`POOL_AXI_DAT_WIDTH",
+   "needs_pool_defines": true
+  },
+  "export": {
+   "src_dir": "ops/pool",
+   "mcif_hint": "pool",
+   "tbs": [
+    "tb_soc_pool"
+   ],
+   "drvs": [
+    "acc_pool"
+   ]
+  }
+ },
+ "depthwise": {
+  "formats": {"dw": {"act": ["INT8"], "wt": ["INT8"], "out": ["INT8"], "wt_scale": ["CHANNEL"]}},
+  "node": {
+   "node_name": "Depthwise 核 (INT8 逐通道 KxK, 独立 AXI)",
+   "per_ch_bits": 8,
+   "tout_configurable": true,
+   "hints": {
+    "mcif": "1读1写(mcif_rd_1r + mcif_wr_1w)",
+    "mem": "无外部口(K 行环形行缓冲在算子内部)",
+    "axi_m": "地址 32b / 数据 = 8xTout;一个像素正好一拍,不需要通道重排"
+   }
+  },
+  "gen": {
+   "mod": "dw_shell",
+   "inst": "u_depthwise",
+   "has_done": true,
+   "int8": true,
+   "dw_macro": "`I8_AXI_DAT_WIDTH"
+  },
+  "export": {
+   "src_dir": "ops/dw",
+   "shell": "ops/dw/dw_shell.v",
+   "mcif_hint": "depthwise",
+   "tbs": [
+    "tb_dw_acc"
+   ],
+   "drvs": [
+    "acc_dw"
+   ],
+   "headers": [
+    "ops/conv/CONV_defines.vh"
+   ],
+   "note": "headers:ops/dw 的 dw_shell / dw_engine / dw_mac_array 和生成的顶层(I8_AXI_DAT_WIDTH)都 include ops/conv 的 CONV_defines.vh。有 conv 家族算子时它跟着 ops/conv 一起导出;只有 depthwise、没有 conv 家族算子时导出器单拷这一个头文件进 op_depthwise/core/common/(2026-12-10 抽取差分 F3:以前不拷,工程展开失败)。"
+  }
+ },
+ "convdw": {
+  "formats": {"convi8": {"act": ["INT8"], "wt": ["INT8"], "out": ["INT8"], "wt_scale": ["TENSOR", "CHANNEL"]}, "dw": {"act": ["INT8"], "wt": ["INT8"], "out": ["INT8"], "wt_scale": ["CHANNEL"]}},
+  "node": {
+   "node_name": "ConvDW 融合核 (conv 1x1 -> depthwise, 中间不落 DRAM)",
+   "per_ch_bits": 8,
+   "tout_configurable": true,
+   "tin_configurable": true,
+   "res_add": true,
+   "cache_spec": [
+    [
+     "dat_buf_log2bits",
+     "数据缓存容量",
+     "buf_log2bits",
+     null,
+     20
+    ],
+    [
+     "dat_bram_num",
+     "数据 BRAM 个数",
+     "bram_num",
+     [
+      "1",
+      "2",
+      "4"
+     ],
+     1
+    ],
+    [
+     "wt_buf_log2bits",
+     "权重缓存容量",
+     "buf_log2bits",
+     null,
+     20
+    ]
+   ],
+   "hints": {
+    "fuse": "fuse_en=1 时 conv 的输出流直接进 dw 的行缓冲,中间特征图不落 DRAM;=0 时与 ConvInt8 逐位相同",
+    "csr": "两个控制窗口:conv 的 convi8_csr 在窗口 1,dw 的 dw_csr 在窗口 5(固定)",
+    "axi": "对外只有一个 M_AXI:读经内部 axi_xbar_Nto1(N_MST=2)合流,写用 fuse_en 静态 mux"
+   }
+  },
+  "gen": {
+   "mod": "convdw_shell",
+   "tout_axi_param": "CONVINT8_TOUT_FOR_AXI",
+   "ctrl_ports": [
+    {"op": "convi8", "prefix": "", "win": 1},
+    {"op": "dw", "prefix": "dw_", "win": 5}
+   ],
+   "inst": "u_convdw",
+   "tout_param": "CONVINT8_TOUT",
+   "tin_param": "CONVINT8_TIN",
+   "int8": true,
+   "has_done": true,
+   "cache_params": {
+    "dat_bram_num": "CONVINT8_DAT_BRAM_NUM",
+    "dat_buf_log2bits": "CONVINT8_DAT_BUF_LOG2BITS",
+    "wt_buf_log2bits": "CONVINT8_WT_BUF_LOG2BITS"
+   },
+   "mems": [
+    {
+     "idx": 6,
+     "port": "mem0",
+     "aw": 12,
+     "dw": 128
+    },
+    {
+     "idx": 7,
+     "port": "mem1",
+     "aw": 13,
+     "dw": 128
+    }
+   ]
+  },
+  "export": {
+   "src_dir": "ops/convdw",
+   "mcif_hint": "convdw",
+   "tbs": [
+    "tb_convdw_fuse"
+   ],
+   "drvs": [
+    "acc_convdw"
+   ],
+   "shell": "ops/convdw/convdw_shell.v",
+   "common": [
+    "ops/conv",
+    "ops/dw"
+   ],
+   "note": "融合壳派生自 convint8,依赖整棵 ops/conv + ops/dw 的核;这两棵通过 export.common 整目录拷入 core/common/。⚠ ops/conv / ops/dw 下有两个独立算子壳(conv_shell.v / dw_shell.v)——和融合壳同时编会多出顶层,需在工程 filelist 里排除,规则与 build_cnn_*.tcl 的 collect_rtl 一致。"
+  }
+ },
+ "mx": {
+  "formats": {"mx": {"act": ["FP16"], "wt": ["MXINT8", "MXFP4", "NVFP4", "MXFP6_E2M3", "FP8_E4M3", "MXFP8_E4M3", "MXFP8_E5M2"], "out": ["FP16"], "wt_scale": ["BLK32", "BLK16", "CHANNEL"],
+                     "default": {"wt": ["MXINT8", "MXFP4"], "wt_scale": ["BLK32"]}}},
+  "fmt_params": {"mx": {"wt": {"param": "WT_FMT_SET", "macro": "MX_WT_FMT_SET", "rtl": "src/operator/ops/mx/mx_shell.v"}}},
+  "node": {
+   "node_name": "MX 矩阵 × 向量 (GEMM 的 MX 档, 独立 AXI)",
+   "tout_configurable": false,
+   "axi_dw": 256,
+   "cache_spec": [
+    ["mx_rows", "MX 阵列行数(一遍权重给几个 token)", "rows", ["1", "2", "4", "8"], 1],
+    ["mx_kmax", "MX 激活缓存:K 上限", "kmax", ["2048", "4096", "8192", "16384", "32768"], 8192],
+    ["mx_rd_dw", "MX 读口一拍几位(512 要接 512 位读通路)", "rd_dw", ["256", "512"], 256]
+   ],
+   "hints": {
+    "mcif": "1读1写(mcif_rd_1r + mcif_wr_1w)",
+    "mem": "无外部口(激活和块缩放在算子内部)",
+    "axi_m": "地址 32b / 数据固定 256b(一拍 16 个 FP16 激活或一拍权重)"
+   }
+  },
+  "gen": {
+   "mod": "mx_shell",
+   "inst": "u_mx",
+   "has_done": true,
+   "cache_params": {"mx_rows": "ROWS", "mx_kmax": "KMAX", "mx_rd_dw": "RD_DW"},
+   "cache_macros": {"mx_rows": "MX_ROWS", "mx_kmax": "MX_KMAX", "mx_rd_dw": "MX_RD_DW"},
+   "ctrl_ports": [
+    {
+     "op": "mx",
+     "prefix": "",
+     "win": 4
+    }
+   ],
+   "dw_macro": "256"
+  },
+  "export": {
+   "src_dir": ["group/matrix", "ops/gemm", "ops/softmax", "ops/ln", "ops/chpool", "ops/mx"],
+   "shell": "ops/mx/mx_shell.v",
+   "mcif_hint": "mx_shell_uses_common_mcif",
+   "tbs": [],
+   "drvs": [
+    "acc_mx",
+    "mx_"
+   ],
+   "note": "窗口固定 4(固件的 ACC_WIN_MX = 4,和交付的平铺顶层 aivado_acc_flat.v 里 ACC_MX_OP 那一支一样;和 pool 互斥)。RTL 在 ops/mx/,头文件按 group/matrix 的相对路径 include(GEMM/MX/mx_fmt.vh、MATRIX_defines.vh),所以核心件随整棵 group/matrix 走;和 matrix 一起导出时只拷一份(在 op_matrix/core/),op_mx/ 里只有壳 mx_shell.v。单元台在 RTL 目录的 tb/ 里,不随导出。"
+  }
+ }
+}

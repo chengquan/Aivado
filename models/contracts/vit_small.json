@@ -1,0 +1,730 @@
+{
+ "generator": "models/assurance_contract.py from models/premises.json + models/premise_cover.json + models/premise_sound.json (all printed by Lean); do not edit",
+ "version": 3,
+ "provenance": {
+  "premises.json": "74fb4ff5125796cbdfce4dd5ad1ffaa7e051e54b6ce251d52b6174f6924f1116",
+  "premise_cover.json": "5aec4fbd4d52c4323ffa2f139ef30ed8fac42a05bffbeb9d5bf8588ae489d101",
+  "premise_sound.json": "734bfabe9468770fe7835f5be8ebac0388f224c4cf747e9493ffd298b5852645",
+  "aggregate_theorem": "Aivado.Premise.registry_sound"
+ },
+ "verify": "python scripts/check_contracts.py --verify <this project directory>",
+ "design": {
+  "operators": [
+   "matrix",
+   "elem"
+  ],
+  "tout": {
+   "matrix": 16,
+   "elem": 16
+  },
+  "tin": {},
+  "dram_dw": 256,
+  "rd_bits": 256,
+  "conv_wt_buf_bytes": {},
+  "mx": null,
+  "model": "ViT-Small-ImageNet-FP16",
+  "custom_operators": []
+ },
+ "selection_assurance": {
+  "level": "trusted-cost",
+  "name": "Level B (trusted-cost)",
+  "meaning": "Lean checks domain completeness (including the MX tiers), legality, the registry premises, the selection rule, pick_rd and the build array / buffer; the cost terms listed under trusted_cost_terms are taken from Python's table without re-derivation (Lean has no model of them)",
+  "certificate": "selection_certificate.json",
+  "table_file": "model/selection_table.txt",
+  "table_sha256": "ae417ac438539a8c1ee41b5fcbb8313ce004bdcbd51f61ab7630d83745a2d44d",
+  "candidates": 750,
+  "re_derived_by_lean": [
+   "domain incl. MX tiers (DseCert.domainX)",
+   "read-path legality",
+   "registry premises (layer:conv)",
+   "MX tier read port and calibration flags",
+   "over-tier flag",
+   "two-stage selection (on Lean's records)",
+   "pick_rd",
+   "build array and buffer",
+   "budget and C_LUTeq of non-MX records (18)",
+   "objective value of non-MX records (18)"
+  ],
+  "trusted_cost_terms": [
+   {
+    "term": "objective value",
+    "records": 732,
+    "of": 750,
+    "why": "MX-tier records: the MX projection cost (dse.mx_proj_cycles) has no Lean model",
+    "columns": "X field 11 (objective value)",
+    "sha256": "fc743f3d74efa10183b437967f865a80447d0ca20b0b91a2acf6aba9a29bfa35"
+   },
+   {
+    "term": "budget flag and C_LUTeq of MX-tier records",
+    "records": 732,
+    "of": 750,
+    "why": "they include the MX tier area (MX tier table / format-library estimate), which Lean takes from Python",
+    "columns": "X fields 12 (C_LUTeq x4) and 13 (budget flag)",
+    "sha256": "83c5a57521740689667d29ae8a283ca06a3fbf1572ce6f205dd1c89cd74df5e8"
+   }
+  ],
+  "trusted_tables": [
+   {
+    "table": "layer table",
+    "rows": "L",
+    "n": 144,
+    "source": "model/net.json (formal/dse/dse_dump.layer_row)",
+    "sha256": "c4ca3bcc01c5537bd84c6a008367159c82ce87e8c9390069d5fd84bd63cbced1"
+   },
+   {
+    "table": "precision plan",
+    "rows": "K, KM",
+    "n": 3,
+    "source": "dse.precision_plan (per-layer weight bits, format-area flags, MX formats)",
+    "sha256": "498be9106588aa0071987fcd097909d764fc880402a0e73fc049f936bb0e43f0"
+   },
+   {
+    "table": "objective kind",
+    "rows": "O",
+    "value": "table",
+    "sha256": "ea46c9e9f0befd9544f3ce88a68c63624697139a3cc85cd4b940abf76ac27191"
+   },
+   {
+    "table": "board budget",
+    "rows": "B",
+    "sha256": "b9226dc3772f470dae2ae9eb989e8050654900fdc124a8851fcc9c541e88ba0c"
+   },
+   {
+    "table": "MX tier table",
+    "rows": "W",
+    "n": 228,
+    "source": "dse.mx_tiers over the Tout tiers (models/precision_formats.json)",
+    "sha256": "96f3fd22aab8c2cb6657a1459eef946963585513e0b14b94dc96a47ac1adec92",
+    "source_sha256": "cecc423b19e500941ff5d352cb791c3e462523e318dc4faae1ba543fb29a8502"
+   }
+  ]
+ },
+ "cosim": {
+  "source": "models/cosim_coverage.json",
+  "table_sha256": "26954d6c6af9b4f10ed5810a6334293fd4d0c8127574ed33a1e1b0d89bfd9bed",
+  "frozen": {
+   "tag": "frozen-1210",
+   "commit": "3e5985e475fa8c165ba96757490450509c23fe1b"
+  },
+  "key": "an instance counts as co-simulated only if a passing frozen-regression job (groups lean/unit-ref/soc-flat) ran exactly its tier / mode key (tier_keys in models/cosim_coverage.json); the matrix group is split into GEMM / Softmax / LayerNorm / CHPool and the elem group into Elementwise / Filter",
+  "build_macros_not_in_key": [
+   "MCIF_CREDIT_2X",
+   "ARB_MULTI_OUTSTANDING",
+   "SPLIT_MULTI_OUTSTANDING",
+   "XBAR_INORDER_ID"
+  ],
+  "instances": [
+   {
+    "operator": "matrix.gemm",
+    "tier": {
+     "tout": 16,
+     "wt_intake": "native",
+     "prefetch": 0
+    },
+    "status": "co-simulated",
+    "jobs": [
+     "mvm_t16_s0",
+     "mvm_t16_s1",
+     "mvm_t16_s10",
+     "mvm_t16_s11",
+     "mvm_t16_s12",
+     "mvm_t16_s13",
+     "mvm_t16_s15",
+     "mvm_t16_s17",
+     "mvm_t16_s23",
+     "mvm_t16_s24",
+     "mvm_t16_s30",
+     "mvm_t16_s31",
+     "mvm_t16_s32",
+     "mvm_t16_s36",
+     "mvm_t16_s39",
+     "mvm_t16_s41",
+     "mvm_t16_s14",
+     "mvm_t16_s16",
+     "mvm_t16_s18",
+     "mvm_t16_s19",
+     "mvm_t16_s20",
+     "mvm_t16_s21",
+     "mvm_t16_s22",
+     "mvm_t16_s33",
+     "mvm_t16_s34",
+     "mvm_t16_s35",
+     "mvm_t16_s37",
+     "mvm_t16_s38",
+     "mvm_t16_s40",
+     "mvm_t16_s43",
+     "mvm_t16_s44",
+     "mvm_t16_s47",
+     "mvm_t16_s48",
+     "mvm_t16_s49",
+     "mvm_t16_refuse42",
+     "mvm_t16_refuse46",
+     "mvm_q_s0",
+     "mvm_q_s22",
+     "mvm_q_s30",
+     "mvm_q_s31",
+     "mvm_q_s32",
+     "mvm_q_s33",
+     "mvm_q_s34",
+     "mvm_q_s35",
+     "mvm_q_s37",
+     "mvm_q_s43",
+     "mvm_q_s44",
+     "mvm_fabric",
+     "mvm_fabric_s37",
+     "mvm_berr_r",
+     "mvm_berr_b"
+    ],
+    "evidence_groups": [
+     "lean"
+    ]
+   },
+   {
+    "operator": "matrix.softmax",
+    "tier": {
+     "tout": 16
+    },
+    "status": "co-simulated",
+    "jobs": [
+     "softmax_t16_s0",
+     "softmax_t16_s1",
+     "softmax_t16_s2",
+     "softmax_t16_s3",
+     "softmax_t16_s4",
+     "softmax_t16_s5",
+     "softmax_t16_s6",
+     "softmax_q"
+    ],
+    "evidence_groups": [
+     "lean"
+    ]
+   },
+   {
+    "operator": "matrix.ln",
+    "tier": {
+     "tout": 16
+    },
+    "status": "co-simulated",
+    "jobs": [
+     "ln_t16_s0",
+     "ln_t16_s1",
+     "ln_t16_s2",
+     "ln_t16_s3",
+     "ln_t16_s4",
+     "ln_t16_s5",
+     "ln_t16_s6",
+     "ln_t16_s7",
+     "ln_t16_s8",
+     "ln_t16_s9",
+     "ln_q",
+     "ln_q_wearly"
+    ],
+    "evidence_groups": [
+     "lean"
+    ]
+   },
+   {
+    "operator": "matrix.chpool",
+    "tier": {
+     "tout": 16
+    },
+    "status": "co-simulated",
+    "jobs": [
+     "chpool_t16_s0",
+     "chpool_t16_s1",
+     "chpool_t16_s2",
+     "chpool_q"
+    ],
+    "evidence_groups": [
+     "lean"
+    ]
+   },
+   {
+    "operator": "elem.elem",
+    "tier": {
+     "tout": 16,
+     "lut": "gelu",
+     "vla": 0
+    },
+    "status": "co-simulated",
+    "jobs": [
+     "elem_t16_gelu10",
+     "elem_t16_gelu11"
+    ],
+    "evidence_groups": [
+     "lean"
+    ]
+   },
+   {
+    "operator": "elem.filter",
+    "tier": {
+     "tout": 16
+    },
+    "status": "co-simulated",
+    "jobs": [
+     "filter_t16_s0",
+     "filter_t16_s1",
+     "filter_t16_s4",
+     "filter_t16_s6",
+     "filter_t16_s2",
+     "filter_t16_s3",
+     "filter_t16_s5",
+     "filter_t16_s4_wstall",
+     "filter_q"
+    ],
+    "evidence_groups": [
+     "lean"
+    ]
+   }
+  ],
+  "all_cosimulated": true,
+  "not_cosimulated": []
+ },
+ "inputs": {
+  "keys": [
+   "matrix",
+   "elem"
+  ],
+  "tout_tier": 16,
+  "op_tout": {},
+  "op_tin": {},
+  "op_buf": {},
+  "dram_dw": 256,
+  "defines": [
+   "DRAM_WIDE",
+   "TS_WIDE",
+   "TOUT_T16",
+   "ACC_MAXI_DW=256",
+   "MATRIX_TOUT_T16",
+   "EL_TOUT_T16",
+   "DISABLE_CONV",
+   "DISABLE_CONVINT8",
+   "POOL_T8",
+   "s_WT_BUF_LOG2BITS=17",
+   "MCIF_CREDIT_2X",
+   "SOC_100MHZ",
+   "UART_BIT_DIV=99",
+   "ARB_MULTI_OUTSTANDING",
+   "SPLIT_MULTI_OUTSTANDING",
+   "XBAR_INORDER_ID",
+   "ELEM_GELU"
+  ],
+  "rd_bits": 256,
+  "model_sha256": "fb61eee1c4065f797d3c96f43361218314d26f0ccc1d1b790629616018e0248a",
+  "model_file": "model/net.json"
+ },
+ "admissibility": {
+  "definition": "Admissible envs := forall (s, e) in envs, RegistryOK [s] e (formal/AivadoFormal/PremiseSound.lean; admissibleB_sound: Lean's own evaluator implies it)",
+  "evaluated_by": "models/premise_check.py (Python evaluator and environment extraction: tested against Lean, not proved; trust:py_params)",
+  "envs": [
+   [
+    "op:array",
+    "matrix",
+    {
+     "tout": 16,
+     "pw": 8,
+     "dram_dw": 256
+    }
+   ],
+   [
+    "op:array",
+    "elem",
+    {
+     "tout": 16,
+     "pw": 8,
+     "dram_dw": 256
+    }
+   ]
+  ]
+ },
+ "summary": {
+  "proven_static": 1,
+  "enforced_runtime": 4,
+  "tested_only": 2,
+  "reported_only": 1,
+  "assumed": 5,
+  "not_applicable": 12
+ },
+ "registry": {
+  "entries": 20,
+  "theorems": 41,
+  "hypotheses": 68,
+  "by_class": {
+   "lemma": 30,
+   "theorem": 13,
+   "entry": 3,
+   "struct": 2,
+   "quant": 10,
+   "scope": 8,
+   "env": 1,
+   "trust": 1
+  },
+  "admissible_theorems": 41
+ },
+ "classes": {
+  "proven_static": [
+   {
+    "id": "array.read_half",
+    "en": "the down-sizing ratio R = operator port / DRAM_DW divides 256 (2·pw·Tout divides 256·DRAM_DW; INT8 pw = 4, FP16 pw = 8): a 128-beat burst is split after down-sizing into pieces of at most 256 beats, on wide-beat boundaries, summing to the exact length (the width converter splits bursts since 2026-12-09; before, the read port had to be at least half the operator port, pw·Tout ≤ DRAM_DW)",
+    "zh": "DRAM 读口和算子口的降宽比 R = 算子口 / DRAM_DW 整除 256(2·pw·Tout 整除 256·DRAM_DW;INT8 pw = 4,FP16 pw = 8):一笔 128 拍的突发降宽后拆成每段 ≤ 256 拍的几笔,段界落在宽拍边界上,加起来一拍不差(2026-12-09 起位宽转换器拆突发;以前要求读口不窄于算子口的一半,pw·Tout ≤ DRAM_DW)",
+    "scope": "op:array",
+    "predicate": "0 < dram_dw ∧ (256·dram_dw mod 2·pw·tout) = 0",
+    "checked_at": [
+     "matrix",
+     "elem"
+    ],
+    "theorems": [
+     "Aivado.rzd_split_sum",
+     "Aivado.rzd_split_fits",
+     "Aivado.rzd_split_dvd"
+    ],
+    "connection_lemmas": [
+     "Aivado.Premise.readSplit_ratio",
+     "Aivado.Premise.readSplit_burst"
+    ],
+    "admissible_theorems": [
+     "Aivado.Premise.Admissible.rzd_split_sum",
+     "Aivado.Premise.Admissible.rzd_split_fits",
+     "Aivado.Premise.Admissible.rzd_split_dvd"
+    ],
+    "guards": [
+     {
+      "kind": "static",
+      "ref": "models/premise_check.py"
+     },
+     {
+      "kind": "dse",
+      "ref": "models/dse.py rd_narrow_legal(burst_split)"
+     },
+     {
+      "kind": "dse",
+      "ref": "models/dse.py _rd_pick(读通路宽度:DseRd.rdLegal 含 splitOk = 这条谓词,splitOk_pReadSplit)"
+     },
+     {
+      "kind": "static",
+      "ref": "scripts/check_axi_param_consistency.py (入库的 build tcl)"
+     }
+    ],
+    "hypotheses": {
+     "discharged": 2,
+     "domain": 2,
+     "via_entries": [],
+     "assumed": 0
+    },
+    "gap": "只覆盖降宽(DRAM_DW ≤ 算子口);升宽(DRAM_DW > 算子口)走 axi_width_resizer 的另一条路,不在 rzd_split_* 里。R ≤ 2 时一笔就够、不拆(readHalf_burst / Dse.burst_exact);R > 2 时拆,延迟按 DSE 的窄平台模型算",
+    "proof_condition": "proven given the parameter extraction: the Lean theorem Admissible.* (kernel-checked) derives the protected theorem's conclusion from RegistryOK on the configuration environment plus the listed residual hypotheses; that the environment premise_check evaluated is this design's (Python extraction and evaluation) is tested, not proved (trust:py_params)"
+   }
+  ],
+  "enforced_runtime": [
+   {
+    "id": "gemm.wt_capacity",
+    "en": "the B operand of one GEMM call fits the weight buffer: ⌈n/T⌉·(⌈k/T⌉·T) ≤ buffer rows (512 in the delivered configuration)",
+    "zh": "GEMM 一次调用的 B 装得进权重缓存:⌈n/T⌉·(⌈k/T⌉·T) ≤ 缓存行数(交付配置 512 行)",
+    "scope": "call:gemm",
+    "predicate": "⌈n/t⌉·⌈k/t⌉·t ≤ wt_rows",
+    "checked_at": [],
+    "theorems": [
+     "Aivado.GemmSched.wt_addr_lt_depth"
+    ],
+    "connection_lemmas": [
+     "Aivado.Premise.gemmWt_sound"
+    ],
+    "admissible_theorems": [
+     "Aivado.Premise.Admissible.GemmSched.wt_addr_lt_depth"
+    ],
+    "guards": [
+     {
+      "kind": "firmware",
+      "ref": "固件按权重缓存切批(gen_firmware / 驱动)"
+     },
+     {
+      "kind": "start_check",
+      "ref": "scripts/csr/specs/gemm.json start_guard"
+     },
+     {
+      "kind": "start_check",
+      "ref": "formal/cosim/run_mvm.sh MVMSET=46(期望拒绝)"
+     }
+    ],
+    "hypotheses": {
+     "discharged": 3,
+     "domain": 1,
+     "via_entries": [],
+     "assumed": 0
+    },
+    "gap": ""
+   },
+   {
+    "id": "gemm.act_capacity",
+    "en": "the A operand of one GEMM call fits the activation buffer: ⌈k/T⌉·apw·m ≤ buffer rows (4096 in the delivered configuration)",
+    "zh": "GEMM 一次调用的 A 装得进激活缓存:⌈k/T⌉·apw·m ≤ 缓存行数(交付配置 4096 行)",
+    "scope": "call:gemm",
+    "predicate": "⌈k/t⌉·apw·m ≤ act_rows",
+    "checked_at": [],
+    "theorems": [
+     "Aivado.GemmSched.dat_addr_lt"
+    ],
+    "connection_lemmas": [
+     "Aivado.Premise.gemmAct_sound"
+    ],
+    "admissible_theorems": [
+     "Aivado.Premise.Admissible.GemmSched.dat_addr_lt"
+    ],
+    "guards": [
+     {
+      "kind": "firmware",
+      "ref": "固件按激活缓存切 m"
+     },
+     {
+      "kind": "start_check",
+      "ref": "scripts/csr/specs/gemm.json start_guard"
+     },
+     {
+      "kind": "start_check",
+      "ref": "formal/cosim/run_refuse.sh gemm_datbuf"
+     }
+    ],
+    "hypotheses": {
+     "discharged": 3,
+     "domain": 1,
+     "via_entries": [],
+     "assumed": 0
+    },
+    "gap": ""
+   },
+   {
+    "id": "nest.nonzero",
+    "en": "every level of the common DMA address loop (common_dma_nest) has a non-zero count",
+    "zh": "公共 DMA 地址循环(common_dma_nest)每一层的次数都不为 0",
+    "scope": "call:nest",
+    "predicate": "0 < cnt_min",
+    "checked_at": [],
+    "theorems": [
+     "DmaNest.nest_run_rank",
+     "DmaNest.nest_run_last"
+    ],
+    "connection_lemmas": [
+     "Aivado.Premise.nestPos_list"
+    ],
+    "admissible_theorems": [
+     "Aivado.Premise.Admissible.DmaNest.nest_run_rank",
+     "Aivado.Premise.Admissible.DmaNest.nest_run_last"
+    ],
+    "guards": [
+     {
+      "kind": "static",
+      "ref": "models/check_config.py (S 规则:维度为正)"
+     },
+     {
+      "kind": "start_check",
+      "ref": "formal/cosim/run_refuse.sh gemm_m0 softmax_h0 ln_m0 chpool_n0 elem_t0 elem_rows0"
+     },
+     {
+      "kind": "start_check",
+      "ref": "formal/cosim/run_mvm.sh MVMSET=42(Weight_Head = 0,期望拒绝)"
+     },
+     {
+      "kind": "start_check",
+      "ref": "scripts/csr/specs/*.json start_guard"
+     }
+    ],
+    "hypotheses": {
+     "discharged": 2,
+     "domain": 2,
+     "via_entries": [],
+     "assumed": 0
+    },
+    "gap": ""
+   },
+   {
+    "id": "gemm.shape_nonzero",
+    "en": "one GEMM call has non-zero Tout, m, act_per_wt, k and n (the read loops' group, block and row counts are positive)",
+    "zh": "GEMM 一次调用的 Tout、m、act_per_wt、k、n 都不为 0(读循环的组数、块数、行数都 > 0)",
+    "scope": "call:gemm",
+    "predicate": "0 < t ∧ 0 < m ∧ 0 < apw ∧ 0 < k ∧ 0 < n",
+    "checked_at": [],
+    "theorems": [
+     "Aivado.GemmSched.dat_run_rank",
+     "Aivado.GemmSched.dat_run_last",
+     "Aivado.GemmSched.wt_run_rank"
+    ],
+    "connection_lemmas": [
+     "Aivado.Premise.gemmShape_ok"
+    ],
+    "admissible_theorems": [
+     "Aivado.Premise.Admissible.GemmSched.dat_run_rank",
+     "Aivado.Premise.Admissible.GemmSched.dat_run_last",
+     "Aivado.Premise.Admissible.GemmSched.wt_run_rank"
+    ],
+    "guards": [
+     {
+      "kind": "start_check",
+      "ref": "scripts/csr/specs/gemm.json start_guard(m 不为 0;k、n 在 1 … 65520)"
+     },
+     {
+      "kind": "start_check",
+      "ref": "formal/cosim/run_refuse.sh gemm_m0"
+     },
+     {
+      "kind": "firmware",
+      "ref": "固件按层表的形状填寄存器(没有 0 维的层)"
+     }
+    ],
+    "hypotheses": {
+     "discharged": 3,
+     "domain": 2,
+     "via_entries": [],
+     "assumed": 0
+    },
+    "gap": "Tout > 0、act_per_wt ≥ 1 由寄存器编码保证(档位 8 / 16 / 32,字段是 minus1)"
+   }
+  ],
+  "tested_only": [
+   {
+    "id": "mcif.credit",
+    "en": "MCIF read-port credits never exceed the read-back FIFO depth (no beat is lost)",
+    "zh": "MCIF 读口的 credit 数不超过回读 FIFO 深度(不丢拍)",
+    "scope": "fsm",
+    "predicate": null,
+    "checked_at": [],
+    "theorems": [
+     "Aivado.fifo_never_overflows",
+     "Aivado.credit_returns"
+    ],
+    "connection_lemmas": [],
+    "admissible_theorems": [
+     "Aivado.Premise.Admissible.fifo_never_overflows",
+     "Aivado.Premise.Admissible.credit_returns"
+    ],
+    "guards": [
+     {
+      "kind": "fsm_monitor",
+      "ref": "formal/cosim/lean_mcif_monitor.v"
+     },
+     {
+      "kind": "elab",
+      "ref": "src/operator/common/TOP_defines.vh MCIF_RD_CREDIT_NUM"
+     }
+    ],
+    "hypotheses": {
+     "discharged": 2,
+     "domain": 0,
+     "via_entries": [],
+     "assumed": 1
+    },
+    "gap": ""
+   },
+   {
+    "id": "xbar.no_lost",
+    "en": "the data crossbar never loses a write address (the fixed arbiter)",
+    "zh": "数据 crossbar 的写地址不丢(修过的仲裁)",
+    "scope": "fsm",
+    "predicate": null,
+    "checked_at": [],
+    "theorems": [
+     "Aivado.xw_fixed_no_lost",
+     "Aivado.xr_r_route"
+    ],
+    "connection_lemmas": [],
+    "admissible_theorems": [
+     "Aivado.Premise.Admissible.xw_fixed_no_lost",
+     "Aivado.Premise.Admissible.xr_r_route"
+    ],
+    "guards": [
+     {
+      "kind": "fsm_monitor",
+      "ref": "formal/cosim/lean_xbar_monitor.v"
+     }
+    ],
+    "hypotheses": {
+     "discharged": 0,
+     "domain": 0,
+     "via_entries": [],
+     "assumed": 0
+    },
+    "gap": ""
+   }
+  ],
+  "reported_only": [
+   {
+    "id": "bus.berr",
+    "en": "a bus error (SLVERR / DECERR) during busy is latched into STATUS.berr of the operator that issued it",
+    "zh": "总线错误(SLVERR / DECERR)在 busy 期间锁进 STATUS.berr、报给发起它的算子",
+    "scope": "runtime",
+    "predicate": null,
+    "checked_at": [],
+    "theorems": [
+     "CsrBerr.run_exact",
+     "CsrBerr.owner_gets_error"
+    ],
+    "connection_lemmas": [],
+    "admissible_theorems": [
+     "Aivado.Premise.Admissible.CsrBerr.run_exact",
+     "Aivado.Premise.Admissible.CsrBerr.owner_gets_error"
+    ],
+    "guards": [
+     {
+      "kind": "runtime",
+      "ref": "STATUS.berr(驱动在调用结束时查)"
+     }
+    ],
+    "hypotheses": {
+     "discharged": 0,
+     "domain": 4,
+     "via_entries": [],
+     "assumed": 0
+    },
+    "gap": ""
+   }
+  ],
+  "assumed": [
+   {
+    "theorem": "Aivado.credit_returns",
+    "hyp": "hrdy",
+    "type": "∀ (j : Nat), j < L + 1 → (inp (n + j)).snd = true",
+    "kind": "env",
+    "why": "下游连续 L+1 拍取数(活性:消费者最终会取走数据)",
+    "for_property": "mcif.credit",
+    "id": "hyp:Aivado.credit_returns#hrdy"
+   },
+   {
+    "id": "trust:lean_rtl",
+    "kind": "trust_boundary",
+    "en": "Lean model ≡ RTL is not proved: each operator is co-simulated against Lean-generated vectors, and bind-attached monitors check the RTL cycle by cycle",
+    "zh": "Lean 模型 ≡ RTL 没有证明:每个算子用 Lean 生成的向量对拍 RTL,另有 bind 到 RTL 的监视器逐拍核对"
+   },
+   {
+    "id": "trust:py_params",
+    "kind": "trust_boundary",
+    "en": "Python parameter extraction (premise_check's environment construction, the DSE's Python implementation) is tested, not proved: check_all's dse-lean compares Python with Lean item by item, the premises item tests counterexample configurations",
+    "zh": "Python 侧取参数(premise_check 的环境构造、DSE 的 Python 实现)是测试过的,不是证明:check_all 的 dse-lean 逐项比对 Python 和 Lean,premises 一项测反例配置"
+   },
+   {
+    "id": "trust:toolchain",
+    "kind": "trust_boundary",
+    "en": "synthesis / implementation (Vivado) preserves the RTL semantics: a vendor tool, outside this repository's proofs",
+    "zh": "综合 / 实现工具(Vivado)保持 RTL 的语义:厂商工具,不在本仓库的证明里"
+   },
+   {
+    "id": "trust:platform",
+    "kind": "trust_boundary",
+    "en": "the PS / DDR / AXI interconnect follows the AXI protocol (bus errors are reported via bus.berr, not proved away)",
+    "zh": "PS / DDR / AXI 互联按 AXI 协议工作(总线错误由 bus.berr 上报,不是证明)"
+   }
+  ]
+ },
+ "not_applicable": [
+  "conv.tin_range",
+  "conv.acc32",
+  "conv.wt_group",
+  "dw.kernel",
+  "dw.line_stride",
+  "mx.kmax",
+  "mx.e5m2_kmax",
+  "mx.rows",
+  "mx.shape",
+  "mx.align",
+  "conv.pad_zero",
+  "conv.tin_ratio"
+ ]
+}

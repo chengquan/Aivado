@@ -1,0 +1,8 @@
+{
+  "csr_base": 2516582400,
+  "win_span": 262144,
+  "windows": {
+    "convint8": 0,
+    "pool": 1
+  }
+}

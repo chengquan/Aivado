@@ -1,0 +1,252 @@
+{
+ "name": "VGG16-CIFAR100-INT8",
+ "layers": [
+  {
+   "name": "conv0",
+   "type": "conv",
+   "cin": 3,
+   "cout": 64,
+   "h": 32,
+   "w": 32,
+   "ky": 3,
+   "kx": 3,
+   "avoid_lone_tail": true
+  },
+  {
+   "name": "conv1",
+   "type": "conv",
+   "cin": 64,
+   "cout": 64,
+   "h": 32,
+   "w": 32,
+   "ky": 3,
+   "kx": 3,
+   "avoid_lone_tail": true
+  },
+  {
+   "name": "pool1",
+   "type": "pool",
+   "cin": 64,
+   "h": 32,
+   "w": 32,
+   "ky": 2,
+   "kx": 2,
+   "stride": 2,
+   "cout": 64
+  },
+  {
+   "name": "conv2",
+   "type": "conv",
+   "cin": 64,
+   "cout": 128,
+   "h": 16,
+   "w": 16,
+   "ky": 3,
+   "kx": 3,
+   "avoid_lone_tail": true
+  },
+  {
+   "name": "conv3",
+   "type": "conv",
+   "cin": 128,
+   "cout": 128,
+   "h": 16,
+   "w": 16,
+   "ky": 3,
+   "kx": 3,
+   "avoid_lone_tail": true
+  },
+  {
+   "name": "pool2",
+   "type": "pool",
+   "cin": 128,
+   "h": 16,
+   "w": 16,
+   "ky": 2,
+   "kx": 2,
+   "stride": 2,
+   "cout": 128
+  },
+  {
+   "name": "conv4",
+   "type": "conv",
+   "cin": 128,
+   "cout": 256,
+   "h": 8,
+   "w": 8,
+   "ky": 3,
+   "kx": 3,
+   "avoid_lone_tail": true
+  },
+  {
+   "name": "conv5",
+   "type": "conv",
+   "cin": 256,
+   "cout": 256,
+   "h": 8,
+   "w": 8,
+   "ky": 3,
+   "kx": 3,
+   "avoid_lone_tail": true
+  },
+  {
+   "name": "conv6",
+   "type": "conv",
+   "cin": 256,
+   "cout": 256,
+   "h": 8,
+   "w": 8,
+   "ky": 3,
+   "kx": 3,
+   "avoid_lone_tail": true
+  },
+  {
+   "name": "pool3",
+   "type": "pool",
+   "cin": 256,
+   "h": 8,
+   "w": 8,
+   "ky": 2,
+   "kx": 2,
+   "stride": 2,
+   "cout": 256
+  },
+  {
+   "name": "conv7",
+   "type": "conv",
+   "cin": 256,
+   "cout": 512,
+   "h": 4,
+   "w": 4,
+   "ky": 3,
+   "kx": 3,
+   "avoid_lone_tail": true
+  },
+  {
+   "name": "conv8",
+   "type": "conv",
+   "cin": 512,
+   "cout": 512,
+   "h": 4,
+   "w": 4,
+   "ky": 3,
+   "kx": 3,
+   "avoid_lone_tail": true
+  },
+  {
+   "name": "conv9",
+   "type": "conv",
+   "cin": 512,
+   "cout": 512,
+   "h": 4,
+   "w": 4,
+   "ky": 3,
+   "kx": 3,
+   "avoid_lone_tail": true
+  },
+  {
+   "name": "pool4",
+   "type": "pool",
+   "cin": 512,
+   "h": 4,
+   "w": 4,
+   "ky": 2,
+   "kx": 2,
+   "stride": 2,
+   "cout": 512
+  },
+  {
+   "name": "conv10",
+   "type": "conv",
+   "cin": 512,
+   "cout": 512,
+   "h": 2,
+   "w": 2,
+   "ky": 3,
+   "kx": 3,
+   "avoid_lone_tail": true
+  },
+  {
+   "name": "conv11",
+   "type": "conv",
+   "cin": 512,
+   "cout": 512,
+   "h": 2,
+   "w": 2,
+   "ky": 3,
+   "kx": 3,
+   "avoid_lone_tail": true
+  },
+  {
+   "name": "conv12",
+   "type": "conv",
+   "cin": 512,
+   "cout": 512,
+   "h": 2,
+   "w": 2,
+   "ky": 3,
+   "kx": 3,
+   "avoid_lone_tail": true
+  },
+  {
+   "name": "pool5",
+   "type": "pool",
+   "cin": 512,
+   "h": 2,
+   "w": 2,
+   "ky": 2,
+   "kx": 2,
+   "stride": 2,
+   "cout": 512
+  }
+ ],
+ "source": {
+  "calibration_note": "2026-09-22:补上 5 个 2×2 stride2 maxpool —— 板上固件真的跑它们、pool_cyc 计数器测的就是它们,原规格只有 13 个 conv,整模型延迟对不上板。见 docs/DSE-逐算子标定.md",
+  "avoid_lone_tail_note": "2026-12-07:13 个卷积层标 avoid_lone_tail —— 交付的手写固件 acc_vgg16_pc_t32 / t64.c 切批时不让最后一批只剩一组输出通道(512 KB 时 512 通道层 8 批、不是 6 批),DSE 照固件算批数。见 docs/DSE-逐算子标定.md §5.4.12"
+ },
+ "precision": {
+  "_doc": "数值精度搜索用(models/dse.py「数值精度」段)。CNN 只有一类:全部 INT8 卷积 / 全连接层用同一种权重格式(一颗 bit 只编进一种卷积权重格式:CONV_WT_FMT_SET 是构建期选项,没有运行期切换)。measured 是量过 top-1 的格式;数是照硬件逐位算的整数 golden 在整个测试集上的 top-1,和阵列大小无关(64×32 / 32×32 交付同一套逐通道量化,只是排法不同)。INT4 的数 2026-12-09 又从打包好的 64×32 blob 解码回来重算过一遍(models/w4_blob_top1.py,docs/rtl-cleanup/2026-12-09-cnn-w4.md §3)。",
+  "metric": "top1",
+  "metric_name": "CIFAR-100 测试集 10,000 张 top-1(卷积在硬件上、三层分类头在主机上)",
+  "metric_name_en": "CIFAR-100 test set top-1, 10,000 images (convs on the hardware, 3-layer head on the host)",
+  "reference": 72.93,
+  "reference_note": "交付的 INT8 逐通道流程的整数 golden(vgg16_pc_ptq.py 10000);容许损失按它算",
+  "reference_note_en": "integer golden of the delivered INT8 per-channel flow (vgg16_pc_ptq.py 10000); the tolerance is taken against it",
+  "source": "docs/rtl-cleanup/2026-12-09-conv-WT_SCALE-W4A8.md §5;docs/rtl-cleanup/2026-12-09-cnn-w4.md §3",
+  "source_en": "W4A8 record (docs/rtl-cleanup, 2026-12-09, §5); CNN W4 delivery record §3",
+  "classes": {
+   "conv": {
+    "match": [
+     "*"
+    ],
+    "types": [
+     "conv",
+     "fc",
+     "convres"
+    ],
+    "label": "全部卷积 / 全连接层",
+    "label_en": "all conv / FC layers"
+   }
+  },
+  "measured": [
+   {
+    "formats": {
+     "conv": "int8"
+    },
+    "value": 72.93,
+    "recipe": "none",
+    "note": "INT8 逐通道(2026-12-09 之前交付的)",
+    "board": "8.38 ms/张(64×32 + 1 MB,130/130 逐字节,2026-12-07 板测)",
+    "board_en": "8.38 ms/img (64×32 + 1 MB, 130/130 byte-exact, board run 2026-12-07)"
+   },
+   {
+    "formats": {
+     "conv": "int4w"
+    },
+    "value": 72.48,
+    "recipe": "gptq",
+    "note": "INT4 权重 GPTQ(act-order、阻尼 1%、逐通道 MSE 缩放),激活 INT8;−0.45,容许内;从打包好的 blob 解码重算同值"
+   }
+  ]
+ }
+}

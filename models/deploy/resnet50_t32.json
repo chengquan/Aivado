@@ -1,0 +1,40 @@
+{
+  "name": "resnet50-imagenet-t32",
+  "port": "COM12",
+  "baud": 1000000,
+  "bit": "fpga/zcu102_psddr/zcu102_cnn_pso_p32w4.bit",
+  "bit_build": "powershell -File fpga/zcu102_psddr/run_cnn_ps.ps1 -Cfg p32w4 -Plat only   (bit 出在 cnn_pso_p32w4/ 子目录里;= build_cnn_pso_p32.tcl + CONV_WT_FMT_SET=16'h0001)",
+  "prog": "sdk/baremetal/build/acc_gen_resnet50_t32_w4.bin",
+  "go": "0x80000000",
+  "until": "all-accelerator done",
+  "cap_sec": 120,
+  "selftest": true,
+  "loads": [
+    {
+      "tag": "blob",
+      "file": "models/resnet50_t32_w4.bin",
+      "addr": "0x84100000",
+      "skippable": true
+    },
+    {
+      "tag": "x0",
+      "file": "models/resnet50_t32_x0.bin",
+      "addr": "0x83000000",
+      "skippable": true
+    }
+  ],
+  "golden": "img 0: pred=217 logit=84 / img 1: pred=571 logit=75, logits sum=0x96d76176 (image 1) -- from the integer reference of the W4A8 model: R50_NPZ=<dir>/resnet50_pc_w4.npz python3 models/resnet50_ref.py --sum 0|1. As for resnet50_t32, the full criterion is every layer's sum32 (-DTRACE_LAYER -DDUMP_SUM build + models/cmp_layer_sums.py against the same reference with R50_NPZ set).",
+  "expect": [
+    "img 0: pred=217 logit=84",
+    "img 1: pred=571 logit=75",
+    "logits sum=0x96d76176 (image 1)"
+  ],
+  "firmware_build": "bash sdk/baremetal/build_qwen.sh acc_gen_resnet50_t32_w4 '-DPROF -DCYC_PER_MS=100000 -DUART_BIT_DIV=99 -DNRUN=2'   (MUST build in WSL). Regenerate the .c first with `python models/gen_model.py models/fw_specs/resnet50_t32_w4.json` (the spec is written by pack_resnet50.py --tin 32 --w4: wt_dw 4, magic R54B; with half the weight bytes per output group the same 256 KB cache holds twice the groups per call).",
+  "firmware_md5": "c9129f5468791410b8d5a21edd1b0dab",
+  "firmware_md5_note": "2026-12-15:同一处模板修正(cnn_resnet.c.tmpl 开机自检的权重偏移套 WT_BYTES,INT4 每组权重只有 INT8 的一半字节),旧固件 37161894。p32w4 的 bit 还没建,这份新固件没上过板;64×32 档的同一修正已上板验过(resnet50.json)。",
+  "bit_program": "xsct fpga/zcu102_psddr/board/boot_ps_program.tcl fpga/zcu102_psddr/zcu102_cnn_pso_p32w4.bit",
+  "blob_build": "WSL, AIVADO_MODEL_DIR as for resnet50_t32: R50_NPZ=$AIVADO_MODEL_DIR/resnet50_pc_w4.npz W4=1 python3 models/resnet50_pc_ptq.py 256 (GPTQ INT4 per-channel conv + FC weights, Gram matrices from the 256 calibration images) && python3 models/pack_resnet50.py --tin 32 --w4   (resnet50_t32_w4.bin 13,078,528 bytes, md5 9c7559af42fde121e46aa4af50b5653f; INT8 resnet50_t32.bin is ~26 MB). The images blob is the same file as resnet50_t32 (resnet50_t32_x0.bin, md5 907627a9: the input scale does not depend on the weight format; pack_resnet50_x0.py with the W4 npz writes the identical bytes).",
+  "verified": "pending-rebuild(2026-12-09 统一重建,docs/重建清单-2026-12-09.md):bit 在统一重建里第一次建(或第一次从定稿的树建),建好后填 bit_md5、上板。 之前的记录:Not built, not run on the board. On the PC (2026-12-09, branch conv-w4): the RTL with CONV_WT_FMT_SET=16'h0001 equals the integer reference on real slices of l1b0_c1, l2b1_c2, l4b1_c2 (1024 outputs each); integer top-1 on the 3925 Imagenette val images 84.99% vs 83.90% for the delivered INT8 flow (FP32 84.53%); record docs/rtl-cleanup/2026-12-09-conv-WT_SCALE-W4A8.md §5. Timing not estimated (the weight DMA bytes halve; the conv is compute-bound on most layers). 2026-12-09(分支 cnn-w4)又在交付配置(32×32 + 三个 pcfix 宏 + INT4 权重档)上跑了 ResNet-50 的 stem / 1×1 1024 输入 / 1×1 2048 输入 / 3×3 512 输入 / FC 的真实切片,RTL 与整数参考逐位相同、Lean i8ref 复算 PASS,握手监视器(run_flow / run_flowq)在 INT4 档 PASS(formal/cosim/run_conv_w4_layers.sh,记录 docs/rtl-cleanup/2026-12-09-cnn-w4.md)。",
+  "note": "2026-12-09 起是 32×32 档的交付清单(原名 resnet50_t32_w4.json):INT4 权重(GPTQ,两个一字节、低半字节在前)+ INT8 激活,跑在加了 INT4 权重档的 p32 bit(CONV_WT_FMT_SET=16'h0001)上;模型、固件源码、装载地址、判据写法都和 INT8 那份相同,INT8 那份改名成 models/deploy/resnet50_t32_int8.json 做对照。为什么换:top-1 掉得在容许内(≤ 0.5 个点),权重字节减半,DSE 估的拍数更少(记录 docs/rtl-cleanup/2026-12-09-cnn-w4.md)。",
+  "bit_md5": ""
+}

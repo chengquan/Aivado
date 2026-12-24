@@ -1,0 +1,77 @@
+# 强制 RTL/脚本/文本为 LF,防止 CRLF 混入再造成两棵树"幻影分歧"(索引已全 LF,此处锁死)。
+*.v      text eol=lf
+*.vh     text eol=lf
+*.sv     text eol=lf
+*.svh    text eol=lf
+*.vhd    text eol=lf
+*.vhdl   text eol=lf
+*.tcl    text eol=lf
+*.xdc    text eol=lf
+*.f      text eol=lf
+*.sdc    text eol=lf
+*.sh     text eol=lf
+*.py     text eol=lf
+*.c      text eol=lf
+*.h      text eol=lf
+*.md     text eol=lf
+# 2026-09-15 补:这些文本类型原先漏锁,同一仓库里两种行尾并存
+#   (57 个 .json 里 22 个 CRLF / 35 个 LF)。json 尤其要紧 —— 它是模型 spec
+#   和算子 CSR 契约(models/ops/*.json -> gen_ops.py 生成固件)的载体。
+*.json   text eol=lf
+*.tmpl   text eol=lf
+*.lean.in text eol=lf
+*.ps1    text eol=lf
+*.ld     text eol=lf
+*.S      text eol=lf
+*.dts    text eol=lf
+*.dtsi   text eol=lf
+*.cfg    text eol=lf
+*.layers text eol=lf
+# 二进制:不做换行符转换
+*.npz    binary
+*.bin    binary
+*.bit    binary
+*.dcp    binary
+*.png    binary
+*.jpg    binary
+*.elf    binary
+*.hex    binary
+# 2026-09-25 补:构建输入(无扩展名的 Makefile / 内核与 busybox 的 config)。
+#   这些在索引里已经是 LF,但没有属性锁着 -> Windows 检出(core.autocrlf=true)会转成 CRLF,
+#   于是"同一份仓库在两台机器上不是同一份文件"。本文件开头那句话本来就是为了防这个,
+#   只是当初只列了带扩展名的类型。
+#   ⚠ 措辞准确一点:**这不是在修一个已知会坏的 bug** —— 2026-09-25 实测 GNU make 容忍
+#     CRLF makefile(`RVROOT` 里没有残留 ^M,help 输出正常)。这是补齐本文件自己声明的意图。
+Makefile        text eol=lf
+makefile        text eol=lf
+*.mk            text eol=lf
+#   ⚠ 含 `/` 的模式是**相对本文件所在目录**锚定的,不会在任意深度匹配 ——
+#     写成 `configs/*config*` 只会匹配仓库根下的 configs/,内核那两份 config 压根没被盖住。
+build-os/configs/* text eol=lf
+# ⚠ .gitattributes **不支持行尾注释**(会报 `# is not a valid attribute name`),注释只能单独一行。
+#   板子抓取日志由后面那条 `-text` 覆盖掉(gitattributes 里后面的规则赢)。
+*.txt           text eol=lf
+*.tsv           text eol=lf
+*.cpp           text eol=lf
+.gitignore      text eol=lf
+.gitattributes  text eol=lf
+# 2026-11-21 补:formal/ 的 Lean 工程(在 WSL 里编译,检出成 CRLF 没有好处)。
+*.lean          text eol=lf
+*.toml          text eol=lf
+lean-toolchain  text eol=lf
+
+# ★板子串口抓取日志:**故意不规范化**。那是"板子当时到底吐了什么"的证据,
+#   字节级保真比行尾统一重要(它们现在就是 w/mixed —— 真实串口流本来就混着 
+ 和 
+)。
+#   规范化会把证据改掉,而这个仓库的政策是历史记录不许用现值覆盖(见 踩坑总账 keep-failure-records)。
+fpga/*/cap_*.txt  -text
+# 板测的原始输出(Vivado / hw_server / 串口抓的)行尾是混的(同一个文件里 CRLF 和 LF 都有),原样存、不做行尾转换;
+# 否则一检出就显示「已修改」(2026-12-03:data-2026-12-02/demos 下 11 个文件一直挂着假修改)。
+formal/board/data-*/**/*.txt -text
+# 仓库根的启动脚本:bash 那份没有扩展名,必须是 LF(CRLF 会让 shebang 行失效);.bat 用 CRLF。
+/aivado_shell   text eol=lf
+*.bat           text eol=crlf
+# 2026-12-08: build-os 新加的两个文件要在 WSL 里被 bash / patch 直接用,行尾必须是 LF
+*.patch  text eol=lf
+build-os/makeinfo-stub/makeinfo text eol=lf

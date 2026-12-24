@@ -1,0 +1,35 @@
+{
+  "name": "GPT-2 small (124M, FP16, causal decoder)",
+  "family": "transformer",
+  "subfamily": "gpt2_decoder",
+  "layout_header": "gpt2_layout16.h",
+  "banner": "GPT-2 small (generated)",
+  "prompt_ids": [
+    464,
+    3616,
+    286,
+    1204,
+    318
+  ],
+  "dims": {
+    "D": 768,
+    "NBLK": 12,
+    "NH": 12,
+    "HD": 64,
+    "FFN": 3072,
+    "VOCAB": 50257,
+    "TMAX": 64
+  },
+  "variants": {
+    "norm": "layernorm",
+    "activation": "gelu_tanh",
+    "embed": "token_pos",
+    "attention": "causal",
+    "position": "learned",
+    "head": "lm_argmax",
+    "decode": "kv_cache_autoregressive"
+  },
+  "note": "Weights in PS-DDR @0xC0000000 (328MB gpt2_hw16.bin). Build DEFS: -DBOARD -DNO_SETTLE -DMULTITILE -DKV_CACHE -DTOUT16 -DHW_RESID -DRED_MAX=512 -DKV_KT. golden first-gen-token=407.",
+  "op_specs": [],
+  "build": "-DBOARD -DNO_SETTLE -DMULTITILE -DKV_CACHE -DTOUT16 -DUART_BIT_DIV=99 -DHW_RESID -DRED_MAX=512 -DKV_KT"
+}

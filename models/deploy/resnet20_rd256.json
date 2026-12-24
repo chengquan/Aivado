@@ -1,0 +1,33 @@
+{
+  "name": "resnet20-cifar100",
+  "port": "COM12",
+  "baud": 1000000,
+  "bit": "fpga/zcu102_psddr/zcu102_cnn_pso_p32fb64.bit",
+  "bit_md5": "b772410ec4ea3d2ed96f0ce298718b0d",
+  "bit_build": "cd fpga/zcu102_psddr && vivado -mode batch -source build_cnn_pso_p32fb64.tcl   (几档并行时:powershell -File fpga/zcu102_psddr/run_cnn_ps.ps1 -Cfg p32fb64 -Plat only,bit 出在 cnn_pso_p32fb64/ 子目录里)",
+  "prog": "sdk/baremetal/build/acc_r20pack.bin",
+  "go": "0x80000000",
+  "until": "hw==golden",
+  "cap_sec": 60,
+  "selftest": true,
+  "loads": [
+    {
+      "tag": "blob",
+      "file": "models/resnet20_2img.bin",
+      "addr": "0x81000000",
+      "skippable": true
+    }
+  ],
+  "golden": "resF byte-exact: PASS | hw==golden: 20/20  (accuracy 6/20 is the model's own top-1 on these 20 images, not a correctness metric)",
+  "expect": [
+    "resF byte-exact: PASS | hw==golden: 20/20"
+  ],
+  "firmware_build": "bash sdk/baremetal/build_qwen.sh acc_r20pack '-DCYC_PER_MS=100000 -DGAP_HW_POOL'  -> 1.062 ms/img (tot_cyc 2123657 / 20 / 100MHz); WITHOUT -DGAP_HW_POOL it is 1.18 ms/img",
+  "firmware_md5": "1a739accd6b9f476cdab150db3f56385",
+  "firmware_md5_note": "★md5 = 用本清单 firmware_build 那条命令、在 2026-09-22 的工具链(WSL + xPack riscv-none-elf-gcc 14.2.0-3)下重编出来的值,每一个都当天在板上验过(见 verified)。⚠ 换工具链或改 sdk/baremetal/link.ld 都会改变 md5(2026-09-22 就因为 ISA28 往公用 link.ld 加了 .text 8B 对齐,让 deit/gpt2 等的 md5 集体漂移,见踩坑总账 §9.28)。 2026-12-01:INT8 卷积超时时把配置错误寄存器(reg 39)打出来,固件重编,md5 随之更新;只改了超时那一条路径,正常运行的输出不变。新 md5 2026-12-02 在硬件分支 hw-fixes 重建的 bit 上上板验证过,结果与 golden 相同(原始输出 formal/board/data-2026-12-02/demos/,记录 docs/archive/全部demo板级验证-2026-12-02.md)。 2026-12-02 又改一次:正常结束时跑完回装载器(sdk/baremetal/bm.h 的 finish_to_loader),板上不用重烧 bit 就能再跑;md5 随之更新。当天在硬件分支的 bit 上烧一次 bit、连着 deploy 两次,两次都与 golden 相同(formal/board/data-2026-12-02/demos/r41ldr_*)。 2026-12-05(integ-1205):固件开机横幅由旧项目名改成「==== Aivado …」,只改了这一串字,md5 随之更新;新 md5 当天在 integ-1205 重建的纯 PS bit 上板验(见 verified)。 2026-12-06:sdk/baremetal/bm.h 的 dcache_invalidate() 改成不丢任何行(现有 bit 上 `csrw 0x3a2` 丢的是 CPU 最后碰过的那一行,见 docs/性能优化与问题定位-台账.md §2),固件重编,firmware_md5 随之更新;这一版还没上板,板验待排。",
+  "bit_program": "xsct fpga/zcu102_psddr/board/boot_ps_program.tcl fpga/zcu102_psddr/zcu102_cnn_pso_p32fb64.bit   (FSBL 拉起 PS-DDR,再烧 bit;之后 deploy 经串口把程序和数据写进 PS-DDR)",
+  "verified": "2026-12-07 晚起交付的是 64 KB 权重缓存这颗(zcu102_cnn_pso_p32fb64.bit,DSE 选的,定为交付的这颗):从 2c3289d8 的 src 建,post-route WNS +0.059 ns,BRAM 41 个 tile(256 KB 那颗 83.5);fpga/zcu102_psddr/board/run_all_manifests.ps1 跑,日志 formal/board/data-2026-12-07/buf32/,记录 docs/改进清单-2026-12-01.md 第 20 节:resF byte-exact PASS,hw==golden 20/20;20 张 2,153,157 拍,同一次上板 256 KB 那颗 2,152,253,差 0.04%(verdict PASS)。下面是 256 KB 那颗(zcu102_cnn_pso_p32f.bit,现在是对照清单 resnet20_buf256.json)的板验:2026-12-07 晚板验(从 2c3289d8 重建的 bit:CSR 的 err 改成只认上升沿;post-route WNS +0.000(满足,WHS +0.006) ns;firmware_md5 那份固件;fpga/zcu102_psddr/board/run_all_manifests.ps1 跑,日志 formal/board/data-2026-12-07/csrfix/,记录 docs/rtl-cleanup/2026-12-07-cache-fix.md §10):resF byte-exact PASS,hw==golden 20/20;20 张 2,151,585 拍(verdict PASS)。",
+  "blob_build": "python models/pack_resnet20_2img.py  (R2IB 2-image packed blob)",
+  "note": "**不是交付件**(2026-12-09 DSE 定稿之前是):卷积权重装载 256 位那颗(zcu102_cnn_pso_p32fb64.bit),板验过。卷积 512 装载缺省可选以后 DSE 给 ResNet-20 选 32×32 + 64 KB + 平台 512 + 卷积 512(估 96,839 拍 / 张,这一颗 100,277,快 3.4%),交付的 resnet20.json 换成 zcu102_cnn_pso_p32fb64rd512.bit;这份留作对照,固件、权重包、判据相同。以下是原清单的说明:2026-12-07 晚起交付 64 KB 权重缓存那颗(zcu102_cnn_pso_p32fb64.bit = p32f + WT_BUF_LOG2_OVR=19):重标后的 DSE 给 ResNet-20 选 64 KB(没有一层要分批,五档缓存一样快,取 BRAM 最少的),板上和 256 KB 差 0.04%、BRAM 少一半;固件、权重包、装载地址、判据都没变(acc_r20pack 每次调用整层权重一次装进来,最大一层 36,864 字节 < 64 KB)。256 KB 那颗留作对照:models/deploy/resnet20_buf256.json。以下是之前的说明:2026-12-05 起默认交付的是**纯 PS 平台**这颗(zcu102_cnn_pso_p32f.bit,post-route WNS +0.150 ns):板上不用 PL DDR4,SoC 的全部 DRAM 地址都经 S_AXI_HP0 进 PS-DDR(0x8000_0000.. → PS 0x4000_0000..,0xC000_0000.. → PS 0x0..,fpga/zcu102_psddr/fpga_rtl_psonly/axi_router_psonly.v)。固件、装载地址、算子侧宏集都与 PL 版相同,golden 判据也相同;PL DDR4 那颗留在 models/deploy/resnet20_pl.json(2026-12-08 删了:PL 平台已被纯 PS 取代,那份清单的固件和 bit 早已不配套)。记录:docs/PS-DDR统一-CNN迁移.md。以下是 PL 时期写的说明,算子/固件部分照样成立:  PL DDR4 平台版(2026-12-05 之前的交付,留着让旧平台可复现):默认交付 models/deploy/resnet20.json 已换成纯 PS 平台的 zcu102_cnn_pso_p32f.bit(同一份固件、同样的装载地址,见 docs/PS-DDR统一-CNN迁移.md)。 2026-09-06 corrected: this manifest used to name acc_miniresnet + models/miniresnet.bin, a Tout8-era pair that only prints its banner on the Tout32 from_src bit. Baseline (non-packed) alternative, also board-verified 20/20: acc_resnet20_t32 + models/resnet20_t32.bin on zcu102_cnn_from_src_pc100.bit. (Since 2026-12-02 the firmware returns to the resident loader, so a re-run needs no re-programming.)",
+  "first_time": "blob is ~0.7MB over serial (about 8 s at 1 Mbaud); it is skippable, so after one full load `--skip-weights` re-runs until the bit is re-programmed (re-programming re-runs the FSBL, which resets PS-DDR)"
+}

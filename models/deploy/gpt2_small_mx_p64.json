@@ -1,0 +1,54 @@
+{
+  "name": "gpt2-small-124m",
+  "variant": "mixed precision: qkv / o / up / down MXINT8, lm_head FP16 (DSE precision search, 1% ppl tolerance)",
+  "port": "COM12",
+  "baud": 1000000,
+  "bit": "fpga/zcu102_psddr/zcu102_gpt2_mx_pso.bit",
+  "bit_build": "cd fpga/zcu102_psddr && vivado -mode batch -source build_gpt2_mx_pso.tcl   (= GPT-2 那颗的宏集 + ACC_MX_OP + MX_ROWS=8 + MX_RD_DW=512 + ACC_MX_RD512;DSE 对 weight_format \"dse\" 推荐的就是它;几档并行时:powershell -File fpga/zcu102_psddr/run_cnn_ps.ps1 -Cfg gpt2_mx)",
+  "prog": "sdk/baremetal/build/acc_gpt2_mx_p64.bin",
+  "go": "0x80000000",
+  "until": "GPT2 done",
+  "cap_sec": 120,
+  "selftest": false,
+  "loads": [
+    {
+      "tag": "weights",
+      "file": "models/gpt2_mx512.bin",
+      "addr": "0xC0000000",
+      "skippable": true
+    }
+  ],
+  "first_time": "权重 gpt2_mx512.bin(247,808,000 字节,sum32 cbeb63e7)只灌一次,之后换 bit / 固件都用 --skip-weights。首选 SD 快载:卡根目录放它、改名 gpt2_m5.bin(要把卡取下来插到电脑上拷),然后 `xsct fpga/zcu102_psddr/board/load_sd_any.tcl gpt2mx`;没有卡时走 JTAG:`xsct fpga/zcu102_psddr/board/load_jtag_any.tcl gpt2mx`(约 20 分钟)。",
+  "blob_build": "python3 models/pack_gpt2_mx.py <模型目录>/gpt2/pytorch_model.bin models/gpt2_mx512.bin   (格式取 DSE 的精度搜索,models/nets/gpt2_small.json 的 precision 段;同时写 sdk/baremetal/examples/gpt2_layout_mx.h)",
+  "blob_sum32": "cbeb63e7",
+  "golden": "提示 = 规格 acc_gpt2.json 的 prompt64_ids(63 个 token),-DPROMPT64 只生成 1 个 token。判据 teacher-force(golden_check,2026-12-15 起):这个 token 在 MX 参考里离 top-1 ≤ 0.5 logit;参考的 top-1 是 1598(FP16 也是,top-1 与 top-2 差 0.323 / 0.280)。板上量的是 [TTFT_RAW cycles=](T = 63 的预填充,片上原始拍数)",
+  "golden_check": {
+    "rule": "teacher_force",
+    "ref": "gpt2",
+    "prompt": "prompt64_ids",
+    "ngen": 1,
+    "delta": 0.5,
+    "basis": "2026-12-15 定(改进清单第 89 条):MX 的 LLM 清单不再逐个比 token,改用 teacher-force。板上每一步的 token,把提示和板上自己前面生成的 token 喂给 MX 参考(models/mx/mx_golden.py),参考这一步 top-1 的 logit 减板上 token 的 logit 要 ≤ δ。为什么:MX 参考只有 MX 投影和硬件逐位相同,FP16 加法、LayerNorm、GELU 查表、lm_head 的输出舍入都不舍入;板上 FP16 加法器截断(残差加 round-toward-zero 对上 87.5%,round-to-nearest-even 只有 73%;和 FpSum.lean 的 trunc14 一致)。GPT-2 导出固件量到第一步板上 logits 和 MX 参考最大差 0.35、平均 0.057;参考 top-1 / top-2 只差 0.129 的第 1 步(284 / 262)板上两个 logit 正好相等,argmax 取小下标 262,逐个比就判不过,但不是功能错误。δ = 0.5 比量到的 0.35 留了余量。脚本 models/mx/mx_teacher_force.py(说明在文件头),aivado deploy 跑完自动调;accepted 是已经判过的串,板上的串在表里就不用 torch。",
+    "evidence": "formal/board/data-2026-12-15/gpt2_mx_dump/summary.txt(logits 导出、逐算子比对);重判 12-14 / 12-15 的板上日志:formal/board/data-2026-12-15/mx_teacher_force/summary.txt",
+    "accepted": [
+      {
+        "prompt": "main",
+        "tokens": [
+          1598
+        ],
+        "gaps": [
+          0.0
+        ],
+        "source": "MX 参考自己的 greedy 串(mx_golden.py),每步差 0"
+      }
+    ]
+  },
+  "firmware_build": "python3 models/gen_llm_firmware.py models/fw_specs/llm/acc_gpt2.json && bash sdk/baremetal/build_qwen.sh acc_gpt2 '-DBOARD -DNO_SETTLE -DMULTITILE -DKV_CACHE -DTOUT16 -DMXW -DUART_BIT_DIV=99 -DHW_RESID -DRED_MAX=512 -DKV_KT -DHW_ARGMAX -DHW_ELEM_GELU_NEW -DPROMPT64' acc_gpt2_mx_p64",
+  "firmware_md5": "513342c9cd72193e54617b4e3bfd79b9",
+  "firmware_md5_note": "2026-12-17:MX 固件提示阶段的偏置改走硬件(MX 输出按 token 主序进 A_PART、逐元素引擎逐 token 加,模板 gpt2_decoder.c.tmpl hw_elem_add_tok),firmware_md5 换成新编的这份(WSL + xPack riscv-none-elf-gcc 14.2.0-3;新老两份的值见 docs/paper-data-2026-12-17/mx-bias-hw.md);板上 2026-12-17 PASS(代码整理后重跑),formal/board/data-2026-12-17/mxbias/board_X_gpt2_mx_p64.txt;加 -DMX_BIAS_TILE 编出来逐字节等于之前那份。以下是之前的记录:用 firmware_build 那条命令、WSL + xPack riscv-none-elf-gcc 14.2.0-3 编出来的值(2026-12-10,分支 dse-valid);同一次编出来的交付固件 md5 不变(模板里加的 MX_CHUNK 在 #ifdef 里)。",
+  "bit_program": "xsct fpga/zcu102_psddr/board/load_sd_any.tcl gpt2mx   (同时灌权重 + 烧 GPT2_MX_BIT,自动比对 sum32;要卡上有 gpt2_m5.bin;没有时 xsct fpga/zcu102_psddr/board/load_jtag_any.tcl gpt2mx;权重已在板上时只换 bit:xsct fpga/zcu102_psddr/board/reprogram_keep_weights.tcl gpt2mx)",
+  "verified": "2026-12-17 板验(bit_md5 那颗重建的交付 bit;firmware_md5 那份固件;日志 formal/board/data-2026-12-17/mxbias/board_X_gpt2_mx_p64.txt,记录 docs/paper-data-2026-12-17/mx-bias-hw.md):teacher-force PASS(板上的 token 是 1598,和 MX 参考的 top-1 相同);63 个 token 的预填充 [TTFT_RAW cycles=183110652] = 1,831.1 ms。 之前的记录:重建待上板(2026-12-10 统一重建,分支 rebuild-1210,src = tag frozen-1210 的 778e51fb;docs/rtl-cleanup/2026-12-10-rebuild.md §3):post-route WNS +0.062 ns / WHS +0.010 ns,LUT 215,378、FF 119,898、BRAM 362、DSP 1571,bit 的 md5 见 bit_md5 字段;还没上板。",
+  "bit_md5_note": "交付 bit 等 2026-12-09 的整批重建之后建,建好后填 bit_md5 并上板",
+  "note": "**不是交付件**:DSE 硬件排序实验(改进清单第 53 条,2026-12-10 定的是完整档;docs/rtl-cleanup/2026-12-10-dse-validation.md §8)的研究清单。板上那一步的名字、DSE 事先登记的预测见 models/dse_validation_prereg.json 的 ranking 段。MX 8 行、读口 512 位(交付的那颗,DSE 对 GPT-2 排第 1)。和 gpt2_small_mx.json 只差固件 -DPROMPT64;行数 4 / 2 / 1 的点用这份加 -DMX_CHUNK。",
+  "bit_md5": "a8fb65c2b83e1e7db626431e10f8e703"
+}

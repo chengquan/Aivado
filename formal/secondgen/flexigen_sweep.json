@@ -1,0 +1,26 @@
+{
+ "registry": "formal/secondgen/flexigen_premises.json",
+ "sweep": {
+  "space": "(Aw,Bw) in [(8, 8)] x Cw, Dw in [8, 16, 32] x multiplierNum in [16, 32, 64, 128, 256, 512, 1024, 24, 48, 96, 384] x Mu, Ku, Nu in [1, 16]; bus widths just sufficient",
+  "counts": {
+   "configs": 405504,
+   "tool_accept": 34902,
+   "registry_accept": 33138,
+   "tool_acc_reg_rej": 11634,
+   "tool_rej_reg_acc": 9870,
+   "tool_acc_reg_rej_by": {
+    "versacore.acc_width": 11634
+   },
+   "tool_rej_reg_acc_by": {
+    "isPow2(multiplierNum) (AdderTree)": 9870
+   }
+  },
+  "simulation": {
+   "registry_accept_sim": 1296,
+   "registry_accept_wrong": 0,
+   "tool_acc_reg_rej_sim": 384,
+   "tool_acc_reg_rej_wrong": 379,
+   "inputs": "random full-range signed A, B, C; K = 1; configs with Mu, Ku, Nu <= 4 and multiplierNum <= 64"
+  }
+ }
+}

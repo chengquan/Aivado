@@ -1,0 +1,564 @@
+{
+ "_doc": [
+  "平台读通路和各算子收数宽度的登记表(models/dse.py 的 platform_registry() 读;设计见 docs/多HP口-其他设计分析-2026-12-09.md §5)。",
+  "两个量分开:平台读通路 platform(整颗 bit 一个值:256 位一个 HP 口,或 512 位 = 两条 256 位链经 axi_rd_2path 走 HP2 / HP3)",
+  "和每个算子一拍收多少位 intake(GEMM 的权重装载:一拍 rows 行 × 16·Tout 位;INT8 卷积的权重装载 256 / 512 位;MX 的读口在 precision_formats.json 的 engines.mx.rd_dw)。",
+  "有效位宽 = min(平台, 算子装载)。阵列小的时候 256 就够(Tout 8 的 GEMM 一拍两行正好 256 位);算子一拍要 > 256 位时 512 才有用。",
+  "512 和 256 都是可选项(owner 2026-12-09「512 和 256 肯定要进可选项」):面积没量过的用估计值,报告里标「面积是估的」;时序风险只提示,不排除。",
+  "窄平台(tracker 27,owner「阵列如果是 8×8,DSE 是不是还要有 64 的选择」):平台读通路 64 / 128 / 256 / 512 四档;64 / 128 / 256 就是 SoC 的 DRAM_DW。每层按「平台 < 这一层的算子口(INT8 卷积 / 池化 / 深度卷积 8·Tout,FP16 矩阵族 / 逐元素族 16·Tout)时走 DRAM_DW 模型」算;取够用的最窄的(min_gain 以内)。见 narrow。"
+ ],
+ "platform": {
+  "choices": [
+   64,
+   128,
+   256,
+   512
+  ],
+  "default": 256,
+  "ports": {
+   "64": 1,
+   "128": 1,
+   "256": 1,
+   "512": 2
+  },
+  "area_512": {
+   "lut": 3700,
+   "ff": 4000,
+   "dsp": 0,
+   "bram36": 16,
+   "calibrated": "estimate",
+   "src": "一条 256 位只读链(axi_cdc256 → axi_dwidth_conv → HP3)实测 +1,680 LUT / +1,918 FF / BRAM +0(docs/多HP口-探索-2026-12-08.md §3,llm_hp3_pso 减 llm_pso);两条链 × 2 再加 axi_rd_2path 两路各 128 拍 × 256 位的 FIFO(BRAM 约 +16,估)。MX 读口 512 那一档的面积(engines.mx.rd_dw.extra_area)是两颗整片 bit 之差,已经含这两条链,选 MX 512 时这一项不再另加。"
+  },
+  "platform_only_gain": {
+   "gemm_wt": 0.013,
+   "conv_wt": 0.0,
+   "src": "平台 512、算子仍收 256 位时只多一点并行(权重和激活不再抢同一条链):GEMM 权重流的有效带宽 ×(1 + 0.013),按 Qwen FP16 解码「矩阵权重单走 HP3」上板 −1.2%(2.784 → 2.750 s / 7 token,docs/多HP口-探索-2026-12-08.md)标定:模型里 Qwen FP16 解码总拍数(加速器 + CPU)41,879,614 → 41,382,496(−1.19%)(0.010 → −0.92%、0.020 → −1.81%,线性取 0.013;models/test_dse_rd.py 核对)。卷积没有这一格的板上数,记 0。"
+  },
+  "macros_512": [
+   "ACC_RD512"
+  ],
+  "tcl_vars_512": {
+   "HP23": 1
+  },
+  "mx_alias": {
+   "macros_512": [
+    "ACC_MX_RD512"
+   ],
+   "tcl_vars_512": {
+    "MX_HP23": 1
+   },
+   "note": "交付的 build_llm_mx_pso.tcl 和今天的 RTL 用 ACC_MX_RD512 / MX_HP23(两条 HP 链挂在 MX 读口上)。平台宏 ACC_RD512 / HP23 由 RTL 那一侧(分支 gemm-rd512)从这两个名字里拆出来;拆完、交付脚本改名之前,只用到 MX 512 的设计照旧导出旧名(recipe 和交付脚本逐字一致)。"
+  },
+  "hp3_alias": {
+   "macros_512": [
+    "ACC_WT_HP3"
+   ],
+   "tcl_vars_512": {
+    "WT_HP3": 1
+   },
+   "note": "平台 512、GEMM 仍收 16·Tout 位(只加宽平台)那一格,本树里能建的就是板上「矩阵权重单走 HP3」那颗(build_llm_hp3_pso.tcl:宏 ACC_WT_HP3、tcl 变量 WT_HP3;platform_only_gain 就是按它标定的)。用到 GEMM 加宽装载的设计才写平台宏 ACC_RD512。"
+  },
+  "in_tree": {
+   "mx_512": true,
+   "gemm_platform_only": true,
+   "generic": false,
+   "_doc": "本树(dse-rd,从 mx512-deliver 出)里能建的 512 接法:MX 读口 512(ACC_MX_RD512 + MX_HP23,交付)和 GEMM 只加宽平台(ACC_WT_HP3,研究 bit)。平台通用宏 ACC_RD512 / HP23 要等 RTL 那一侧(分支 gemm-rd512 / conv-rd512)把两条链拆成平台通用。dse_to_build 给 recipe / 导出选型时只在本树能建的接法里选(用户钉了 rd / gemm_rows / conv_wt 时照钉的,另提示);DSE 报告照样把全部可选项列出来。(2026-12-09 集成:gemm-rd512 / conv-rd512 都已并进 final,ACC_RD512 由 acc_rd512.vh 从 ACC_MX_RD512 / ACC_GEMM_WT_RD512 / ACC_CONV_WT_RD512 推出;两种加宽装载的 in_tree 改成 true,缺省选不选看各自的 default_pick。generic 仍是 false:纯卷积只加宽平台、卷积仍收 256 位时 dmax_* 接常数,白加面积。)"
+  }
+ },
+ "intake": {
+  "gemm_wt": {
+   "macro": "GEMM_WT_RD_DW",
+   "gui_param": "GEMM_WT_RD_DW",
+   "ops": [
+    "proj"
+   ],
+   "ooc_src": "docs/rtl-cleanup/2026-12-09-GEMM-rd512.md §7:matrix_group OOC(Tout 16,ooc_op_sweep.tcl matrix 16 16 0 + MATRIX_XDEFS=ACC_GEMM_WT_RD512)120,251 → 121,957 LUT、42,254 → 42,569 FF、BRAM / DSP 不变",
+   "rtl": "ops/gemm(gemm-rd512 合进来):F2W + FP16 权重一拍收两行(读口 2,WT BUF 偶 / 奇 bank 同拍读写,阵列一拍装两行),不加乘法器;权重地址不按 64 字节对齐的 op 自动一拍一行",
+   "_doc": "GEMM 权重装载一拍收几行:1 行 = 16·Tout 位(原生),2 行 = 2·16·Tout 位。导出宏 ACC_GEMM_WT_RD512(它推出平台的 ACC_RD512 和两行的 GEMM_WT_RD_DW,只在 Tout 16 成立),入口脚本 tcl 变量 GEMM_HP23 = 1(块设计开 HP2 / HP3);不写 GEMM_WT_RD_DW=…(单写它 RTL 故意编不过)。area_per_256 = 每多 256 位装载的增量,OOC 实测(ooc_src)。in_tree_tout / in_tree_platform:RTL 只在 Tout 16、平台 512 时成立(aivado_acc_flat.v 的 ACC_GEMM_WT_RD512_needs_MATRIX_TOUT_T16;Tout 8 一拍两行 = 256 位单写 GEMM_WT_RD_DW 时 matrix_group.v 故意编不过),别的组合 rd_in_tree 判建不出来。default_pick = true(2026-12-09 DSE 定稿,tracker 42):DSE 的缺省选型 / recipe 在它比最好的 256 方案快 min_gain 以上时选它(取够用的最窄的);用到它的 bit 在 2026-12-09 的统一重建里第一次建、上板(docs/重建清单-2026-12-09.md),清单在那之前标「待重建」。之前是 false(RTL 已并进来、bit 没建过,交付的 recipe 和板上那颗保持一致)。",
+   "rows_choices": [
+    1,
+    2
+   ],
+   "area_per_256": {
+    "lut": 1706,
+    "ff": 315,
+    "dsp": 0,
+    "bram36": 0
+   },
+   "area_status": "measured",
+   "in_tree": true,
+   "branch": null,
+   "macros_512": [
+    "ACC_GEMM_WT_RD512"
+   ],
+   "tcl_vars_512": {
+    "GEMM_HP23": 1
+   },
+   "in_tree_tout": [
+    16
+   ],
+   "in_tree_platform": [
+    512
+   ],
+   "default_pick": true
+  },
+  "conv_wt": {
+   "choices": [
+    256,
+    512
+   ],
+   "default": 256,
+   "macro": "CONV_WT_RD_DW",
+   "gui_param": "WT_RD_DW",
+   "ops": [
+    "conv",
+    "fc",
+    "convres"
+   ],
+   "ooc_src": "formal/board/data-2026-12-09/conv_rd512_ooc/summary.txt(只综合 conv_shell,32×32 +319 LUT / +338 FF;64×32 +80 LUT / +2,809 FF,其中 2,688 个是乘加树的布局复制寄存器;models/conv_wt_rd_rule.json 的 area_ooc / platform_rd_suggest)",
+   "rtl": "ops/conv(conv-rd512 合进来):INT8 卷积权重装载 512 位(ACC_CONV_WT_RD512 = ACC_RD512 + CONV_WT_RD_DW=512,acc_rd512.vh),生成的平铺顶层在两个宏都有时把卷积的 M_AXI_WT_* 接到 dmax_*;按阵列档的收益规则在 models/conv_wt_rd_rule.json",
+   "_doc": "INT8 卷积权重装载 256 / 512 位(宏 CONV_WT_RD_DW,256 = 原生不写;512 时同时要平台 ACC_RD512)。area_per_256 = OOC 实测(ooc_src,取 32×32 那档,四舍五入)。conv_wt_rd_rule.json:只在 32×32 / 64×32(Tout 32)提供 512(16×8、16×16 两档 512 和 256 逐拍相同)→ in_tree_tout。default_pick = true(2026-12-09 DSE 定稿,tracker 42):DSE 的缺省选型 / recipe 在它比最好的 256 方案快 min_gain 以上时选它(取够用的最窄的);用到它的 bit 在 2026-12-09 的统一重建里第一次建、上板(docs/重建清单-2026-12-09.md),清单在那之前标「待重建」。之前是 false(RTL 已并进来、bit 没建过,交付的 recipe 和板上那颗保持一致)。 宏:导出 ACC_CONV_WT_RD512 一个(acc_rd512.vh 从它推出 ACC_RD512 和 CONV_WT_RD_DW = 512,和构建入口 build_cnn_pso_*rd512.tcl 同一写法),入口脚本 tcl 变量 CONV_HP23 = 1。not_with_depthwise:只接在生成的 CNN 顶层 aivado_acc_flat_pc.v;有 depthwise 层的模型 recipe 是融合档(aivado_acc_flat_fuse.v,没接),rd_in_tree 判建不出来。",
+   "area_per_256": {
+    "lut": 320,
+    "ff": 340,
+    "dsp": 0,
+    "bram36": 0
+   },
+   "area_status": "measured",
+   "in_tree": true,
+   "branch": null,
+   "macros_512": [
+    "ACC_CONV_WT_RD512"
+   ],
+   "tcl_vars_512": {
+    "CONV_HP23": 1
+   },
+   "in_tree_tout": [
+    32
+   ],
+   "in_tree_platform": [
+    512
+   ],
+   "default_pick": true,
+   "not_with_depthwise": true
+  }
+ },
+ "timing": {
+  "baseline_wns_ns": {
+   "fp16_16x16": 0.109,
+   "int8_32x32": 0.087,
+   "int8_32x64": 0.02,
+   "int8_dw_32x32": 0.148
+  },
+  "src": "baseline_wns_ns = 2026-12-09 统一重建(aivado_build/rebuild_1209)里各档交付 bit 的 post-route 余量,同档取最小(fp16 16×16:GPT-2 +0.109、DeiT +0.137、LLM +0.145;int8 32×32 +0.087;int8 Tout 32 / Tin 64 = 64×32 那颗 +0.020;MobileNetV2 +0.148)。MX 512 那颗 LUT 79%、余量 +0.042 仍收敛,所以 LUT 上限取 80%。",
+  "_doc": "DSE 不算 WNS:平台 512 的组合在这一档的基础余量 < wns_warn_ns、或整片 LUT 估值 > lut_frac_warn 时报告和 GUI 里提示时序风险,照样参与选型(owner 2026-12-09:时序只提示)。没登记余量的档也提示。",
+  "wns_warn_ns": 0.05,
+  "lut_frac_warn": 0.8
+ },
+ "min_gain": {
+  "value": 0.03,
+  "_doc": "δ:按位宽从窄到宽,取第一个最好方案 T ≤ (1 + δ)·T_min 的位宽(T_min = 全体最好的目标值;dse._rd_pick,Lean DseRd.pick)。两档时就是:256 比 512 的最好方案慢不到 δ 就算一样快,取面积小的 256(owner 2026-12-09「256 并不比 512 差」的那些设计)。2026-12-10 之前写成 T·(1 − δ) ≤ T_min(实际 3.09%),改后选择不变。用户用 --fixed-hw rd=512 钉了平台时照钉的,不按这条。"
+ },
+ "narrow": {
+  "_doc": [
+   "平台比 256 窄的两档。延迟:一层的算子口比平台宽时,这一层按 DRAM_DW = 平台位宽 算(dse.layer_cost → rd_narrow_dw;已有的 DRAM_DW 模型,带宽按位宽线性缩,偏保守);不比平台宽时和 256 一样。能不能跑:一笔突发(128 拍,池化 16 拍)降到平台位宽后不能超过 256 拍(axi_width_resizer 的长度只有 8 位,超了挂死;tb/tb_soc_convint8/build.sh 的「DRAM_DW >= 4*Tout」)→ 平台 >= 算子口 / 2(dse.rd_narrow_legal)。MX 算子要 256 位总线,窄平台上不选 MX。",
+   "导出:128 = 宏集里去掉 TS_WIDE(纯 PS 板级顶层 zcu102_top_psonly.v 按它定 DW,不带就是 128,直接进 HP0、不要 cdc256 + dwconv 那条链);dram_dw(仿真 / 画布)取这个位宽。64:SoC 支持(仿真跑通),板级顶层没有这一档(in_tree = false)。"
+  ],
+  "in_tree": {
+   "64": true,
+   "128": true
+  },
+  "gap": {},
+  "area_delta": {
+   "128": {
+    "lut": -1247,
+    "ff": -980,
+    "dsp": 0,
+    "bram36": 0,
+    "calibrated": "measured",
+    "src": "OOC 实测(Vivado 2025.2,xczu9eg,只综合;2026-12-09 晚,转换器拆段之后重量)之和,256 减 128:SoC 侧随 DRAM_DW 变的五块(u_dma_wide S256→DW、u_cpu_upsizer 32→DW、axi_rd_4kb_split、axi_wr_4kb_split、axi_arb_wide)256 位 1,168 LUT / 841 FF、128 位 1,060 / 1,355(u_dma_wide 降宽支路带了拆段,296 LUT);板级 256 位 axi_cdc256 656 + axi_dwconv 983 = 1,639 / 2,836(和 HP3 研究 bit 量的「一条链 +1,680 LUT」对得上),128 位 axi_cdc 500 / 1,342。合计 256 位 2,807 / 3,677,128 位 1,560 / 2,697。Tout 8 时 u_dma_wide 的输入是 128 位,这里按交付的 256 位算。"
+   },
+   "64": {
+    "lut": -1148,
+    "ff": -516,
+    "dsp": 0,
+    "bram36": 0,
+    "calibrated": "measured",
+    "src": "同上,64 位:SoC 侧五块 892 LUT / 1,282 FF(u_dma_wide 236);板级 g_hp64 = axi_width_resizer 64 → 128 升宽 267 / 537 + axi_cdc 500 / 1,342。合计 1,659 / 3,161。比 128 位多的是那个升宽器。"
+   }
+  },
+  "equal_port_penalty": {
+   "value": 0.06,
+   "src": "平台位宽 ≥ 算子口、但不到 2 倍时,这一层的拍数 × (1 + 0.06 × 访存占比)(访存占比 = dma_total / 拍数,封顶 1)。按 tb_soc_<op> 的协同仿真(加速器访存窗口,tb/common/acc_window.vh)标:平台 = 口时比 2 倍口的平台慢 —— INT8 卷积 Tout 16 @ 128 对 @ 256 +6.1%、Tout 8 @ 64 对 @ 256 +3.8%、GEMM Tout 8 @ 128 对 @ 256 +2.1%;台子是访存为主的小调用,取 6%。平台 ≥ 2 倍口时不罚。板上「256 → 512、GEMM 口 256」那一格(只加宽平台)量到的是 −1.2%(platform_only_gain),比仿真小:板上有访存延迟,空拍的份量小。"
+  },
+  "cosim": {
+   "_doc": "tb_soc_<op> 协同仿真(Verilator 5.038,WSL,2026-12-09,分支 dse-narrow);span = 加速器访存窗口(第一笔 AR / AW 成交 → 最后一笔 R / B 成交,tb/common/acc_window.vh),r / w 拍数是 DRAM_DW 位宽下的。tb 的 DRAM 模型没有访存延迟。models/test_dse_narrow.py ⑦ 按三类核对:平台 ≥ 2 倍口 ≤ +tol_2x、平台 = 口 ≤ +tol_eq、平台 < 口 ≥ min_slow 倍。重跑:scratch 里的 run_matrix.sh / run_extra.sh / run_soc3.sh(用 TOUT_DW / DRAM_DW / TIN_DW 环境变量调 build_run_<op>.sh)。",
+   "tol_2x": 0.05,
+   "tol_eq": 0.15,
+   "min_slow": 1.3,
+   "rows": [
+    {
+     "op": "convint8",
+     "tout": 8,
+     "dw": 64,
+     "port": 64,
+     "verdict": "pass",
+     "span": 359,
+     "rbeats": 160,
+     "wbeats": 22
+    },
+    {
+     "op": "convint8",
+     "tout": 8,
+     "dw": 128,
+     "port": 64,
+     "verdict": "pass",
+     "span": 331,
+     "rbeats": 80,
+     "wbeats": 11
+    },
+    {
+     "op": "convint8",
+     "tout": 8,
+     "dw": 256,
+     "port": 64,
+     "verdict": "pass",
+     "span": 346,
+     "rbeats": 40,
+     "wbeats": 7
+    },
+    {
+     "op": "convint8",
+     "tout": 16,
+     "dw": 64,
+     "port": 128,
+     "verdict": "pass",
+     "span": 465,
+     "rbeats": 288,
+     "wbeats": 40
+    },
+    {
+     "op": "convint8",
+     "tout": 16,
+     "dw": 128,
+     "port": 128,
+     "verdict": "pass",
+     "span": 314,
+     "rbeats": 144,
+     "wbeats": 20
+    },
+    {
+     "op": "convint8",
+     "tout": 16,
+     "dw": 256,
+     "port": 128,
+     "verdict": "pass",
+     "span": 296,
+     "rbeats": 72,
+     "wbeats": 10
+    },
+    {
+     "op": "convint8",
+     "tout": 32,
+     "dw": 64,
+     "port": 256,
+     "verdict": "pass",
+     "span": 1393,
+     "rbeats": 1088,
+     "wbeats": 80,
+     "note": "拆段之后:降宽后超过 256 拍的突发拆成几笔(split_msgs 是仿真里「拆成 N 笔」的提示条数);TIN_DW 自动取 32",
+     "split_msgs": 2
+    },
+    {
+     "op": "convint8",
+     "tout": 32,
+     "dw": 128,
+     "port": 256,
+     "verdict": "pass",
+     "span": 822,
+     "rbeats": 544,
+     "wbeats": 40,
+     "note": "TIN_DW 没给,台子按 TOUT_DW 自动取 32"
+    },
+    {
+     "op": "convint8",
+     "tout": 32,
+     "dw": 256,
+     "port": 256,
+     "verdict": "pass",
+     "span": 542,
+     "rbeats": 272,
+     "wbeats": 20,
+     "note": "TIN_DW=32"
+    },
+    {
+     "op": "elementwise",
+     "tout": 8,
+     "dw": 64,
+     "port": 128,
+     "verdict": "pass",
+     "span": 2552,
+     "rbeats": 2048,
+     "wbeats": 1024
+    },
+    {
+     "op": "elementwise",
+     "tout": 8,
+     "dw": 128,
+     "port": 128,
+     "verdict": "pass",
+     "span": 1088,
+     "rbeats": 1024,
+     "wbeats": 512
+    },
+    {
+     "op": "elementwise",
+     "tout": 8,
+     "dw": 256,
+     "port": 128,
+     "verdict": "pass",
+     "span": 1279,
+     "rbeats": 512,
+     "wbeats": 256
+    },
+    {
+     "op": "elementwise",
+     "tout": 16,
+     "dw": 64,
+     "port": 256,
+     "verdict": "pass",
+     "span": 2273,
+     "rbeats": 2048,
+     "wbeats": 1024,
+     "note": "拆段之后:降宽后超过 256 拍的突发拆成几笔(split_msgs 是仿真里「拆成 N 笔」的提示条数)",
+     "split_msgs": 0
+    },
+    {
+     "op": "elementwise",
+     "tout": 16,
+     "dw": 128,
+     "port": 256,
+     "verdict": "pass",
+     "span": 1287,
+     "rbeats": 1024,
+     "wbeats": 512
+    },
+    {
+     "op": "elementwise",
+     "tout": 16,
+     "dw": 256,
+     "port": 256,
+     "verdict": "pass",
+     "span": 546,
+     "rbeats": 512,
+     "wbeats": 256
+    },
+    {
+     "op": "layernorm",
+     "tout": 8,
+     "dw": 64,
+     "port": 128,
+     "verdict": "pass",
+     "span": 5206,
+     "rbeats": 4032,
+     "wbeats": 2000
+    },
+    {
+     "op": "layernorm",
+     "tout": 8,
+     "dw": 128,
+     "port": 128,
+     "verdict": "pass",
+     "span": 2166,
+     "rbeats": 2016,
+     "wbeats": 1000
+    },
+    {
+     "op": "layernorm",
+     "tout": 8,
+     "dw": 256,
+     "port": 128,
+     "verdict": "pass",
+     "span": 2651,
+     "rbeats": 1008,
+     "wbeats": 500
+    },
+    {
+     "op": "mvm",
+     "tout": 8,
+     "dw": 64,
+     "port": 128,
+     "verdict": "pass",
+     "span": 430,
+     "rbeats": 320,
+     "wbeats": 32
+    },
+    {
+     "op": "mvm",
+     "tout": 8,
+     "dw": 128,
+     "port": 128,
+     "verdict": "pass",
+     "span": 243,
+     "rbeats": 160,
+     "wbeats": 16
+    },
+    {
+     "op": "mvm",
+     "tout": 8,
+     "dw": 256,
+     "port": 128,
+     "verdict": "pass",
+     "span": 238,
+     "rbeats": 80,
+     "wbeats": 8
+    },
+    {
+     "op": "mvm",
+     "tout": 16,
+     "dw": 64,
+     "port": 256,
+     "verdict": "pass",
+     "span": 706,
+     "rbeats": 576,
+     "wbeats": 64,
+     "note": "拆段之后:降宽后超过 256 拍的突发拆成几笔(split_msgs 是仿真里「拆成 N 笔」的提示条数)",
+     "split_msgs": 1
+    },
+    {
+     "op": "mvm",
+     "tout": 16,
+     "dw": 128,
+     "port": 256,
+     "verdict": "pass",
+     "span": 377,
+     "rbeats": 288,
+     "wbeats": 32
+    },
+    {
+     "op": "mvm",
+     "tout": 16,
+     "dw": 256,
+     "port": 256,
+     "verdict": "pass",
+     "span": 196,
+     "rbeats": 144,
+     "wbeats": 16,
+     "note": "SIM_THREADS=1(8 线程时 Verilator 5.038 内部错误 V3TSP)"
+    },
+    {
+     "op": "pool",
+     "tout": 8,
+     "dw": 64,
+     "port": 64,
+     "verdict": "pass",
+     "span": 71,
+     "rbeats": 16,
+     "wbeats": 4,
+     "note": "台子按 TOUT_DW 建(POOL_T8,口 64)"
+    },
+    {
+     "op": "pool",
+     "tout": 8,
+     "dw": 128,
+     "port": 64,
+     "verdict": "pass",
+     "span": 60,
+     "rbeats": 8,
+     "wbeats": 2,
+     "note": "台子按 TOUT_DW 建(POOL_T8,口 64)"
+    },
+    {
+     "op": "pool",
+     "tout": 8,
+     "dw": 256,
+     "port": 64,
+     "verdict": "pass",
+     "span": 62,
+     "rbeats": 4,
+     "wbeats": 2,
+     "note": "台子按 TOUT_DW 建(POOL_T8,口 64)"
+    },
+    {
+     "op": "pool",
+     "tout": 16,
+     "dw": 64,
+     "port": 128,
+     "verdict": "pass",
+     "span": 80,
+     "rbeats": 32,
+     "wbeats": 8,
+     "note": "修台子之前跑的:台子不认 TOUT_DW,实际是池化 Tout 16(口 128)"
+    },
+    {
+     "op": "pool",
+     "tout": 16,
+     "dw": 128,
+     "port": 128,
+     "verdict": "pass",
+     "span": 53,
+     "rbeats": 16,
+     "wbeats": 4,
+     "note": "修台子之前跑的:台子不认 TOUT_DW,实际是池化 Tout 16(口 128)"
+    },
+    {
+     "op": "pool",
+     "tout": 16,
+     "dw": 256,
+     "port": 128,
+     "verdict": "pass",
+     "span": 47,
+     "rbeats": 8,
+     "wbeats": 2,
+     "note": "修台子之前跑的:台子不认 TOUT_DW,实际是池化 Tout 16(口 128)"
+    },
+    {
+     "op": "softmax",
+     "tout": 8,
+     "dw": 64,
+     "port": 128,
+     "verdict": "pass",
+     "span": 3684,
+     "rbeats": 3024,
+     "wbeats": 1008
+    },
+    {
+     "op": "softmax",
+     "tout": 8,
+     "dw": 128,
+     "port": 128,
+     "verdict": "pass",
+     "span": 1633,
+     "rbeats": 1512,
+     "wbeats": 504
+    },
+    {
+     "op": "softmax",
+     "tout": 8,
+     "dw": 256,
+     "port": 128,
+     "verdict": "pass",
+     "span": 1876,
+     "rbeats": 768,
+     "wbeats": 256
+    }
+   ],
+   "presplit": [
+    {
+     "op": "mvm",
+     "tout": 16,
+     "dw": 64,
+     "port": 256,
+     "verdict": "hang",
+     "note": "拆段之前(d301d714 的 axi_width_resizer):u_dma_wide 仿真报警 AXI-ARLEN-OVERFLOW(S256→M64:128 拍折成 512 拍 > 256),静默死锁,手动停"
+    }
+   ]
+  },
+  "burst_split": true,
+  "burst_split_src": "2026-12-09 起 src/operator/common/axi/axi_width_resizer.v 的降宽分支(写 / 读 RD_PIPE=0 / 读 RD_PIPE=1)把折算后超过 256 拍的突发拆成每段 ≤ 256 拍的几笔(formal/cosim/run_rsz.sh +ovf=1 全过、run_rsz_neg.sh 的 OLDSPLIT / SPLITB / SPLITADDR 都被抓到;AivadoFormal/Resizer.lean rzd_split_*)。以前是截掉高位 → 静默挂死,所以「平台 < 算子口 / 2」不可选;现在可选,只是慢。",
+  "stream_alpha": {
+   "value": 1.18,
+   "src": "逐元素 / LN / softmax 在窄平台上的拍数 × (1 + α × (口 / 平台 − 1))。协同仿真(narrow.cosim)五格:平台 = 口的一半时逐元素 Tout 16 @ 128 / @ 256 = 1287 / 546 = 2.36、Tout 8 @ 64 / @ 128 = 2552 / 1088 = 2.35、LayerNorm Tout 8 = 2.40、softmax Tout 8 = 2.26;平台 = 口的四分之一(拆段之后才能跑)逐元素 Tout 16 @ 64 / @ 256 = 2273 / 546 = 4.16。按相对误差最大值最小取 α = 1.18(五格最大 9.3%:四分之一那格 +9.1%、LN −9.3%);只用一半那四格是 1.34,四分之一那格会高估 21%(慢得没有线性那么多)。以前只加「多搬的那部分」(DeiT 16×16 @ 128 估 +3.08%),仿真说流式引擎几乎全被访存卡住,低估了。"
+  }
+ }
+}

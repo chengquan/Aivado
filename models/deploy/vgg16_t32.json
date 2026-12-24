@@ -1,0 +1,31 @@
+{
+  "name": "vgg16-cifar100-t32",
+  "port": "COM12",
+  "baud": 1000000,
+  "bit": "fpga/zcu102_psddr/zcu102_cnn_pso_p32w4.bit",
+  "bit_build": "powershell -File fpga/zcu102_psddr/run_cnn_ps.ps1 -Cfg p32w4 -Plat only   (bit 出在 cnn_pso_p32w4/ 子目录里;= build_cnn_pso_p32.tcl + CONV_WT_FMT_SET=16'h0001)",
+  "prog": "sdk/baremetal/build/acc_vgg16_pc_t32_w4.bin",
+  "go": "0x80000000",
+  "until": "VGG-PC feat",
+  "cap_sec": 120,
+  "selftest": true,
+  "loads": [
+    {
+      "tag": "blob",
+      "file": "models/vgg16_pc_t32_w4_4k.bin",
+      "addr": "0x81000000",
+      "skippable": true
+    }
+  ],
+  "golden": "VGG-PC feat byte-exact: 2/2 -> PASS (512-dim conv features of the first NRUN images == the integer golden of the W4A8 model, which the pack writes into the blob)",
+  "expect": [
+    "VGG-PC feat byte-exact: 2/2  ->  PASS"
+  ],
+  "firmware_build": "bash sdk/baremetal/build_qwen.sh acc_vgg16_pc_t32 '-DDATREUSE=1 -DC8_WTDW=4' acc_vgg16_pc_t32_w4   (MUST build in WSL; -DC8_WTDW=4 halves the per-output-group weight bytes and refuses a blob whose header pad word is not 4)",
+  "firmware_md5": "d9a55755b0fbdbdd811aa6b0f1b05e1e",
+  "blob_build": "WSL, models/: W4=1 python3 vgg16_pc_ptq.py 10000 (GPTQ INT4 per-channel weights calibrated on 256 CIFAR-100 train images, writes vgg16_pc_w4.npz with wbits=4; prints the integer top-1 on the 10k test set) && CKIMG=124 python3 pack_vgg16_pc_t32.py vgg16_pc_w4.npz vgg16_pc_t32_w4.bin && python3 realign_blob_4k.py vgg16_pc_t32_w4.bin vgg16_pc_t32_w4_4k.bin   (14,328,064 bytes, md5 84aea7e26d14b9227b94b4e065ee2a2e; the INT8 flow through the same scripts still reproduces vgg16_pc_t32_4k.bin byte for byte)",
+  "bit_program": "xsct fpga/zcu102_psddr/board/boot_ps_program.tcl fpga/zcu102_psddr/zcu102_cnn_pso_p32w4.bit",
+  "verified": "pending-rebuild(2026-12-09 统一重建,docs/重建清单-2026-12-09.md):bit 在统一重建里第一次建(或第一次从定稿的树建),建好后填 bit_md5、上板。 之前的记录:Not built, not run on the board. On the PC (2026-12-09, branch conv-w4): the integer golden (bit-exact model of the INT4 MAC + per-channel requant) gives 72.48% top-1 on the CIFAR-100 10k test set vs 72.93% for the delivered INT8 model (-0.45 pt, inside the 0.5 pt tolerance); the RTL with CONV_WT_FMT_SET=16'h0001 equals that golden on real layer slices (L1 64->64, L7 256->64, L10 512->64; models/w4_layer_cosim.py + tb_convint8_pc TB_DATA_DIR). Record: docs/rtl-cleanup/2026-12-09-conv-WT_SCALE-W4A8.md §5. 2026-12-09(分支 cnn-w4)又在交付配置(32×32 + 三个 pcfix 宏 + INT4 权重档)上跑了 VGG-16 的 L1 / L5 / L13 的真实切片,RTL 与整数参考逐位相同、Lean i8ref 复算 PASS,握手监视器(run_flow / run_flowq)在 INT4 档 PASS(formal/cosim/run_conv_w4_layers.sh,记录 docs/rtl-cleanup/2026-12-09-cnn-w4.md)。",
+  "note": "2026-12-09 起是 32×32 档的交付清单(原名 vgg16_t32_w4.json):INT4 权重(GPTQ,两个一字节、低半字节在前)+ INT8 激活,跑在加了 INT4 权重档的 p32 bit(CONV_WT_FMT_SET=16'h0001)上;模型、固件源码、装载地址、判据写法都和 INT8 那份相同,INT8 那份改名成 models/deploy/vgg16_t32_int8.json 做对照。为什么换:top-1 掉得在容许内(≤ 0.5 个点),权重字节减半,DSE 估的拍数更少(记录 docs/rtl-cleanup/2026-12-09-cnn-w4.md)。 必须用 4 KB 对齐的那个 blob,和 INT8 那份一样。",
+  "bit_md5": ""
+}

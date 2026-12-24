@@ -1,0 +1,31 @@
+{
+  "name": "vgg16-cifar100",
+  "port": "COM12",
+  "baud": 1000000,
+  "bit": "fpga/zcu102_psddr/zcu102_cnn_pso_p64w4rd512.bit",
+  "bit_build": "cd fpga/zcu102_psddr && vivado -mode batch -source build_cnn_pso_p64w4rd512.tcl   (几档并行时:powershell -File fpga/zcu102_psddr/run_cnn_ps.ps1 -Cfg p64w4rd512 -Plat only,bit 出在 cnn_pso_p64w4rd512/ 子目录里;= build_cnn_pso_p64w4.tcl + ACC_CONV_WT_RD512,CONV_HP23)",
+  "prog": "sdk/baremetal/build/acc_vgg16_pc_t64_w4_n130.bin",
+  "go": "0x80000000",
+  "until": "VGG-PC feat",
+  "cap_sec": 240,
+  "selftest": true,
+  "loads": [
+    {
+      "tag": "blob",
+      "file": "models/vgg16_pc_t64_w4.bin",
+      "addr": "0x81000000",
+      "skippable": true
+    }
+  ],
+  "golden": "VGG-PC feat byte-exact: 130/130 -> PASS (includes img124): 前 130 张图的 512 维卷积特征 == W4A8 模型的整数 golden(打包时写进 blob)",
+  "expect": [
+    "VGG-PC feat byte-exact: 130/130  ->  PASS"
+  ],
+  "firmware_build": "bash sdk/baremetal/build_qwen.sh acc_vgg16_pc_t64 '-DNRUN=130 -DWT_CACHE_BYTES=1048576 -DC8_WTDW=4' acc_vgg16_pc_t64_w4_n130   (MUST build in WSL;-DC8_WTDW=4 让每个输出组的权重字节减半,并拒绝 header 第 4 个字不是 4 的 blob)",
+  "firmware_md5": "f7c3b4abec0102a99e6e748d18a40b2b",
+  "bit_program": "xsct fpga/zcu102_psddr/board/boot_ps_program.tcl fpga/zcu102_psddr/zcu102_cnn_pso_p64w4rd512.bit",
+  "blob_build": "WSL, models/: W4=1 python3 vgg16_pc_ptq.py 10000 (GPTQ INT4 逐通道权重,256 张 CIFAR-100 训练图标定,写 vgg16_pc_w4.npz;打印 10k 测试集上的整数 top-1) && CKIMG=124 python3 pack_vgg16_pc_t64.py vgg16_pc_w4.npz vgg16_pc_t64_w4.bin   (20,882,048 字节,md5 88f8c04ef7f59b101b15deb1a2c34f7a;TIN=64 布局,和 t32 的 blob 不可互换。CKIMG=124 是固件逐层定位用的那张图,INT8 那份交付的 blob 是按 CKIMG=0 打的,所以它的板上日志里 L* conv 是 MISS,不影响判据)",
+  "verified": "2026-12-18 板验(2026-12-10 批重建的 bit cnn_pso_p64w4rd512,post-route WNS +0.039 ns,md5 = bit_md5 字段;firmware_md5 那份固件;rebuild 工作树的 run_all_manifests.ps1 跑,日志 formal/board/data-2026-12-18/paper7/board_vgg16.txt):VGG-PC feat byte-exact 130/130(verdict PASS)。片上拍数用测时固件量:389,682 拍 / 张 = 3.90 ms(论文表 V 的数;formal/board/data-2026-12-14/best_fmt/,12-16 复测 389,667)。 之前的记录:重建待上板(2026-12-10 统一重建,分支 rebuild-1210,src = tag frozen-1210 的 778e51fb;docs/rtl-cleanup/2026-12-10-rebuild.md §3):post-route WNS +0.039 ns / WHS +0.010 ns,LUT 131,663、FF 143,848、BRAM 272.5、DSP 2186,bit 的 md5 见 bit_md5 字段;还没上板。 固件、权重包和 p64w4 的相同。 之前的记录:没建 bit、没上板。PC 上(2026-12-09,分支 cnn-w4):① 整数 golden(INT4 乘加 + 逐通道 requant 的逐位模型)在 CIFAR-100 10k 测试集上 top-1 72.48%,INT8 交付流程 72.93%(-0.45 个点,容许 0.5 内);从打包好的 64×32 blob 解码回权重再算一遍,同值(models/w4_blob_top1.py);② 带 CONV_WT_FMT_SET=16'h0001 的 64×32 RTL 在真实层切片(L1 3->64 首层、L5 128->256、L13 512->512,各取 64 个输出通道)上与整数 golden 逐位相同,Lean i8ref 复算也 PASS(formal/cosim/run_conv_w4_layers.sh);③ 握手监视器(run_flow / run_flowq,随机停顿 + 排队 DRAM)在 INT4 档 PASS。记录 docs/rtl-cleanup/2026-12-09-cnn-w4.md。",
+  "note": "2026-12-09 DSE 定稿:bit 换成 zcu102_cnn_pso_p64w4rd512.bit(p64w4 + 卷积权重一拍 512 位,经 HP2 / HP3),估 406,092 拍 / 张(DSE 自己选 512 KB 缓存,404,806,差 0.3%,和 ResNet-50 共用这一颗、固件不用改;512 KB 那颗的入口是 build_cnn_pso_p64w4b512rd512.tcl,不在必建清单)。以下是之前的说明:2026-12-09 起交付 INT4 权重(GPTQ,两个一字节、低半字节在前)+ INT8 激活:按「每个模型交付容许损失内最快的精度」,DSE 的精度搜索(models/nets/vgg16.json 的 precision 段)在 top-1 掉不超过 0.5 个点的方案里选了 INT4,估的拍数 820,775 -> 516,550(-37%,权重 DMA 字节减半;激活不变)。阵列 64×32 + 1 MB 权重缓存和 INT8 那颗相同,只多一个构建期宏 CONV_WT_FMT_SET=16'h0001(INT4 权重档);固件是同一份 acc_vgg16_pc_t64.c 加 -DC8_WTDW=4。DSE 在 INT4 下给 VGG-16 选的权重缓存是 512 KB,比 1 MB 快 0.25%(在模型误差以内;INT8 时板上 512 KB 反而慢 4.5%),交付仍用 1 MB:这颗 bit 和 ResNet-50 共用,ResNet-50 在 INT4 下 DSE 选的就是 1 MB。INT8 那份改名成 models/deploy/vgg16_int8.json 做对照(8.38 ms/张,板测)。blob 比 INT8 小 26%(28.25 -> 20.88 MB)。",
+  "bit_md5": "55f0e3132ca903a66a4c71329d2bdfeb"
+}

@@ -1,0 +1,60 @@
+{
+  "spec": "aivado-csr/1",
+  "op": "dw",
+  "version": 1,
+  "rtl_dir": "src/operator/ops/dw",
+  "desc": "depthwise 卷积(INT8,逐通道 requant)。",
+  "start_guard": "引擎给的配置检查(dw_engine 的 cfg_bad 取反):Win 在 1 … MAX_W(128)、Wout / Hout 不为 0、两个基址和两个行步长按每拍字节数对齐;融合(route.fuse_en)时一次调用多于一组、且一组多于一条像素(Win × Hin > DW_LANES)不支持",
+  "subfuncs": [
+    {"code": 0, "name": "dw", "desc": "唯一功能"}
+  ],
+  "fmt_set": {"act": ["INT8"], "wt": ["INT8"], "out": ["INT8"]},
+  "groups": {
+    "addr": [
+      {"name": "in_base", "index": 0, "desc": "本通道组输入首地址",
+       "fields": [{"name": "in_base", "lsb": 0, "width": 32, "legacy": {"name": "in_base", "reg": 2, "lsb": 0}}]},
+      {"name": "out_base", "index": 1, "desc": "本通道组输出首地址",
+       "fields": [{"name": "out_base", "lsb": 0, "width": 32, "legacy": {"name": "out_base", "reg": 3, "lsb": 0}}]},
+      {"name": "wt_base", "index": 2, "desc": "本通道组权重首地址(K*K 拍)",
+       "fields": [{"name": "wt_base", "lsb": 0, "width": 32, "legacy": {"name": "wt_base", "reg": 4, "lsb": 0}}]},
+      {"name": "param_base", "index": 3, "desc": "本通道组 per-channel requant 参数首地址",
+       "fields": [{"name": "param_base", "lsb": 0, "width": 32, "legacy": {"name": "param_base", "reg": 5, "lsb": 0}}]},
+      {"name": "in_line_stride", "index": 4, "desc": "一行输入字节数 = Win*DW_LANES",
+       "fields": [{"name": "in_line_stride", "lsb": 0, "width": 32, "legacy": {"name": "in_line_stride", "reg": 11, "lsb": 0}}]},
+      {"name": "out_line_stride", "index": 5, "desc": "一行输出字节数",
+       "fields": [{"name": "out_line_stride", "lsb": 0, "width": 32, "legacy": {"name": "out_line_stride", "reg": 12, "lsb": 0}}]},
+      {"name": "ig_stride", "index": 6, "desc": "组间输入字节步长",
+       "fields": [{"name": "ig_stride", "lsb": 0, "width": 32, "legacy": {"name": "ig_stride", "reg": 14, "lsb": 0}}]},
+      {"name": "og_stride", "index": 7, "desc": "组间输出字节步长",
+       "fields": [{"name": "og_stride", "lsb": 0, "width": 32, "legacy": {"name": "og_stride", "reg": 15, "lsb": 0}}]},
+      {"name": "wg_stride", "index": 8, "desc": "组间权重字节步长(tap 布局 = K*K*DW_LANES)",
+       "fields": [{"name": "wg_stride", "lsb": 0, "width": 32, "legacy": {"name": "wg_stride", "reg": 16, "lsb": 0}}]},
+      {"name": "pg_stride", "index": 9, "desc": "组间 requant 参数字节步长",
+       "fields": [{"name": "pg_stride", "lsb": 0, "width": 32, "legacy": {"name": "pg_stride", "reg": 17, "lsb": 0}}]}
+    ],
+    "shape": [
+      {"name": "win", "index": 0, "desc": "输入宽(像素;引擎只用低 16 位)",
+       "fields": [{"name": "win", "lsb": 0, "width": 32, "legacy": {"name": "Win", "reg": 6, "lsb": 0}}]},
+      {"name": "wout", "index": 1, "desc": "输出宽",
+       "fields": [{"name": "wout", "lsb": 0, "width": 32, "legacy": {"name": "Wout", "reg": 7, "lsb": 0}}]},
+      {"name": "hout", "index": 2, "desc": "输出高",
+       "fields": [{"name": "hout", "lsb": 0, "width": 32, "legacy": {"name": "Hout", "reg": 8, "lsb": 0}}]},
+      {"name": "hin", "index": 3, "desc": "真实输入高(纵向 padding:行号 <0 或 >=Hin 补零)",
+       "fields": [{"name": "hin", "lsb": 0, "width": 32, "legacy": {"name": "Hin", "reg": 18, "lsb": 0}}]},
+      {"name": "stride_pad", "index": 4, "desc": "步长与 padding",
+       "fields": [{"name": "sy", "lsb": 0, "width": 4, "desc": "纵向步长", "legacy": {"name": "Sy", "reg": 9, "lsb": 0}},
+         {"name": "sx", "lsb": 8, "width": 4, "desc": "横向步长", "legacy": {"name": "Sx", "reg": 9, "lsb": 8}},
+         {"name": "px", "lsb": 16, "width": 4, "desc": "横向 padding", "legacy": {"name": "Px", "reg": 9, "lsb": 16}},
+         {"name": "py", "lsb": 20, "width": 4, "desc": "纵向 padding", "legacy": {"name": "Py", "reg": 9, "lsb": 20}}]},
+      {"name": "ng", "index": 5, "desc": "一次调用要算几个连续通道组",
+       "fields": [{"name": "ng", "lsb": 0, "width": 16, "zero_as_one": true, "desc": "写 0 当 1", "legacy": {"name": "NG", "reg": 13, "lsb": 0}}]}
+    ],
+    "mode": [
+      {"name": "act", "index": 0, "desc": "激活",
+       "fields": [{"name": "relu", "lsb": 0, "width": 1, "legacy": {"name": "relu", "reg": 10, "lsb": 0}}]},
+      {"name": "route", "index": 1, "desc": "融合壳 convdw 里的写通道归属(独立的 dw 壳不用)",
+       "fields": [{"name": "fuse_en", "lsb": 0, "width": 1, "desc": "1 = conv 的输出流直接进 dw,不落 DRAM", "legacy": {"name": "csr_q[19][0]", "reg": 19, "lsb": 0, "where": "convdw(窗口 1,128+)"}},
+         {"name": "dw_solo", "lsb": 1, "width": 1, "desc": "1 = dw 独立跑(输入从 DRAM 读),写通道归 dw", "legacy": {"name": "csr_q[19][1]", "reg": 19, "lsb": 1, "where": "convdw(窗口 1,128+)"}}]}
+    ]
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "__doc__": [
+    "params-style 自定义算子登记样例(照抄改成你的算子)。真正生效的是 gui/custom_ops.json;",
+    "本文件只是参考,不被加载。每个算子的 params 块 = 该算子壳(<op>_shell.v)的",
+    "真实 Verilog module parameter 全清单,逐个标 role + tunable(true=可调出下拉/'no'=固定)。",
+    "role 取值见 gui/custom_ops.py 头注释:tout/tin/dat_buf/wt_buf/dat_bram/wt_max_num/axi_width/fixed。",
+    "下面两条就是内置 conv/convint8 的 params 镜像(与其内置节点旋钮完全等价):两档共用一个壳 conv_shell,",
+    "PREC 由 fixed_params 写死;INT8 档占 mem6 / mem7,壳上的口名仍是 mem0 / mem1(mems[].port)。",
+    "elem / matrix 不再列:B4 起它们是算子组(elem_group / matrix_group),一个单元占几个 CSR 窗口",
+    "(gui/ops_builtin.json gen.ctrl_ports),自定义算子只能是单窗口的(一个 S_AXI_ 口),照抄它们不成立。",
+    "依赖:算子核目录(src_dir)整个自动扫拷,fp/misc/04_Perip/公共MCIF 共享目录自动带;",
+    "只有 src_dir 外、非共享目录的依赖才要在 common 里列(目录或文件相对路径),如:",
+    "  \"common\": [\"ops/myhelp\", \"common/misc/adder.v\"]  —— 导出会拷进算子 core/common/。"
+  ],
+
+  "conv": {
+    "mod": "conv_shell", "inst": "u_conv",
+    "src_dir": "ops/conv", "shell": "ops/conv/conv_shell.v",
+    "fixed_params": {"PREC": "\"FP16_INT4\""},
+    "mems": [{"idx": 0, "aw": 12, "dw": 256}, {"idx": 1, "aw": 13, "dw": 128}],
+    "has_done": true, "res_add": true,
+    "params": {
+      "PREC":             {"role": "fixed",     "tunable": "no", "default": "FP16_INT4"},
+      "M_AXI_ID_WIDTH":   {"role": "fixed",     "tunable": "no", "default": 4},
+      "TOUT":             {"role": "tout",      "tunable": true, "choices": [8, 16, 32], "default": 8},
+      "TIN":              {"role": "tin",       "tunable": true, "choices": [8, 16, 32], "default": 16},
+      "M_AXI_DATA_WIDTH": {"role": "axi_width", "tunable": "no", "default": 128},
+      "DAT_BRAM_NUM":     {"role": "dat_bram",  "tunable": true, "choices": [1, 2, 4], "default": 1},
+      "DAT_BUF_LOG2BITS": {"role": "dat_buf",   "tunable": true, "choices": [18, 19, 20, 21, 22], "default": 20},
+      "WT_BUF_LOG2BITS":  {"role": "wt_buf",    "tunable": true, "choices": [18, 19, 20, 21, 22], "default": 20}
+    }
+  },
+
+  "convint8": {
+    "mod": "conv_shell", "inst": "u_convint8",
+    "src_dir": "ops/conv", "shell": "ops/conv/conv_shell.v",
+    "fixed_params": {"PREC": "\"INT8\""},
+    "mems": [{"idx": 6, "port": "mem0", "aw": 12, "dw": 128}, {"idx": 7, "port": "mem1", "aw": 13, "dw": 128}],
+    "int8": true, "has_done": true, "res_add": true,
+    "params": {
+      "PREC":             {"role": "fixed",     "tunable": "no", "default": "INT8"},
+      "M_AXI_ID_WIDTH":   {"role": "fixed",     "tunable": "no", "default": 4},
+      "TOUT":             {"role": "tout",      "tunable": true, "choices": [8, 16, 32], "default": 8},
+      "TIN":              {"role": "tin",       "tunable": true, "choices": [8, 16, 32], "default": 16},
+      "M_AXI_DATA_WIDTH": {"role": "axi_width", "tunable": "no", "default": 64},
+      "DAT_BRAM_NUM":     {"role": "dat_bram",  "tunable": true, "choices": [1, 2, 4], "default": 1},
+      "DAT_BUF_LOG2BITS": {"role": "dat_buf",   "tunable": true, "choices": [18, 19, 20, 21, 22], "default": 20},
+      "WT_BUF_LOG2BITS":  {"role": "wt_buf",    "tunable": true, "choices": [18, 19, 20, 21, 22], "default": 20}
+    }
+  }
+}

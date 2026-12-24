@@ -1,0 +1,2527 @@
+{
+ "generator": "formal/secondgen/premise_history.py (read-only git replay); do not edit",
+ "head": "b7193e69",
+ "summary": {
+  "hypothesis_list_changes": 7,
+  "of_protected_theorems": 1,
+  "of_connection_lemmas": 4,
+  "of_not_yet_protected": 2,
+  "by_verdict": {
+   "not_protected_then(现在的检查器规则下:不报)": 1,
+   "not_protected_then(现在的检查器规则下:会报)": 1,
+   "flagged_by_checker": 5
+  },
+  "lemma_conclusion_only": 1,
+  "declarations_removed": 1,
+  "selfcheck_parse_ok": "66/66",
+  "commits_scanned": 101,
+  "merges_scanned": 55,
+  "tracked_names": 79,
+  "registry_commits": 7,
+  "registry_merges_with_resolution_changes": 1,
+  "registry_merges_without_changes": 23,
+  "head": {
+   "entries": 20,
+   "with_pred": 16,
+   "protected_theorems": 41,
+   "protected_prop_hyps": 68,
+   "protected_not_in_repo": [
+    "Nat.mul_mod_left"
+   ],
+   "lemmas": 22,
+   "lemma_basis": "lemmaTable",
+   "checker": true,
+   "rule4_entries_without_lemma": [],
+   "struct_refs_with_hyps": []
+  }
+ },
+ "owner_events": {
+  "E_17_19": {
+   "commit": "0b8a10f8",
+   "what": "登记表 17 项 → 19 项;dw.line_stride、gemm.act_capacity 有谓词没有连接引理",
+   "mechanism": "审稿意见只看到了症状(17 项 / 16 条引理对不上)。0b8a10f8 里写检查器、补到编得过的过程中:规则 4「登记项有谓词,但没有连接引理接到它的定理上」对应 dw.line_stride / gemm.act_capacity(缺口 1、2,补组合引理 dwStride_sound / gemmAct_sound,项数不变;本脚本的静态重放 rule4_entries_without_lemma 显示这两项从 f348f1e3 起就没有引理);假设逐条归类抓到两条没人保证的假设 —— Dse.dse_layer_correct_pc 的 hpad、GemmSched.dat_run_rank / dat_run_last 的 Cfg.Ok(缺口 4、5),这才是 17 → 19 的两项(conv.pad_zero、gemm.shape_nonzero);isDefEq 比对抓到 7 处引理结论和定理假设不是同一个命题(缺口 3、7)。缺口 6、8 归 struct(人审)。来源:docs/rtl-cleanup/2026-12-10-registry-completeness.md §2、§3;负对照 M4(删 gemmAct_sound → 「有谓词但没有连接引理」)复现规则 4。检查器和修补在同一个提交里,第一次跑的报错本身不在 git 里,只有文档的记录",
+   "verdict": "found_by_checker (rule 4: 2 gaps; hypothesis enumeration: 2 new entries; isDefEq: 7 lemma reshapes) — in-commit, per doc",
+   "evidence": {
+    "rule4_replay_at_parent_4d211794": [
+     "dw.line_stride",
+     "gemm.act_capacity"
+    ],
+    "rule4_replay_after": [],
+    "entries_added": [
+     "conv.pad_zero",
+     "gemm.shape_nonzero"
+    ],
+    "before": {
+     "entries": 17,
+     "with_pred": 14,
+     "protected_theorems": 31,
+     "protected_prop_hyps": 61,
+     "protected_not_in_repo": [],
+     "lemmas": 16,
+     "lemma_basis": "Premises.lean 的定理声明",
+     "checker": false,
+     "rule4_entries_without_lemma": [
+      "dw.line_stride",
+      "gemm.act_capacity"
+     ],
+     "struct_refs_with_hyps": []
+    },
+    "after": {
+     "entries": 19,
+     "with_pred": 15,
+     "protected_theorems": 35,
+     "protected_prop_hyps": 67,
+     "protected_not_in_repo": [
+      "Nat.mul_mod_left"
+     ],
+     "lemmas": 23,
+     "lemma_basis": "lemmaTable",
+     "checker": true,
+     "rule4_entries_without_lemma": [],
+     "struct_refs_with_hyps": [
+      {
+       "row": "Aivado.mxKmax_acc_fits_48",
+       "ref": "Aivado.mxDot_abs",
+       "ref_prop_hyps": [
+        "(∀ a ∈ qw, a.natAbs ≤ 128)",
+        "(∀ b ∈ qa, b.natAbs ≤ 128)"
+       ]
+      },
+      {
+       "row": "Aivado.fmt_block_P_fits",
+       "ref": "Aivado.fmt_e5m2_range",
+       "ref_prop_hyps": [
+        "c < 256"
+       ]
+      },
+      {
+       "row": "Aivado.fmt_block_P_fits",
+       "ref": "Aivado.fmt_e4m3_range",
+       "ref_prop_hyps": [
+        "c < 256"
+       ]
+      },
+      {
+       "row": "Aivado.fmt_block_P_fits",
+       "ref": "Aivado.fmt_int8_range",
+       "ref_prop_hyps": [
+        "c < 256"
+       ]
+      },
+      {
+       "row": "Aivado.GemmSched.wt_addr_lt_depth",
+       "ref": "Aivado.GemmSched.wInv_init",
+       "ref_prop_hyps": [
+        "c.Ok"
+       ]
+      },
+      {
+       "row": "Aivado.GemmSched.wt_addr_lt_depth",
+       "ref": "Aivado.GemmSched.wt_inv_step",
+       "ref_prop_hyps": [
+        "c.Ok",
+        "WInv c s",
+        "¬ wtLast c s"
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "E_M_pos": {
+   "commit": "fcacea92",
+   "what": "GemmSched.wt_addr_lt_depth 的 hi : WInv c s,人审理由「wInv_init + wt_inv_step 归纳」里藏着 M > 0(Cfg.Ok)",
+   "mechanism": "检查器没有发现:hi 归在 struct,struct 只查理由非空、引用的定理存在;定理的陈述一直没变(git 里这条定理的假设列表从 f348f1e3 起没有改过)。前提其实就写在 struct 行引用的两条定理里 —— wInv_init、wt_inv_step 都有假设 h : c.Ok(本脚本 struct_refs_with_hyps 从 0b8a10f8 起就列出),但检查器不枚举 struct 引用的定理的假设(.thm 才进 Θ)。发现它的是证明:把 struct 证成 GemmSched.wt_run_rank 时,归纳要 c.Ok(Mt = ⌈M/T⌉ 要 M > 0)。之后检查器强制了后果:hypTable 那一行改成 .thm wt_run_rank 0,wt_run_rank 经 .thm 闭包进 Θ,它自己的 Prop 假设(h : c.Ok、hi : i < wtTotal c)必须逐条归类 → .lemma gemmShape_ok 0 / quant,gemm.shape_nonzero 的 theorems 加 wt_run_rank。来源:docs/rtl-cleanup/2026-12-10-residual-proof.md §2.1、§3",
+   "verdict": "not_flaggable_found_by_proof",
+   "evidence": {
+    "hypothesis_list_events_for_wt_addr_lt_depth_in_all_history": 0,
+    "hypTable_rows_changed": [
+     "Aivado.Dse.dse_layer_correct_pc",
+     "Aivado.GemmSched.wt_addr_lt_depth",
+     "Aivado.MxGroup.seg_run_rank",
+     "Aivado.dw_acc_fits32",
+     "Aivado.fmt_block_P_fits",
+     "Aivado.mxKmax_acc_fits_48"
+    ],
+    "entry_theorems_changed": [
+     {
+      "id": "gemm.shape_nonzero",
+      "added": [
+       "Aivado.GemmSched.wt_run_rank"
+      ],
+      "removed": []
+     }
+    ],
+    "hypTable_rows_added": [
+     "Aivado.GemmSched.wt_run_rank",
+     "Aivado.MxGroup.ntReg_pos",
+     "Aivado.fmt_block_decoded",
+     "Aivado.i8_tensor_codes",
+     "Aivado.i8_window_codes",
+     "Aivado.mx_blockSums_abs"
+    ]
+   }
+  },
+  "E_wt_bits": {
+   "commit": "d533df69",
+   "what": "conv.wt_group 谓词按打包位宽改写(新变量 wt_bits);convWtGroup_sound 结论变;Dse.convBatch_fits 去掉 hp : 0 < perCog;convSplit_sound 加 hwb : wt_bits = 8;convWtGroup_pos 删掉",
+   "mechanism": "检查器在树里(d533df69 基于含 reg-complete 的 final)。convBatch_fits 少一条假设 → 行数不等,同一提交改了 hypTable 行;convSplit_sound 多一条假设 → 引理行数不等,同一提交在 lemmaTable 加 .scope 一行;convWtGroup_pos 删掉 → lemmaTable / hypTable 里的名字字面量编不过,同一提交删两行;convWtGroup_sound 的结论变了 → convBatch_fits 的 hfit(陈述没变,perCog 是自由变量)按 isDefEq 和新结论重新核对,通过,不用改表。谓词本身改写(pConvWtGroup)不在检查器的规则里:pred 类只核对谓词常量名,常量的定义变了照样通过 —— 是连接引理的证明(convSplit_sound 加 rw [hwb, …])被内核逼着改的。来源:docs/rtl-cleanup/2026-12-10-dse-wtgroup.md §1、§2",
+   "verdict": "flagged_by_checker (2 hypothesis-count mismatches + deleted lemma's name literal); the predicate redefinition itself is not a checker rule (kernel forced the lemma proofs)",
+   "evidence": {
+    "events": [
+     "Aivado.Dse.convBatch_fits hypothesis_list flagged_by_checker",
+     "Aivado.Premise.convSplit_sound hypothesis_list flagged_by_checker",
+     "Aivado.Premise.convWtGroup_pos declaration_removed ",
+     "Aivado.Premise.convWtGroup_sound lemma_conclusion_only checked: isDefEq 重新比对引用它的定理假设"
+    ],
+    "predicates_changed": [
+     {
+      "id": "conv.wt_group",
+      "pred": [
+       "pConvWtGroup",
+       "pConvWtGroup"
+      ],
+      "why": "谓词定义改了",
+      "old": ".lt (.mul (.mul (.mul (v \"ky\") (v \"kx\")) (.mul (.cdiv (v \"cin\") (v \"tin\")) (v \"tin\"))) (v \"tout\")) (v \"wt_buf\")",
+      "new": ".and (.mem (v \"wt_bits\") [4, 8]) (.lt (.mul (.mul (.mul (.mul (v \"ky\") (v \"kx\")) (.mul (.cdiv (v \"cin\") (v \"tin\")) (v \"tin\"))) (v \"tout\")) (v \"wt_bits\")) (.mul (n 8) (v \"wt_buf\")))"
+     }
+    ],
+    "hypTable_rows_changed": [
+     "Aivado.Dse.convBatch_fits"
+    ],
+    "lemmaTable_rows_changed": [
+     "Aivado.Premise.convSplit_sound"
+    ],
+    "lemmas_removed": [
+     "Aivado.Premise.convWtGroup_pos"
+    ]
+   }
+  }
+ },
+ "events": [
+  {
+   "commit": "171fbca9",
+   "date": "2026-12-07",
+   "subject": "Lean 第四十三轮:DSE 的 Lean 模型跟上现在的 dse.py,定理重证,对拍进 check_all",
+   "merge": false,
+   "name": "Aivado.Dse.bus_ok",
+   "role": [
+    "not_yet_protected"
+   ],
+   "kinds": [
+    "protected"
+   ],
+   "hyp_count": [
+    4,
+    4
+   ],
+   "changes": [
+    {
+     "op": "reworded",
+     "old": [
+      "h",
+      "fits b p dw t tin = true"
+     ],
+     "new": [
+      "h",
+      "fits b p dw t tin buf = true"
+     ],
+     "class": "scope"
+    }
+   ],
+   "binder_rename_only": false,
+   "conclusion_changed": false,
+   "conclusion": null,
+   "checker_present": false,
+   "table_updated_same_commit": null,
+   "class_source": "现在的 premise_cover.json(按假设名 / 类型对上)",
+   "rule_hit": false,
+   "rule_reason": "scope 类:只查理由非空,改写不报",
+   "type": "hypothesis_list",
+   "verdict": "not_protected_then(现在的检查器规则下:不报)",
+   "file": "formal/AivadoFormal/Dse.lean"
+  },
+  {
+   "commit": "c470b1e7",
+   "date": "2026-12-07",
+   "subject": "DSE: conv model refit on the VGG-16 1 MB / 512 KB board pair; batch count follows the firmware; Lean round 44",
+   "merge": false,
+   "name": "Aivado.Dse.convBatch_fits",
+   "role": [
+    "not_yet_protected"
+   ],
+   "kinds": [
+    "protected"
+   ],
+   "hyp_count": [
+    2,
+    2
+   ],
+   "changes": [
+    {
+     "op": "reworded",
+     "old": [
+      "hfit",
+      "perCog ≤ buf"
+     ],
+     "new": [
+      "hfit",
+      "perCog < buf"
+     ],
+     "class": "lemma"
+    }
+   ],
+   "binder_rename_only": false,
+   "conclusion_changed": true,
+   "conclusion": [
+    "max 1 (buf / max 1 perCog) * perCog ≤ buf ∧ groups ≤ ceilDiv groups (max 1 (buf / max 1 perCog)) * max 1 (buf / max 1 perCog)",
+    "let g0 := max 1 ((buf - 1) / max 1 perCog) let g := if alt then dropLone groups g0 else g0 g * perCog < buf ∧ 1 ≤ g ∧ groups ≤ ceilDiv groups g * g ∧ (alt = true → g ≤ 2 ∨ groups % g ≠ 1)"
+   ],
+   "checker_present": false,
+   "table_updated_same_commit": null,
+   "class_source": "现在的 premise_cover.json(按假设名 / 类型对上)",
+   "rule_hit": true,
+   "rule_reason": "lemma 类:isDefEq 和引理 / 定理结论重新比对",
+   "type": "hypothesis_list",
+   "verdict": "not_protected_then(现在的检查器规则下:会报)",
+   "file": "formal/AivadoFormal/Dse.lean"
+  },
+  {
+   "commit": "d533df69",
+   "date": "2026-12-09",
+   "subject": "DSE: filter the candidate domain by the registry's layer:conv premises (conv.wt_group)",
+   "merge": false,
+   "name": "Aivado.Dse.convBatch_fits",
+   "role": [
+    "protected"
+   ],
+   "kinds": [
+    "protected"
+   ],
+   "hyp_count": [
+    2,
+    1
+   ],
+   "changes": [
+    {
+     "op": "removed",
+     "old": [
+      "hp",
+      "0 < perCog"
+     ],
+     "new": null,
+     "class": "lemma"
+    }
+   ],
+   "binder_rename_only": false,
+   "conclusion_changed": false,
+   "conclusion": null,
+   "checker_present": true,
+   "table_updated_same_commit": true,
+   "class_source": "当时的分类表",
+   "rule_hit": true,
+   "rule_reason": "假设条数 2 → 1,和分类表的行数对不上",
+   "type": "hypothesis_list",
+   "verdict": "flagged_by_checker",
+   "file": "formal/AivadoFormal/Dse.lean"
+  },
+  {
+   "commit": "d533df69",
+   "date": "2026-12-09",
+   "subject": "DSE: filter the candidate domain by the registry's layer:conv premises (conv.wt_group)",
+   "merge": false,
+   "name": "Aivado.Premise.convSplit_sound",
+   "role": [
+    "lemma"
+   ],
+   "kinds": [
+    "lemma"
+   ],
+   "hyp_count": [
+    5,
+    6
+   ],
+   "changes": [
+    {
+     "op": "added",
+     "old": null,
+     "new": [
+      "hwb",
+      "env \"wt_bits\" = 8"
+     ],
+     "class": "scope"
+    }
+   ],
+   "binder_rename_only": false,
+   "conclusion_changed": false,
+   "conclusion": null,
+   "checker_present": true,
+   "table_updated_same_commit": true,
+   "class_source": "当时的分类表",
+   "rule_hit": true,
+   "rule_reason": "假设条数 5 → 6,和分类表的行数对不上",
+   "type": "hypothesis_list",
+   "verdict": "flagged_by_checker",
+   "file": "formal/AivadoFormal/PremiseCover.lean"
+  },
+  {
+   "commit": "d533df69",
+   "date": "2026-12-09",
+   "subject": "DSE: filter the candidate domain by the registry's layer:conv premises (conv.wt_group)",
+   "name": "Aivado.Premise.convWtGroup_pos",
+   "type": "declaration_removed",
+   "file": "formal/AivadoFormal/PremiseCover.lean",
+   "role": [
+    "lemma"
+   ],
+   "checker_present": true,
+   "note": "名字字面量(登记表 theorems / 分类表)在删掉以后编不过;f348f1e3 起登记表就用 ``名字"
+  },
+  {
+   "commit": "d533df69",
+   "date": "2026-12-09",
+   "subject": "DSE: filter the candidate domain by the registry's layer:conv premises (conv.wt_group)",
+   "merge": false,
+   "name": "Aivado.Premise.convWtGroup_sound",
+   "role": [
+    "lemma"
+   ],
+   "kinds": [
+    "lemma"
+   ],
+   "hyp_count": [
+    1,
+    1
+   ],
+   "changes": [],
+   "binder_rename_only": false,
+   "conclusion_changed": true,
+   "conclusion": [
+    "env \"ky\" * env \"kx\" * (Dse.ceilDiv (env \"cin\") (env \"tin\") * env \"tin\") * env \"tout\" < env \"wt_buf\"",
+    "env \"ky\" * env \"kx\" * (Dse.ceilDiv (env \"cin\") (env \"tin\") * env \"tin\") * env \"tout\" * env \"wt_bits\" / 8 < env \"wt_buf\""
+   ],
+   "checker_present": true,
+   "table_updated_same_commit": false,
+   "class_source": "当时的分类表",
+   "rule_hit": false,
+   "rule_reason": "",
+   "type": "lemma_conclusion_only",
+   "verdict": "checked: isDefEq 重新比对引用它的定理假设",
+   "file": "formal/AivadoFormal/Premises.lean"
+  },
+  {
+   "commit": "fcacea92",
+   "date": "2026-12-09",
+   "subject": "Premise registry: discharge residual hypotheses in Lean (residual-proof)",
+   "merge": false,
+   "name": "Aivado.Premise.convSplit_sound",
+   "role": [
+    "lemma"
+   ],
+   "kinds": [
+    "lemma"
+   ],
+   "hyp_count": [
+    6,
+    5
+   ],
+   "changes": [
+    {
+     "op": "reworded",
+     "old": [
+      "ht",
+      "pTinRange.eval env = true"
+     ],
+     "new": [
+      "hr",
+      "pTinRatio.eval env = true"
+     ],
+     "class": "pred"
+    },
+    {
+     "op": "removed",
+     "old": [
+      "htier",
+      "env \"tin\" % env \"tout\" = 0"
+     ],
+     "new": null,
+     "class": "struct"
+    }
+   ],
+   "binder_rename_only": false,
+   "conclusion_changed": false,
+   "conclusion": null,
+   "checker_present": true,
+   "table_updated_same_commit": true,
+   "class_source": "当时的分类表",
+   "rule_hit": true,
+   "rule_reason": "假设条数 6 → 5,和分类表的行数对不上",
+   "type": "hypothesis_list",
+   "verdict": "flagged_by_checker",
+   "file": "formal/AivadoFormal/PremiseCover.lean"
+  },
+  {
+   "commit": "fcacea92",
+   "date": "2026-12-09",
+   "subject": "Premise registry: discharge residual hypotheses in Lean (residual-proof)",
+   "merge": false,
+   "name": "Aivado.Premise.dwKernel_sound",
+   "role": [
+    "lemma"
+   ],
+   "kinds": [
+    "lemma"
+   ],
+   "hyp_count": [
+    2,
+    1
+   ],
+   "changes": [
+    {
+     "op": "removed",
+     "old": [
+      "hsq",
+      "env \"ky\" = env \"kx\""
+     ],
+     "new": null,
+     "class": "struct"
+    }
+   ],
+   "binder_rename_only": false,
+   "conclusion_changed": false,
+   "conclusion": null,
+   "checker_present": true,
+   "table_updated_same_commit": true,
+   "class_source": "当时的分类表",
+   "rule_hit": true,
+   "rule_reason": "假设条数 2 → 1,和分类表的行数对不上",
+   "type": "hypothesis_list",
+   "verdict": "flagged_by_checker",
+   "file": "formal/AivadoFormal/Premises.lean"
+  },
+  {
+   "commit": "fcacea92",
+   "date": "2026-12-09",
+   "subject": "Premise registry: discharge residual hypotheses in Lean (residual-proof)",
+   "merge": false,
+   "name": "Aivado.Premise.mxWc_ok",
+   "role": [
+    "lemma"
+   ],
+   "kinds": [
+    "lemma"
+   ],
+   "hyp_count": [
+    5,
+    4
+   ],
+   "changes": [
+    {
+     "op": "removed",
+     "old": [
+      "hn",
+      "0 < c.nt"
+     ],
+     "new": null,
+     "class": "struct"
+    }
+   ],
+   "binder_rename_only": false,
+   "conclusion_changed": true,
+   "conclusion": [
+    "c.Ok",
+    "({ c with nt := MxGroup.ntReg NT } : MxGroup.WC).Ok"
+   ],
+   "checker_present": true,
+   "table_updated_same_commit": true,
+   "class_source": "当时的分类表",
+   "rule_hit": true,
+   "rule_reason": "假设条数 5 → 4,和分类表的行数对不上",
+   "type": "hypothesis_list",
+   "verdict": "flagged_by_checker",
+   "file": "formal/AivadoFormal/PremiseCover.lean"
+  }
+ ],
+ "registry_events": [
+  {
+   "commit": "f348f1e3",
+   "date": "2026-12-09",
+   "subject": "Premise registry (tracker 31/34), step 1: premises exported from Lean",
+   "merge": false,
+   "entries_added": [
+    "conv.tin_range",
+    "array.read_half",
+    "conv.acc32",
+    "conv.wt_group",
+    "dw.kernel",
+    "dw.line_stride",
+    "mx.kmax",
+    "mx.e5m2_kmax",
+    "mx.rows",
+    "mx.shape",
+    "gemm.wt_capacity",
+    "gemm.act_capacity",
+    "nest.nonzero",
+    "mx.align",
+    "mcif.credit",
+    "xbar.no_lost",
+    "bus.berr"
+   ],
+   "entries_removed": [],
+   "predicates_changed": [],
+   "entry_theorems_changed": [],
+   "lemmas_added": [
+    "Aivado.Premise.convAcc_sound",
+    "Aivado.Premise.convWtGroup_sound",
+    "Aivado.Premise.dwKernel_sound",
+    "Aivado.Premise.gemmWt_sound",
+    "Aivado.Premise.mxAlign_sound",
+    "Aivado.Premise.mxE5m2_blocks",
+    "Aivado.Premise.mxKmax_sound",
+    "Aivado.Premise.mxRows_sound",
+    "Aivado.Premise.mxShape_sound",
+    "Aivado.Premise.nestPos_sound",
+    "Aivado.Premise.readHalf_burst",
+    "Aivado.Premise.readHalf_sound",
+    "Aivado.Premise.tinRange_sound"
+   ],
+   "lemmas_removed": [],
+   "hypTable_rows_added": [],
+   "hypTable_rows_removed": [],
+   "hypTable_rows_changed": [],
+   "lemmaTable_rows_changed": [],
+   "dseHypTable_rows_added": [],
+   "dseHypTable_rows_removed": [],
+   "dseHypTable_rows_changed": [],
+   "bridgeTable_rows_added": [],
+   "bridgeTable_rows_removed": [],
+   "bridgeTable_rows_changed": [],
+   "pinTable_rows_added": [],
+   "pinTable_rows_removed": [],
+   "pinTable_rows_changed": [],
+   "before": {
+    "entries": 0,
+    "with_pred": 0,
+    "protected_theorems": 0,
+    "protected_prop_hyps": 0,
+    "protected_not_in_repo": [],
+    "lemmas": 0,
+    "lemma_basis": "",
+    "checker": false,
+    "rule4_entries_without_lemma": [],
+    "struct_refs_with_hyps": []
+   },
+   "after": {
+    "entries": 17,
+    "with_pred": 14,
+    "protected_theorems": 30,
+    "protected_prop_hyps": 63,
+    "protected_not_in_repo": [],
+    "lemmas": 13,
+    "lemma_basis": "Premises.lean 的定理声明",
+    "checker": false,
+    "rule4_entries_without_lemma": [
+     "dw.line_stride",
+     "gemm.act_capacity"
+    ],
+    "struct_refs_with_hyps": []
+   }
+  },
+  {
+   "commit": "266cb695",
+   "date": "2026-12-09",
+   "subject": "Premise array.read_half: rest on the resizer's burst-split theorems",
+   "merge": false,
+   "entries_added": [],
+   "entries_removed": [],
+   "predicates_changed": [
+    {
+     "id": "array.read_half",
+     "pred": [
+      "pReadHalf",
+      "pReadSplit"
+     ],
+     "why": "谓词常量换了"
+    }
+   ],
+   "entry_theorems_changed": [
+    {
+     "id": "array.read_half",
+     "added": [
+      "Aivado.rzd_split_dvd",
+      "Aivado.rzd_split_fits",
+      "Aivado.rzd_split_sum"
+     ],
+     "removed": [
+      "Aivado.Dse.burst_exact",
+      "Aivado.rzd_len_exact"
+     ]
+    }
+   ],
+   "lemmas_added": [
+    "Aivado.Premise.readSplit_burst",
+    "Aivado.Premise.readSplit_gpt2_t16_64",
+    "Aivado.Premise.readSplit_ratio"
+   ],
+   "lemmas_removed": [],
+   "hypTable_rows_added": [],
+   "hypTable_rows_removed": [],
+   "hypTable_rows_changed": [],
+   "lemmaTable_rows_changed": [],
+   "dseHypTable_rows_added": [],
+   "dseHypTable_rows_removed": [],
+   "dseHypTable_rows_changed": [],
+   "bridgeTable_rows_added": [],
+   "bridgeTable_rows_removed": [],
+   "bridgeTable_rows_changed": [],
+   "pinTable_rows_added": [],
+   "pinTable_rows_removed": [],
+   "pinTable_rows_changed": [],
+   "before": {
+    "entries": 17,
+    "with_pred": 14,
+    "protected_theorems": 30,
+    "protected_prop_hyps": 63,
+    "protected_not_in_repo": [],
+    "lemmas": 13,
+    "lemma_basis": "Premises.lean 的定理声明",
+    "checker": false,
+    "rule4_entries_without_lemma": [
+     "dw.line_stride",
+     "gemm.act_capacity"
+    ],
+    "struct_refs_with_hyps": []
+   },
+   "after": {
+    "entries": 17,
+    "with_pred": 14,
+    "protected_theorems": 31,
+    "protected_prop_hyps": 61,
+    "protected_not_in_repo": [],
+    "lemmas": 16,
+    "lemma_basis": "Premises.lean 的定理声明",
+    "checker": false,
+    "rule4_entries_without_lemma": [
+     "dw.line_stride",
+     "gemm.act_capacity"
+    ],
+    "struct_refs_with_hyps": []
+   }
+  },
+  {
+   "commit": "e355bec4",
+   "date": "2026-12-09",
+   "subject": "Lean DSE stage 2 (read-path width) + compiled Lean selector (tracker 30, 32)",
+   "merge": false,
+   "entries_added": [],
+   "entries_removed": [],
+   "predicates_changed": [],
+   "entry_theorems_changed": [],
+   "lemmas_added": [
+    "Aivado.Premise.splitOk_pReadSplit"
+   ],
+   "lemmas_removed": [],
+   "hypTable_rows_added": [],
+   "hypTable_rows_removed": [],
+   "hypTable_rows_changed": [],
+   "lemmaTable_rows_changed": [],
+   "dseHypTable_rows_added": [],
+   "dseHypTable_rows_removed": [],
+   "dseHypTable_rows_changed": [],
+   "bridgeTable_rows_added": [],
+   "bridgeTable_rows_removed": [],
+   "bridgeTable_rows_changed": [],
+   "pinTable_rows_added": [],
+   "pinTable_rows_removed": [],
+   "pinTable_rows_changed": [],
+   "before": {
+    "entries": 17,
+    "with_pred": 14,
+    "protected_theorems": 31,
+    "protected_prop_hyps": 61,
+    "protected_not_in_repo": [],
+    "lemmas": 16,
+    "lemma_basis": "Premises.lean 的定理声明",
+    "checker": false,
+    "rule4_entries_without_lemma": [
+     "dw.line_stride",
+     "gemm.act_capacity"
+    ],
+    "struct_refs_with_hyps": []
+   },
+   "after": {
+    "entries": 17,
+    "with_pred": 14,
+    "protected_theorems": 31,
+    "protected_prop_hyps": 61,
+    "protected_not_in_repo": [],
+    "lemmas": 17,
+    "lemma_basis": "Premises.lean 的定理声明",
+    "checker": false,
+    "rule4_entries_without_lemma": [
+     "dw.line_stride",
+     "gemm.act_capacity"
+    ],
+    "struct_refs_with_hyps": []
+   }
+  },
+  {
+   "commit": "0b8a10f8",
+   "date": "2026-12-09",
+   "subject": "Premise registry completeness: every hypothesis of every protected theorem is classified (tracker 44)",
+   "merge": false,
+   "entries_added": [
+    "conv.pad_zero",
+    "gemm.shape_nonzero"
+   ],
+   "entries_removed": [],
+   "predicates_changed": [],
+   "entry_theorems_changed": [],
+   "lemmas_added": [
+    "Aivado.Premise.convAcc_premOk",
+    "Aivado.Premise.convSplit_sound",
+    "Aivado.Premise.convWtGroup_pos",
+    "Aivado.Premise.dwStride_sound",
+    "Aivado.Premise.gemmAct_sound",
+    "Aivado.Premise.gemmShape_ok",
+    "Aivado.Premise.mxAlign_addr",
+    "Aivado.Premise.mxAlign_wt512",
+    "Aivado.Premise.mxBlocks_sound",
+    "Aivado.Premise.mxNb_sound",
+    "Aivado.Premise.mxWc_ok",
+    "Aivado.Premise.mxWidths_sound",
+    "Aivado.Premise.nestPos_list"
+   ],
+   "lemmas_removed": [
+    "Aivado.Premise.convAcc_sound",
+    "Aivado.Premise.mxAlign_sound",
+    "Aivado.Premise.nestPos_sound",
+    "Aivado.Premise.readHalf_burst",
+    "Aivado.Premise.readHalf_sound",
+    "Aivado.Premise.readSplit_gpt2_t16_64"
+   ],
+   "lemma_basis_changed": "lemmaTable 第一次出现:左边是 Premises.lean 的定理声明,右边是 lemmaTable",
+   "hypTable_rows_added": [
+    "Aivado.Dse.bus_ok",
+    "Aivado.Dse.choutSplit_fits",
+    "Aivado.Dse.convBatch_fits",
+    "Aivado.Dse.dse_layer_correct_pc",
+    "Aivado.Dse.premOk_spec",
+    "Aivado.Dse.socLut_big",
+    "Aivado.GemmSched.dat_addr_lt",
+    "Aivado.GemmSched.dat_run_last",
+    "Aivado.GemmSched.dat_run_rank",
+    "Aivado.GemmSched.wt_addr_lt_depth",
+    "Aivado.MxGroup.seg_run_rank",
+    "Aivado.MxGroup.w_run_rank",
+    "Aivado.credit_returns",
+    "Aivado.dw_acc_fits32",
+    "Aivado.fifo_never_overflows",
+    "Aivado.fmt_block_P_fits",
+    "Aivado.mxF8_row_beats",
+    "Aivado.mxKmax_M_range",
+    "Aivado.mxKmax_acc_fits_48",
+    "Aivado.mxKmax_nb",
+    "Aivado.mxKmax_widths",
+    "Aivado.mxM5_acc_fits_64",
+    "Aivado.rzd_split_dvd",
+    "Aivado.rzd_split_fits",
+    "Aivado.rzd_split_sum",
+    "Aivado.xr_r_route",
+    "Aivado.xw_fixed_no_lost",
+    "CsrBerr.owner_gets_error",
+    "CsrBerr.run_exact",
+    "DmaNest.nest_run_last",
+    "DmaNest.nest_run_rank",
+    "DwFetch.merged_read_rows",
+    "MxRd.bursts_no_cross",
+    "Nat.mul_mod_left",
+    "Rd2Path.mx_no_cross"
+   ],
+   "hypTable_rows_removed": [],
+   "hypTable_rows_changed": [],
+   "lemmaTable_rows_changed": [],
+   "dseHypTable_rows_added": [],
+   "dseHypTable_rows_removed": [],
+   "dseHypTable_rows_changed": [],
+   "bridgeTable_rows_added": [],
+   "bridgeTable_rows_removed": [],
+   "bridgeTable_rows_changed": [],
+   "pinTable_rows_added": [
+    "Aivado.Dse.bus_ok",
+    "Aivado.Dse.choutSplit_fits",
+    "Aivado.Dse.convBatch_fits",
+    "Aivado.Dse.dse_layer_correct_pc",
+    "Aivado.Dse.premOk_spec",
+    "Aivado.Dse.socLut_big",
+    "Aivado.GemmSched.wt_addr_lt_depth",
+    "Aivado.MxGroup.seg_run_rank",
+    "Aivado.dw_acc_fits32",
+    "Aivado.mxF8_row_beats",
+    "Aivado.mxKmax_nb",
+    "Aivado.mxKmax_widths"
+   ],
+   "pinTable_rows_removed": [],
+   "pinTable_rows_changed": [],
+   "before": {
+    "entries": 17,
+    "with_pred": 14,
+    "protected_theorems": 31,
+    "protected_prop_hyps": 61,
+    "protected_not_in_repo": [],
+    "lemmas": 16,
+    "lemma_basis": "Premises.lean 的定理声明",
+    "checker": false,
+    "rule4_entries_without_lemma": [
+     "dw.line_stride",
+     "gemm.act_capacity"
+    ],
+    "struct_refs_with_hyps": []
+   },
+   "after": {
+    "entries": 19,
+    "with_pred": 15,
+    "protected_theorems": 35,
+    "protected_prop_hyps": 67,
+    "protected_not_in_repo": [
+     "Nat.mul_mod_left"
+    ],
+    "lemmas": 23,
+    "lemma_basis": "lemmaTable",
+    "checker": true,
+    "rule4_entries_without_lemma": [],
+    "struct_refs_with_hyps": [
+     {
+      "row": "Aivado.mxKmax_acc_fits_48",
+      "ref": "Aivado.mxDot_abs",
+      "ref_prop_hyps": [
+       "(∀ a ∈ qw, a.natAbs ≤ 128)",
+       "(∀ b ∈ qa, b.natAbs ≤ 128)"
+      ]
+     },
+     {
+      "row": "Aivado.fmt_block_P_fits",
+      "ref": "Aivado.fmt_e5m2_range",
+      "ref_prop_hyps": [
+       "c < 256"
+      ]
+     },
+     {
+      "row": "Aivado.fmt_block_P_fits",
+      "ref": "Aivado.fmt_e4m3_range",
+      "ref_prop_hyps": [
+       "c < 256"
+      ]
+     },
+     {
+      "row": "Aivado.fmt_block_P_fits",
+      "ref": "Aivado.fmt_int8_range",
+      "ref_prop_hyps": [
+       "c < 256"
+      ]
+     },
+     {
+      "row": "Aivado.GemmSched.wt_addr_lt_depth",
+      "ref": "Aivado.GemmSched.wInv_init",
+      "ref_prop_hyps": [
+       "c.Ok"
+      ]
+     },
+     {
+      "row": "Aivado.GemmSched.wt_addr_lt_depth",
+      "ref": "Aivado.GemmSched.wt_inv_step",
+      "ref_prop_hyps": [
+       "c.Ok",
+       "WInv c s",
+       "¬ wtLast c s"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "commit": "d533df69",
+   "date": "2026-12-09",
+   "subject": "DSE: filter the candidate domain by the registry's layer:conv premises (conv.wt_group)",
+   "merge": false,
+   "entries_added": [],
+   "entries_removed": [],
+   "predicates_changed": [
+    {
+     "id": "conv.wt_group",
+     "pred": [
+      "pConvWtGroup",
+      "pConvWtGroup"
+     ],
+     "why": "谓词定义改了",
+     "old": ".lt (.mul (.mul (.mul (v \"ky\") (v \"kx\")) (.mul (.cdiv (v \"cin\") (v \"tin\")) (v \"tin\"))) (v \"tout\")) (v \"wt_buf\")",
+     "new": ".and (.mem (v \"wt_bits\") [4, 8]) (.lt (.mul (.mul (.mul (.mul (v \"ky\") (v \"kx\")) (.mul (.cdiv (v \"cin\") (v \"tin\")) (v \"tin\"))) (v \"tout\")) (v \"wt_bits\")) (.mul (n 8) (v \"wt_buf\")))"
+    }
+   ],
+   "entry_theorems_changed": [],
+   "lemmas_added": [],
+   "lemmas_removed": [
+    "Aivado.Premise.convWtGroup_pos"
+   ],
+   "hypTable_rows_added": [],
+   "hypTable_rows_removed": [],
+   "hypTable_rows_changed": [
+    "Aivado.Dse.convBatch_fits"
+   ],
+   "lemmaTable_rows_changed": [
+    "Aivado.Premise.convSplit_sound"
+   ],
+   "dseHypTable_rows_added": [],
+   "dseHypTable_rows_removed": [],
+   "dseHypTable_rows_changed": [],
+   "bridgeTable_rows_added": [],
+   "bridgeTable_rows_removed": [],
+   "bridgeTable_rows_changed": [],
+   "pinTable_rows_added": [],
+   "pinTable_rows_removed": [],
+   "pinTable_rows_changed": [],
+   "before": {
+    "entries": 19,
+    "with_pred": 15,
+    "protected_theorems": 35,
+    "protected_prop_hyps": 67,
+    "protected_not_in_repo": [
+     "Nat.mul_mod_left"
+    ],
+    "lemmas": 23,
+    "lemma_basis": "lemmaTable",
+    "checker": true,
+    "rule4_entries_without_lemma": [],
+    "struct_refs_with_hyps": [
+     {
+      "row": "Aivado.mxKmax_acc_fits_48",
+      "ref": "Aivado.mxDot_abs",
+      "ref_prop_hyps": [
+       "(∀ a ∈ qw, a.natAbs ≤ 128)",
+       "(∀ b ∈ qa, b.natAbs ≤ 128)"
+      ]
+     },
+     {
+      "row": "Aivado.fmt_block_P_fits",
+      "ref": "Aivado.fmt_e5m2_range",
+      "ref_prop_hyps": [
+       "c < 256"
+      ]
+     },
+     {
+      "row": "Aivado.fmt_block_P_fits",
+      "ref": "Aivado.fmt_e4m3_range",
+      "ref_prop_hyps": [
+       "c < 256"
+      ]
+     },
+     {
+      "row": "Aivado.fmt_block_P_fits",
+      "ref": "Aivado.fmt_int8_range",
+      "ref_prop_hyps": [
+       "c < 256"
+      ]
+     },
+     {
+      "row": "Aivado.GemmSched.wt_addr_lt_depth",
+      "ref": "Aivado.GemmSched.wInv_init",
+      "ref_prop_hyps": [
+       "c.Ok"
+      ]
+     },
+     {
+      "row": "Aivado.GemmSched.wt_addr_lt_depth",
+      "ref": "Aivado.GemmSched.wt_inv_step",
+      "ref_prop_hyps": [
+       "c.Ok",
+       "WInv c s",
+       "¬ wtLast c s"
+      ]
+     }
+    ]
+   },
+   "after": {
+    "entries": 19,
+    "with_pred": 15,
+    "protected_theorems": 35,
+    "protected_prop_hyps": 66,
+    "protected_not_in_repo": [
+     "Nat.mul_mod_left"
+    ],
+    "lemmas": 22,
+    "lemma_basis": "lemmaTable",
+    "checker": true,
+    "rule4_entries_without_lemma": [],
+    "struct_refs_with_hyps": [
+     {
+      "row": "Aivado.mxKmax_acc_fits_48",
+      "ref": "Aivado.mxDot_abs",
+      "ref_prop_hyps": [
+       "(∀ a ∈ qw, a.natAbs ≤ 128)",
+       "(∀ b ∈ qa, b.natAbs ≤ 128)"
+      ]
+     },
+     {
+      "row": "Aivado.fmt_block_P_fits",
+      "ref": "Aivado.fmt_e5m2_range",
+      "ref_prop_hyps": [
+       "c < 256"
+      ]
+     },
+     {
+      "row": "Aivado.fmt_block_P_fits",
+      "ref": "Aivado.fmt_e4m3_range",
+      "ref_prop_hyps": [
+       "c < 256"
+      ]
+     },
+     {
+      "row": "Aivado.fmt_block_P_fits",
+      "ref": "Aivado.fmt_int8_range",
+      "ref_prop_hyps": [
+       "c < 256"
+      ]
+     },
+     {
+      "row": "Aivado.GemmSched.wt_addr_lt_depth",
+      "ref": "Aivado.GemmSched.wInv_init",
+      "ref_prop_hyps": [
+       "c.Ok"
+      ]
+     },
+     {
+      "row": "Aivado.GemmSched.wt_addr_lt_depth",
+      "ref": "Aivado.GemmSched.wt_inv_step",
+      "ref_prop_hyps": [
+       "c.Ok",
+       "WInv c s",
+       "¬ wtLast c s"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "commit": "a842c396",
+   "date": "2026-12-10",
+   "subject": "Second generator (tracker row 57): premise registry ported to FlexiGen VersaCore, hls4ml Dense as appendix",
+   "merge": false,
+   "entries_added": [],
+   "entries_removed": [],
+   "predicates_changed": [],
+   "entry_theorems_changed": [],
+   "lemmas_added": [],
+   "lemmas_removed": [],
+   "hypTable_rows_added": [],
+   "hypTable_rows_removed": [],
+   "hypTable_rows_changed": [],
+   "lemmaTable_rows_changed": [],
+   "dseHypTable_rows_added": [],
+   "dseHypTable_rows_removed": [],
+   "dseHypTable_rows_changed": [],
+   "bridgeTable_rows_added": [],
+   "bridgeTable_rows_removed": [],
+   "bridgeTable_rows_changed": [],
+   "pinTable_rows_added": [],
+   "pinTable_rows_removed": [],
+   "pinTable_rows_changed": [],
+   "before": {
+    "entries": 19,
+    "with_pred": 15,
+    "protected_theorems": 35,
+    "protected_prop_hyps": 66,
+    "protected_not_in_repo": [
+     "Nat.mul_mod_left"
+    ],
+    "lemmas": 22,
+    "lemma_basis": "lemmaTable",
+    "checker": true,
+    "rule4_entries_without_lemma": [],
+    "struct_refs_with_hyps": [
+     {
+      "row": "Aivado.mxKmax_acc_fits_48",
+      "ref": "Aivado.mxDot_abs",
+      "ref_prop_hyps": [
+       "(∀ a ∈ qw, a.natAbs ≤ 128)",
+       "(∀ b ∈ qa, b.natAbs ≤ 128)"
+      ]
+     },
+     {
+      "row": "Aivado.fmt_block_P_fits",
+      "ref": "Aivado.fmt_e5m2_range",
+      "ref_prop_hyps": [
+       "c < 256"
+      ]
+     },
+     {
+      "row": "Aivado.fmt_block_P_fits",
+      "ref": "Aivado.fmt_e4m3_range",
+      "ref_prop_hyps": [
+       "c < 256"
+      ]
+     },
+     {
+      "row": "Aivado.fmt_block_P_fits",
+      "ref": "Aivado.fmt_int8_range",
+      "ref_prop_hyps": [
+       "c < 256"
+      ]
+     },
+     {
+      "row": "Aivado.GemmSched.wt_addr_lt_depth",
+      "ref": "Aivado.GemmSched.wInv_init",
+      "ref_prop_hyps": [
+       "c.Ok"
+      ]
+     },
+     {
+      "row": "Aivado.GemmSched.wt_addr_lt_depth",
+      "ref": "Aivado.GemmSched.wt_inv_step",
+      "ref_prop_hyps": [
+       "c.Ok",
+       "WInv c s",
+       "¬ wtLast c s"
+      ]
+     }
+    ]
+   },
+   "after": {
+    "entries": 19,
+    "with_pred": 15,
+    "protected_theorems": 35,
+    "protected_prop_hyps": 66,
+    "protected_not_in_repo": [
+     "Nat.mul_mod_left"
+    ],
+    "lemmas": 22,
+    "lemma_basis": "lemmaTable",
+    "checker": true,
+    "rule4_entries_without_lemma": [],
+    "struct_refs_with_hyps": [
+     {
+      "row": "Aivado.mxKmax_acc_fits_48",
+      "ref": "Aivado.mxDot_abs",
+      "ref_prop_hyps": [
+       "(∀ a ∈ qw, a.natAbs ≤ 128)",
+       "(∀ b ∈ qa, b.natAbs ≤ 128)"
+      ]
+     },
+     {
+      "row": "Aivado.fmt_block_P_fits",
+      "ref": "Aivado.fmt_e5m2_range",
+      "ref_prop_hyps": [
+       "c < 256"
+      ]
+     },
+     {
+      "row": "Aivado.fmt_block_P_fits",
+      "ref": "Aivado.fmt_e4m3_range",
+      "ref_prop_hyps": [
+       "c < 256"
+      ]
+     },
+     {
+      "row": "Aivado.fmt_block_P_fits",
+      "ref": "Aivado.fmt_int8_range",
+      "ref_prop_hyps": [
+       "c < 256"
+      ]
+     },
+     {
+      "row": "Aivado.GemmSched.wt_addr_lt_depth",
+      "ref": "Aivado.GemmSched.wInv_init",
+      "ref_prop_hyps": [
+       "c.Ok"
+      ]
+     },
+     {
+      "row": "Aivado.GemmSched.wt_addr_lt_depth",
+      "ref": "Aivado.GemmSched.wt_inv_step",
+      "ref_prop_hyps": [
+       "c.Ok",
+       "WInv c s",
+       "¬ wtLast c s"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "commit": "fcacea92",
+   "date": "2026-12-09",
+   "subject": "Premise registry: discharge residual hypotheses in Lean (residual-proof)",
+   "merge": false,
+   "entries_added": [
+    "conv.tin_ratio"
+   ],
+   "entries_removed": [],
+   "predicates_changed": [
+    {
+     "id": "dw.kernel",
+     "pred": [
+      "pDwKernel",
+      "pDwKernel"
+     ],
+     "why": "谓词定义改了",
+     "old": ".le (.mul (v \"ky\") (v \"kx\")) (n 16)",
+     "new": ".and (.eq (v \"ky\") (v \"kx\")) (.le (.mul (v \"ky\") (v \"kx\")) (n 16))"
+    }
+   ],
+   "entry_theorems_changed": [
+    {
+     "id": "gemm.shape_nonzero",
+     "added": [
+      "Aivado.GemmSched.wt_run_rank"
+     ],
+     "removed": []
+    }
+   ],
+   "lemmas_added": [],
+   "lemmas_removed": [],
+   "hypTable_rows_added": [
+    "Aivado.GemmSched.wt_run_rank",
+    "Aivado.MxGroup.ntReg_pos",
+    "Aivado.fmt_block_decoded",
+    "Aivado.i8_tensor_codes",
+    "Aivado.i8_window_codes",
+    "Aivado.mx_blockSums_abs"
+   ],
+   "hypTable_rows_removed": [],
+   "hypTable_rows_changed": [
+    "Aivado.Dse.dse_layer_correct_pc",
+    "Aivado.GemmSched.wt_addr_lt_depth",
+    "Aivado.MxGroup.seg_run_rank",
+    "Aivado.dw_acc_fits32",
+    "Aivado.fmt_block_P_fits",
+    "Aivado.mxKmax_acc_fits_48"
+   ],
+   "lemmaTable_rows_changed": [
+    "Aivado.Premise.convSplit_sound",
+    "Aivado.Premise.dwKernel_sound",
+    "Aivado.Premise.mxWc_ok"
+   ],
+   "dseHypTable_rows_added": [
+    "Aivado.Dse.mem_tinsOf"
+   ],
+   "dseHypTable_rows_removed": [],
+   "dseHypTable_rows_changed": [],
+   "bridgeTable_rows_added": [
+    "Aivado.Premise.tinRatio_of_dse"
+   ],
+   "bridgeTable_rows_removed": [],
+   "bridgeTable_rows_changed": [],
+   "pinTable_rows_added": [],
+   "pinTable_rows_removed": [],
+   "pinTable_rows_changed": [],
+   "before": {
+    "entries": 19,
+    "with_pred": 15,
+    "protected_theorems": 35,
+    "protected_prop_hyps": 66,
+    "protected_not_in_repo": [
+     "Nat.mul_mod_left"
+    ],
+    "lemmas": 22,
+    "lemma_basis": "lemmaTable",
+    "checker": true,
+    "rule4_entries_without_lemma": [],
+    "struct_refs_with_hyps": [
+     {
+      "row": "Aivado.mxKmax_acc_fits_48",
+      "ref": "Aivado.mxDot_abs",
+      "ref_prop_hyps": [
+       "(∀ a ∈ qw, a.natAbs ≤ 128)",
+       "(∀ b ∈ qa, b.natAbs ≤ 128)"
+      ]
+     },
+     {
+      "row": "Aivado.fmt_block_P_fits",
+      "ref": "Aivado.fmt_e5m2_range",
+      "ref_prop_hyps": [
+       "c < 256"
+      ]
+     },
+     {
+      "row": "Aivado.fmt_block_P_fits",
+      "ref": "Aivado.fmt_e4m3_range",
+      "ref_prop_hyps": [
+       "c < 256"
+      ]
+     },
+     {
+      "row": "Aivado.fmt_block_P_fits",
+      "ref": "Aivado.fmt_int8_range",
+      "ref_prop_hyps": [
+       "c < 256"
+      ]
+     },
+     {
+      "row": "Aivado.GemmSched.wt_addr_lt_depth",
+      "ref": "Aivado.GemmSched.wInv_init",
+      "ref_prop_hyps": [
+       "c.Ok"
+      ]
+     },
+     {
+      "row": "Aivado.GemmSched.wt_addr_lt_depth",
+      "ref": "Aivado.GemmSched.wt_inv_step",
+      "ref_prop_hyps": [
+       "c.Ok",
+       "WInv c s",
+       "¬ wtLast c s"
+      ]
+     }
+    ]
+   },
+   "after": {
+    "entries": 20,
+    "with_pred": 16,
+    "protected_theorems": 41,
+    "protected_prop_hyps": 68,
+    "protected_not_in_repo": [
+     "Nat.mul_mod_left"
+    ],
+    "lemmas": 22,
+    "lemma_basis": "lemmaTable",
+    "checker": true,
+    "rule4_entries_without_lemma": [],
+    "struct_refs_with_hyps": []
+   }
+  },
+  {
+   "commit": "e17ff38b",
+   "date": "2026-12-09",
+   "subject": "Merge final a67abd29 (lean-dse2 + dse-valid) into reg-complete; cover the dse_proof direction",
+   "merge": true,
+   "note": "合并:只留和每个父提交比都有的变化(冲突解决里改的)",
+   "entries_added": [],
+   "entries_removed": [],
+   "predicates_changed": [],
+   "entry_theorems_changed": [],
+   "lemmas_added": [],
+   "lemmas_removed": [],
+   "hypTable_rows_added": [],
+   "hypTable_rows_removed": [],
+   "hypTable_rows_changed": [],
+   "lemmaTable_rows_changed": [],
+   "dseHypTable_rows_added": [
+    "Aivado.Dse.tinsOf_legal",
+    "Aivado.DseRd.tableSelect_spec",
+    "Aivado.DseRd.unified2_premise"
+   ],
+   "dseHypTable_rows_removed": [],
+   "dseHypTable_rows_changed": [],
+   "bridgeTable_rows_added": [
+    "Aivado.Premise.splitOk_pReadSplit",
+    "Aivado.Premise.tinRange_of_dse"
+   ],
+   "bridgeTable_rows_removed": [],
+   "bridgeTable_rows_changed": [],
+   "pinTable_rows_added": [],
+   "pinTable_rows_removed": [],
+   "pinTable_rows_changed": [],
+   "after": {
+    "entries": 19,
+    "with_pred": 15,
+    "protected_theorems": 35,
+    "protected_prop_hyps": 67,
+    "protected_not_in_repo": [
+     "Nat.mul_mod_left"
+    ],
+    "lemmas": 23,
+    "lemma_basis": "lemmaTable",
+    "checker": true,
+    "rule4_entries_without_lemma": [],
+    "struct_refs_with_hyps": [
+     {
+      "row": "Aivado.mxKmax_acc_fits_48",
+      "ref": "Aivado.mxDot_abs",
+      "ref_prop_hyps": [
+       "(∀ a ∈ qw, a.natAbs ≤ 128)",
+       "(∀ b ∈ qa, b.natAbs ≤ 128)"
+      ]
+     },
+     {
+      "row": "Aivado.fmt_block_P_fits",
+      "ref": "Aivado.fmt_e5m2_range",
+      "ref_prop_hyps": [
+       "c < 256"
+      ]
+     },
+     {
+      "row": "Aivado.fmt_block_P_fits",
+      "ref": "Aivado.fmt_e4m3_range",
+      "ref_prop_hyps": [
+       "c < 256"
+      ]
+     },
+     {
+      "row": "Aivado.fmt_block_P_fits",
+      "ref": "Aivado.fmt_int8_range",
+      "ref_prop_hyps": [
+       "c < 256"
+      ]
+     },
+     {
+      "row": "Aivado.GemmSched.wt_addr_lt_depth",
+      "ref": "Aivado.GemmSched.wInv_init",
+      "ref_prop_hyps": [
+       "c.Ok"
+      ]
+     },
+     {
+      "row": "Aivado.GemmSched.wt_addr_lt_depth",
+      "ref": "Aivado.GemmSched.wt_inv_step",
+      "ref_prop_hyps": [
+       "c.Ok",
+       "WInv c s",
+       "¬ wtLast c s"
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "quiet_registry_merges": [
+  "48165aab",
+  "c16fddd4",
+  "074530c9",
+  "04d87df9",
+  "d50a5523",
+  "5e3801ff",
+  "385622f8",
+  "dccabb2b",
+  "cc2a34b5",
+  "78cd9000",
+  "1be82461",
+  "e338c1ed",
+  "a67abd29",
+  "c3bf85f9",
+  "33c3b236",
+  "f6f5a4a5",
+  "db5c8cbf",
+  "2efbf5e9",
+  "263a9f31",
+  "e8b5026a",
+  "5c2dfb88",
+  "db120c03",
+  "afb7a224"
+ ],
+ "selfcheck": [
+  {
+   "name": "Aivado.Dse.bus_ok",
+   "ok": true,
+   "parsed": [
+    "hl",
+    "hd",
+    "hti",
+    "h"
+   ],
+   "json": [
+    "hl",
+    "hd",
+    "hti",
+    "h"
+   ]
+  },
+  {
+   "name": "Aivado.Dse.choutSplit_fits",
+   "ok": true,
+   "parsed": [
+    "hpg",
+    "hfit"
+   ],
+   "json": [
+    "hpg",
+    "hfit"
+   ]
+  },
+  {
+   "name": "Aivado.Dse.convBatch_fits",
+   "ok": true,
+   "parsed": [
+    "hfit"
+   ],
+   "json": [
+    "hfit"
+   ]
+  },
+  {
+   "name": "Aivado.Dse.dse_layer_correct_pc",
+   "ok": true,
+   "parsed": [
+    "hok",
+    "hp",
+    "hpad",
+    "hx",
+    "hw"
+   ],
+   "json": [
+    "hok",
+    "hp",
+    "hpad",
+    "hx",
+    "hw"
+   ]
+  },
+  {
+   "name": "Aivado.Dse.mem_tinsOf",
+   "ok": true,
+   "parsed": [
+    "h"
+   ],
+   "json": [
+    "h"
+   ]
+  },
+  {
+   "name": "Aivado.Dse.premOk_spec",
+   "ok": true,
+   "parsed": [
+    "h"
+   ],
+   "json": [
+    "h"
+   ]
+  },
+  {
+   "name": "Aivado.Dse.socLut_big",
+   "ok": true,
+   "parsed": [
+    "ht",
+    "hti"
+   ],
+   "json": [
+    "ht",
+    "hti"
+   ]
+  },
+  {
+   "name": "Aivado.Dse.tinsOf_legal",
+   "ok": true,
+   "parsed": [
+    "h"
+   ],
+   "json": [
+    "h"
+   ]
+  },
+  {
+   "name": "Aivado.DseRd.tableSelect_spec",
+   "ok": true,
+   "parsed": [
+    "h"
+   ],
+   "json": [
+    "h"
+   ]
+  },
+  {
+   "name": "Aivado.DseRd.unified2_premise",
+   "ok": true,
+   "parsed": [
+    "h"
+   ],
+   "json": [
+    "h"
+   ]
+  },
+  {
+   "name": "Aivado.GemmSched.dat_addr_lt",
+   "ok": true,
+   "parsed": [
+    "h",
+    "hi"
+   ],
+   "json": [
+    "h",
+    "hi"
+   ]
+  },
+  {
+   "name": "Aivado.GemmSched.dat_run_last",
+   "ok": true,
+   "parsed": [
+    "h"
+   ],
+   "json": [
+    "h"
+   ]
+  },
+  {
+   "name": "Aivado.GemmSched.dat_run_rank",
+   "ok": true,
+   "parsed": [
+    "h",
+    "hi"
+   ],
+   "json": [
+    "h",
+    "hi"
+   ]
+  },
+  {
+   "name": "Aivado.GemmSched.wt_addr_lt_depth",
+   "ok": true,
+   "parsed": [
+    "hi",
+    "hD"
+   ],
+   "json": [
+    "hi",
+    "hD"
+   ]
+  },
+  {
+   "name": "Aivado.GemmSched.wt_run_rank",
+   "ok": true,
+   "parsed": [
+    "h",
+    "hi"
+   ],
+   "json": [
+    "h",
+    "hi"
+   ]
+  },
+  {
+   "name": "Aivado.MxGroup.ntReg_pos",
+   "ok": true,
+   "parsed": [],
+   "json": []
+  },
+  {
+   "name": "Aivado.MxGroup.seg_run_rank",
+   "ok": true,
+   "parsed": [
+    "hR",
+    "hn",
+    "hi"
+   ],
+   "json": [
+    "hR",
+    "hn",
+    "hi"
+   ]
+  },
+  {
+   "name": "Aivado.MxGroup.w_run_rank",
+   "ok": true,
+   "parsed": [
+    "h",
+    "hi"
+   ],
+   "json": [
+    "h",
+    "hi"
+   ]
+  },
+  {
+   "name": "Aivado.Premise.convAcc_premOk",
+   "ok": true,
+   "parsed": [
+    "h",
+    "hkind",
+    "hcin",
+    "hky",
+    "hkx"
+   ],
+   "json": [
+    "h",
+    "hkind",
+    "hcin",
+    "hky",
+    "hkx"
+   ]
+  },
+  {
+   "name": "Aivado.Premise.convSplit_sound",
+   "ok": true,
+   "parsed": [
+    "ha",
+    "hr",
+    "hw",
+    "hsq",
+    "hwb"
+   ],
+   "json": [
+    "ha",
+    "hr",
+    "hw",
+    "hsq",
+    "hwb"
+   ]
+  },
+  {
+   "name": "Aivado.Premise.convWtGroup_sound",
+   "ok": true,
+   "parsed": [
+    "h"
+   ],
+   "json": [
+    "h"
+   ]
+  },
+  {
+   "name": "Aivado.Premise.dwKernel_sound",
+   "ok": true,
+   "parsed": [
+    "h"
+   ],
+   "json": [
+    "h"
+   ]
+  },
+  {
+   "name": "Aivado.Premise.dwStride_sound",
+   "ok": true,
+   "parsed": [
+    "h"
+   ],
+   "json": [
+    "h"
+   ]
+  },
+  {
+   "name": "Aivado.Premise.gemmAct_sound",
+   "ok": true,
+   "parsed": [
+    "h",
+    "hok",
+    "hK",
+    "hM",
+    "hi"
+   ],
+   "json": [
+    "h",
+    "hok",
+    "hK",
+    "hM",
+    "hi"
+   ]
+  },
+  {
+   "name": "Aivado.Premise.gemmShape_ok",
+   "ok": true,
+   "parsed": [
+    "h",
+    "hT",
+    "hM",
+    "hK",
+    "hN"
+   ],
+   "json": [
+    "h",
+    "hT",
+    "hM",
+    "hK",
+    "hN"
+   ]
+  },
+  {
+   "name": "Aivado.Premise.gemmWt_sound",
+   "ok": true,
+   "parsed": [
+    "h",
+    "hN",
+    "hK",
+    "hT"
+   ],
+   "json": [
+    "h",
+    "hN",
+    "hK",
+    "hT"
+   ]
+  },
+  {
+   "name": "Aivado.Premise.mxAlign_addr",
+   "ok": true,
+   "parsed": [
+    "h",
+    "hb",
+    "hs"
+   ],
+   "json": [
+    "h",
+    "hb",
+    "hs"
+   ]
+  },
+  {
+   "name": "Aivado.Premise.mxAlign_wt512",
+   "ok": true,
+   "parsed": [
+    "h",
+    "hr"
+   ],
+   "json": [
+    "h",
+    "hr"
+   ]
+  },
+  {
+   "name": "Aivado.Premise.mxBlocks_sound",
+   "ok": true,
+   "parsed": [
+    "hk",
+    "hs",
+    "hlen"
+   ],
+   "json": [
+    "hk",
+    "hs",
+    "hlen"
+   ]
+  },
+  {
+   "name": "Aivado.Premise.mxE5m2_blocks",
+   "ok": true,
+   "parsed": [
+    "he",
+    "hs",
+    "h1"
+   ],
+   "json": [
+    "he",
+    "hs",
+    "h1"
+   ]
+  },
+  {
+   "name": "Aivado.Premise.mxKmax_sound",
+   "ok": true,
+   "parsed": [
+    "h"
+   ],
+   "json": [
+    "h"
+   ]
+  },
+  {
+   "name": "Aivado.Premise.mxNb_sound",
+   "ok": true,
+   "parsed": [
+    "hk",
+    "hs"
+   ],
+   "json": [
+    "hk",
+    "hs"
+   ]
+  },
+  {
+   "name": "Aivado.Premise.mxRows_sound",
+   "ok": true,
+   "parsed": [
+    "h"
+   ],
+   "json": [
+    "h"
+   ]
+  },
+  {
+   "name": "Aivado.Premise.mxShape_sound",
+   "ok": true,
+   "parsed": [
+    "h"
+   ],
+   "json": [
+    "h"
+   ]
+  },
+  {
+   "name": "Aivado.Premise.mxWc_ok",
+   "ok": true,
+   "parsed": [
+    "hr",
+    "hs",
+    "hR",
+    "hOB"
+   ],
+   "json": [
+    "hr",
+    "hs",
+    "hR",
+    "hOB"
+   ]
+  },
+  {
+   "name": "Aivado.Premise.mxWidths_sound",
+   "ok": true,
+   "parsed": [
+    "hk",
+    "hs"
+   ],
+   "json": [
+    "hk",
+    "hs"
+   ]
+  },
+  {
+   "name": "Aivado.Premise.nestPos_list",
+   "ok": true,
+   "parsed": [
+    "h",
+    "hmin"
+   ],
+   "json": [
+    "h",
+    "hmin"
+   ]
+  },
+  {
+   "name": "Aivado.Premise.readSplit_burst",
+   "ok": true,
+   "parsed": [
+    "h",
+    "hp",
+    "hdiv"
+   ],
+   "json": [
+    "h",
+    "hp",
+    "hdiv"
+   ]
+  },
+  {
+   "name": "Aivado.Premise.readSplit_ratio",
+   "ok": true,
+   "parsed": [
+    "h",
+    "hp",
+    "hdiv"
+   ],
+   "json": [
+    "h",
+    "hp",
+    "hdiv"
+   ]
+  },
+  {
+   "name": "Aivado.Premise.tinRange_sound",
+   "ok": true,
+   "parsed": [
+    "h"
+   ],
+   "json": [
+    "h"
+   ]
+  },
+  {
+   "name": "Aivado.credit_returns",
+   "ok": true,
+   "parsed": [
+    "hL",
+    "hC",
+    "hD",
+    "hrdy"
+   ],
+   "json": [
+    "hL",
+    "hC",
+    "hD",
+    "hrdy"
+   ]
+  },
+  {
+   "name": "Aivado.dw_acc_fits32",
+   "ok": true,
+   "parsed": [
+    "hK",
+    "hw",
+    "ht"
+   ],
+   "json": [
+    "hK",
+    "hw",
+    "ht"
+   ]
+  },
+  {
+   "name": "Aivado.fifo_never_overflows",
+   "ok": true,
+   "parsed": [
+    "hD"
+   ],
+   "json": [
+    "hD"
+   ]
+  },
+  {
+   "name": "Aivado.fmt_block_P_fits",
+   "ok": true,
+   "parsed": [
+    "hl",
+    "hw",
+    "hx"
+   ],
+   "json": [
+    "hl",
+    "hw",
+    "hx"
+   ]
+  },
+  {
+   "name": "Aivado.fmt_block_decoded",
+   "ok": true,
+   "parsed": [],
+   "json": []
+  },
+  {
+   "name": "Aivado.i8_tensor_codes",
+   "ok": true,
+   "parsed": [],
+   "json": []
+  },
+  {
+   "name": "Aivado.i8_window_codes",
+   "ok": true,
+   "parsed": [],
+   "json": []
+  },
+  {
+   "name": "Aivado.mxF8_row_beats",
+   "ok": true,
+   "parsed": [
+    "hk",
+    "h64"
+   ],
+   "json": [
+    "hk",
+    "h64"
+   ]
+  },
+  {
+   "name": "Aivado.mxKmax_M_range",
+   "ok": true,
+   "parsed": [
+    "h1",
+    "h2"
+   ],
+   "json": [
+    "h1",
+    "h2"
+   ]
+  },
+  {
+   "name": "Aivado.mxKmax_acc_fits_48",
+   "ok": true,
+   "parsed": [
+    "hp",
+    "hn"
+   ],
+   "json": [
+    "hp",
+    "hn"
+   ]
+  },
+  {
+   "name": "Aivado.mxKmax_nb",
+   "ok": true,
+   "parsed": [
+    "hkl",
+    "hK"
+   ],
+   "json": [
+    "hkl",
+    "hK"
+   ]
+  },
+  {
+   "name": "Aivado.mxKmax_widths",
+   "ok": true,
+   "parsed": [
+    "hM",
+    "hK"
+   ],
+   "json": [
+    "hM",
+    "hK"
+   ]
+  },
+  {
+   "name": "Aivado.mxM5_acc_fits_64",
+   "ok": true,
+   "parsed": [
+    "hp",
+    "hn"
+   ],
+   "json": [
+    "hp",
+    "hn"
+   ]
+  },
+  {
+   "name": "Aivado.mx_blockSums_abs",
+   "ok": true,
+   "parsed": [],
+   "json": []
+  },
+  {
+   "name": "Aivado.rzd_split_dvd",
+   "ok": true,
+   "parsed": [
+    "hR",
+    "hn",
+    "a"
+   ],
+   "json": [
+    "hR",
+    "hn",
+    "a"
+   ]
+  },
+  {
+   "name": "Aivado.rzd_split_fits",
+   "ok": true,
+   "parsed": [
+    "a"
+   ],
+   "json": [
+    "a"
+   ]
+  },
+  {
+   "name": "Aivado.rzd_split_sum",
+   "ok": true,
+   "parsed": [],
+   "json": []
+  },
+  {
+   "name": "Aivado.xr_r_route",
+   "ok": true,
+   "parsed": [],
+   "json": []
+  },
+  {
+   "name": "Aivado.xw_fixed_no_lost",
+   "ok": true,
+   "parsed": [],
+   "json": []
+  },
+  {
+   "name": "CsrBerr.owner_gets_error",
+   "ok": true,
+   "parsed": [
+    "hg",
+    "he",
+    "hq"
+   ],
+   "json": [
+    "hg",
+    "he",
+    "hq"
+   ]
+  },
+  {
+   "name": "CsrBerr.run_exact",
+   "ok": true,
+   "parsed": [
+    "hn"
+   ],
+   "json": [
+    "hn"
+   ]
+  },
+  {
+   "name": "DmaNest.nest_run_last",
+   "ok": true,
+   "parsed": [
+    "hp",
+    "hi"
+   ],
+   "json": [
+    "hp",
+    "hi"
+   ]
+  },
+  {
+   "name": "DmaNest.nest_run_rank",
+   "ok": true,
+   "parsed": [
+    "hp",
+    "hi"
+   ],
+   "json": [
+    "hp",
+    "hi"
+   ]
+  },
+  {
+   "name": "DwFetch.merged_read_rows",
+   "ok": true,
+   "parsed": [],
+   "json": []
+  },
+  {
+   "name": "MxRd.bursts_no_cross",
+   "ok": true,
+   "parsed": [
+    "ha",
+    "a"
+   ],
+   "json": [
+    "ha",
+    "a"
+   ]
+  },
+  {
+   "name": "Nat.mul_mod_left",
+   "ok": null,
+   "note": "仓库外(核心库)"
+  },
+  {
+   "name": "Rd2Path.mx_no_cross",
+   "ok": true,
+   "parsed": [
+    "ha",
+    "hl"
+   ],
+   "json": [
+    "ha",
+    "hl"
+   ]
+  }
+ ],
+ "tracked": {
+  "Aivado.Dse.burst_exact": [
+   "protected"
+  ],
+  "Aivado.Dse.bus_ok": [
+   "protected"
+  ],
+  "Aivado.Dse.choutSplit_fits": [
+   "protected"
+  ],
+  "Aivado.Dse.convBatch_fits": [
+   "protected"
+  ],
+  "Aivado.Dse.dse_layer_correct_pc": [
+   "protected"
+  ],
+  "Aivado.Dse.mem_tinsOf": [
+   "dseProof"
+  ],
+  "Aivado.Dse.premOk_spec": [
+   "protected"
+  ],
+  "Aivado.Dse.socLut_big": [
+   "protected"
+  ],
+  "Aivado.Dse.tinsOf_legal": [
+   "dseProof"
+  ],
+  "Aivado.DseRd.tableSelect_spec": [
+   "dseProof"
+  ],
+  "Aivado.DseRd.unified2_premise": [
+   "dseProof"
+  ],
+  "Aivado.GemmSched.dat_addr_lt": [
+   "protected"
+  ],
+  "Aivado.GemmSched.dat_run_last": [
+   "protected"
+  ],
+  "Aivado.GemmSched.dat_run_rank": [
+   "protected"
+  ],
+  "Aivado.GemmSched.wt_addr_lt_depth": [
+   "protected"
+  ],
+  "Aivado.GemmSched.wt_run_rank": [
+   "protected"
+  ],
+  "Aivado.MxGroup.ntReg_pos": [
+   "protected"
+  ],
+  "Aivado.MxGroup.seg_run_rank": [
+   "protected"
+  ],
+  "Aivado.MxGroup.w_run_rank": [
+   "protected"
+  ],
+  "Aivado.Premise.convAcc_premOk": [
+   "lemma"
+  ],
+  "Aivado.Premise.convAcc_sound": [
+   "lemma"
+  ],
+  "Aivado.Premise.convSplit_sound": [
+   "lemma"
+  ],
+  "Aivado.Premise.convWtGroup_pos": [
+   "lemma"
+  ],
+  "Aivado.Premise.convWtGroup_sound": [
+   "lemma"
+  ],
+  "Aivado.Premise.dwKernel_sound": [
+   "lemma"
+  ],
+  "Aivado.Premise.dwStride_sound": [
+   "lemma"
+  ],
+  "Aivado.Premise.gemmAct_sound": [
+   "lemma"
+  ],
+  "Aivado.Premise.gemmShape_ok": [
+   "lemma"
+  ],
+  "Aivado.Premise.gemmWt_sound": [
+   "lemma"
+  ],
+  "Aivado.Premise.mxAlign_addr": [
+   "lemma"
+  ],
+  "Aivado.Premise.mxAlign_sound": [
+   "lemma"
+  ],
+  "Aivado.Premise.mxAlign_wt512": [
+   "lemma"
+  ],
+  "Aivado.Premise.mxBlocks_sound": [
+   "lemma"
+  ],
+  "Aivado.Premise.mxE5m2_blocks": [
+   "lemma"
+  ],
+  "Aivado.Premise.mxKmax_sound": [
+   "lemma"
+  ],
+  "Aivado.Premise.mxNb_sound": [
+   "lemma"
+  ],
+  "Aivado.Premise.mxRows_sound": [
+   "lemma"
+  ],
+  "Aivado.Premise.mxShape_sound": [
+   "lemma"
+  ],
+  "Aivado.Premise.mxWc_ok": [
+   "lemma"
+  ],
+  "Aivado.Premise.mxWidths_sound": [
+   "lemma"
+  ],
+  "Aivado.Premise.nestPos_list": [
+   "lemma"
+  ],
+  "Aivado.Premise.nestPos_sound": [
+   "lemma"
+  ],
+  "Aivado.Premise.readHalf_burst": [
+   "lemma"
+  ],
+  "Aivado.Premise.readHalf_sound": [
+   "lemma"
+  ],
+  "Aivado.Premise.readSplit_burst": [
+   "lemma"
+  ],
+  "Aivado.Premise.readSplit_gpt2_t16_64": [
+   "lemma"
+  ],
+  "Aivado.Premise.readSplit_ratio": [
+   "lemma"
+  ],
+  "Aivado.Premise.splitOk_pReadSplit": [
+   "bridge",
+   "lemma"
+  ],
+  "Aivado.Premise.tinRange_of_dse": [
+   "bridge"
+  ],
+  "Aivado.Premise.tinRange_sound": [
+   "lemma"
+  ],
+  "Aivado.Premise.tinRatio_of_dse": [
+   "bridge"
+  ],
+  "Aivado.credit_returns": [
+   "protected"
+  ],
+  "Aivado.dw_acc_fits32": [
+   "protected"
+  ],
+  "Aivado.fifo_never_overflows": [
+   "protected"
+  ],
+  "Aivado.fmt_block_P_fits": [
+   "protected"
+  ],
+  "Aivado.fmt_block_decoded": [
+   "protected"
+  ],
+  "Aivado.i8_tensor_codes": [
+   "protected"
+  ],
+  "Aivado.i8_window_codes": [
+   "protected"
+  ],
+  "Aivado.mxF8_row_beats": [
+   "protected"
+  ],
+  "Aivado.mxKmax_M_range": [
+   "protected"
+  ],
+  "Aivado.mxKmax_acc_fits_48": [
+   "protected"
+  ],
+  "Aivado.mxKmax_nb": [
+   "protected"
+  ],
+  "Aivado.mxKmax_widths": [
+   "protected"
+  ],
+  "Aivado.mxM5_acc_fits_64": [
+   "protected"
+  ],
+  "Aivado.mx_blockSums_abs": [
+   "protected"
+  ],
+  "Aivado.rzd_len_exact": [
+   "protected"
+  ],
+  "Aivado.rzd_split_dvd": [
+   "protected"
+  ],
+  "Aivado.rzd_split_fits": [
+   "protected"
+  ],
+  "Aivado.rzd_split_sum": [
+   "protected"
+  ],
+  "Aivado.xr_r_route": [
+   "protected"
+  ],
+  "Aivado.xw_fixed_no_lost": [
+   "protected"
+  ],
+  "CsrBerr.owner_gets_error": [
+   "protected"
+  ],
+  "CsrBerr.run_exact": [
+   "protected"
+  ],
+  "DmaNest.nest_run_last": [
+   "protected"
+  ],
+  "DmaNest.nest_run_rank": [
+   "protected"
+  ],
+  "DwFetch.merged_read_rows": [
+   "protected"
+  ],
+  "MxRd.bursts_no_cross": [
+   "protected"
+  ],
+  "Nat.mul_mod_left": [
+   "protected"
+  ],
+  "Rd2Path.mx_no_cross": [
+   "protected"
+  ]
+ }
+}

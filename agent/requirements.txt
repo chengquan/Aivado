@@ -1,0 +1,9 @@
+# 核心 agent 逻辑零依赖，用 --backend fake 即可跑。
+# 下面按 backend 需要再装：
+
+# 真板子（fpga backend）：串口 + PC 侧分词
+pyserial>=3.5
+transformers>=4.40      # 只用 tokenizer；建议在 WSL torch env 里装
+
+# 本地全速开发/对拍（local_hf backend）：
+# torch>=2.1            # 见 memory: WSL Ubuntu-22.04 torch 2.13cpu

@@ -1,0 +1,95 @@
+{
+ "__doc__": "VGG per-channel convint8 atomic driver (run_ci8_pc_r). 3x3 s1 p1, pc_mode (CI_PCBIT), per-channel param table (reg26), weight-stationary/data reuse bits (reg25). conv_pc profile: g_nb++ prologue + whole-op PB(_c) with sub-timed flush/hw/inval. Generated == hand-written delivered path (DBGCFG_PRINT off).",
+ "ops": [
+  {
+   "name": "run_ci8_pc_r",
+   "ret": "void",
+   "op": "convi8",
+   "profile": "conv_pc",
+   "prof": "p_conv",
+   "timeout": "200000000",
+   "on_timeout": "uart_puts(\"[ci8 TIMEOUT] cfg_err=\"); uart_puthex(CONVI8_RD(CFG_ERR)); uart_puts(\"\\n\"); for(;;){}",
+   "prologue": [
+    "g_nb++;"
+   ],
+   "args": "uint32_t in_base,uint32_t wt_base,uint32_t out_base,int CHIN,int CHOUT,int Hin,int Win,uint32_t param_base,int dat_reuse",
+   "derived": ["int CHIN_PAD=((CHIN+C8_TIN-1)/C8_TIN)*C8_TIN, CHOUT_PAD=((CHOUT+C8_POUT-1)/C8_POUT)*C8_POUT;", "int WT_CHIN_DT_TIN=((CHIN+C8_TIN-1)/C8_TIN), WT_BITS=3*3*CHOUT_PAD*(WT_CHIN_DT_TIN*C8_TIN)*C8_WTDW;", "int HOUT=(Hin+2-3)+1, WOUT=(Win+2-3)+1;"],
+   "csr": [
+    ["CHIN", "CHIN_PAD"],
+    ["WIN", "Win"],
+    ["HIN", "Hin"],
+    ["WOUT", "WOUT"],
+    ["HOUT", "HOUT"],
+    ["CHOUT", "CHOUT_PAD"],
+    ["EFFECT_PIXEL", "WOUT*HOUT"],
+    ["IN_BASE", "in_base"],
+    ["WT_BASE", "wt_base"],
+    ["WT_SIZE_BITS", "WT_BITS"],
+    ["OUT_BASE", "out_base"],
+    ["CHOUT_SPLIT_MINUS1", "0"],
+    ["ACT", "CI_REG16(1,0)|CI_PCBIT"],
+    ["PAD", "0x101"],
+    ["STRIDE", "0x101"],
+    ["KERNEL", "0x303"],
+    ["REUSE", "(dat_reuse?0x2u:0u)|(g_wt_reuse?0x1u:0u)"],
+    ["BN_BASE", "param_base"],
+    ["RESADD_BASE", "0"],
+    ["POST_RELU", "0"],
+    ["IN_SURFACE_STRIDE", "C8_PIN*Win*Hin"],
+    ["IN_LINE_STRIDE", "C8_PIN*Win"],
+    ["OUT_SURFACE_STRIDE", "C8_POUT*WOUT*HOUT"],
+    ["OUT_LINE_STRIDE", "C8_POUT*WOUT"],
+    ["LAUNCH", "0x11Fu"]
+   ],
+   "start": [
+    "CONV"
+   ]
+  },
+  {
+   "name": "run_pool",
+   "ret": "void",
+   "op": "pool",
+   "profile": "pool",
+   "prof": "p_pool",
+   "timeout": "40000000",
+   "on_timeout": "uart_puts(\"[pool TIMEOUT]\\n\"); for(;;){}",
+   "args": "uint32_t in_base,uint32_t out_base,int CHIN,int H,int W",
+   "derived": [
+    "int KX=2,KY=2,SX=2,SY=2,P_left=0,P_up=0,P_right=0,P_down=0;",
+    "int WOUT=(W-KX)/SX+1, HOUT=(H-KY)/SY+1, overlap_x=KX-SX, overlap_y=KY-SY;",
+    "int max_ow=(POOL_1D_DEP-KX)/SX+1, split_w=(WOUT+max_ow-1)/max_ow;",
+    "int fwo,fwi,mwo,mwi,lwo,lwi;",
+    "if(split_w==1){ fwo=WOUT; fwi=W; } else { fwo=max_ow; fwi=(fwo-1)*SX+KX-P_left; }",
+    "mwo=max_ow; mwi=max_ow*SX+overlap_x;",
+    "if((WOUT-fwo)%mwo==0){ split_w=(WOUT-fwo)/mwo+1; lwo=mwo; } else { split_w=(WOUT-fwo)/mwo+2; lwo=(WOUT-fwo)%mwo; }",
+    "if(split_w==1){ lwi=fwi; lwo=fwo; } else { lwi=W-fwi+overlap_x-(split_w-2)*(mwi-overlap_x); }",
+    "int m1=mwo*KX, f1=fwo*KX-P_left, l1;",
+    "if(lwi>=(KX+(lwo-1)*SX)){ l1=lwo*KX; P_right=0; } else { P_right=(KX+(lwo-1)*SX)-lwi-(split_w==1?P_left:0); l1=lwo*KX-P_right; }",
+    "int split_h=HOUT, fhi=KY-P_up, mhi=KY, lhi=H-fhi+KY-SY-(split_h-2)*SY; if(lhi>mhi) lhi=mhi;"
+   ],
+   "csr": [
+    ["IN_BASE", "in_base"],
+    ["IN_SURFACE_STRIDE", "POOL_PIX*W*H"],
+    ["IN_LINE_STRIDE", "POOL_PIX*W"],
+    ["OUT_BASE", "out_base"],
+    ["OUT_SURFACE_STRIDE", "POOL_PIX*WOUT*HOUT"],
+    ["OUT_LINE_STRIDE", "POOL_PIX*WOUT"],
+    ["CH_DIV_TOUT", "(CHIN+POOL_TOUT-1)/POOL_TOUT"],
+    ["H_OUT", "HOUT"],
+    ["KERNEL", "ACC_FLD(POOL_KX, KX) | ACC_FLD(POOL_SX, SX)"],
+    ["PAD", "ACC_FLD(POOL_P_LEFT, P_left) | ACC_FLD(POOL_P_UP, P_up) | ACC_FLD(POOL_P_DOWN, P_down) | ACC_FLD(POOL_P_RIGHT, P_right)"],
+    ["WIDTH_IN", "ACC_FLD(POOL_FIRST_WIDTH_IN, fwi) | ACC_FLD(POOL_MIDDLE_WIDTH_IN, mwi)"],
+    ["LAST_WIDTH_IN", "lwi"],
+    ["WIDTH_OUT", "ACC_FLD(POOL_FIRST_WIDTH_OUT, fwo) | ACC_FLD(POOL_MIDDLE_WIDTH_OUT, mwo)"],
+    ["LAST_WIDTH_OUT", "lwo"],
+    ["RD1D", "ACC_FLD(POOL_FIRST_1D_RD_NUM, f1) | ACC_FLD(POOL_MIDDLE_1D_RD_NUM, m1) | ACC_FLD(POOL_LAST_1D_RD_NUM, l1)"],
+    ["SPLIT", "ACC_FLD(POOL_SPLIT_W_NUM, split_w) | ACC_FLD(POOL_SPLIT_H_NUM, split_h)"],
+    ["HEIGHT_IN", "ACC_FLD(POOL_FIRST_HEIGHT_IN, fhi) | ACC_FLD(POOL_MIDDLE_HEIGHT_IN, mhi)"],
+    ["LAST_HEIGHT_IN", "lhi"],
+    ["OVERLAP", "ACC_FLD(POOL_OVERLAP_X, overlap_x) | ACC_FLD(POOL_OVERLAP_Y, overlap_y)"],
+    ["OUT_BITS", "1"],
+    ["START", "MAX"]
+   ]
+  }
+ ]
+}

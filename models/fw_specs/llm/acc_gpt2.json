@@ -1,0 +1,69 @@
+{
+  "_doc": "固件规格(transformer):模型描述 + 每个部署清单一个变体。models/gen_llm_firmware.py 读它生成 sdk/baremetal/examples/<source>.c 和各清单的编译宏;字段含义见 docs/自动生成边界.md §3。",
+  "template": "gpt2_decoder",
+  "source": "acc_gpt2",
+  "net": "models/nets/gpt2_small.json",
+  "layout_header": "gpt2_layout16.h",
+  "banner": "GPT-2 small",
+  "done_tag": "GPT2",
+  "prompt_text": "The meaning of life is",
+  "prompt_ids": [464,3616,286,1204,318],
+  "prompt64_ids": [464,3616,286,1204,318,257,1808,326,24858,423,24594,329,4138,286,812,11,290,262,3280,8338,257,1049,1730,319,508,345,1265,11,644,484,1975,546,4007,11,290,703,484,10164,12157,1028,7077,287,262,890,1057,286,1692,1998,1973,867,1180,13817,290,10675,286,8161,3194,14580,326,4477,1909,1231,597],
+  "ngen": 20,
+  "golden": {
+    "ids": [407,262,976,355,262,3616,286,1918,13,198,198,464,3616,286,1204,318,407,262,976,355]
+  },
+  "perf_note": "解码约 135 ms / token",
+  "variants": {
+    "gpt2_small": {
+      "bin": "acc_gpt2"
+    },
+    "gpt2_small_rd512": {
+      "bin": "acc_gpt2",
+      "note": "宽装载 bit(GEMM 读口 512 位):固件不看读口位宽,和交付清单是同一个 .bin"
+    },
+    "gpt2_small_mx": {
+      "bin": "acc_gpt2_mx",
+      "golden": {"ids": [407, 284, 307, 10416, 351, 262, 3616, 286, 1204, 13, 198, 198, 464, 3616, 286, 1204, 318, 407, 284, 307], "note": "models/mx/mx_golden.py gpt2(MX 投影 = mx_exact,和硬件逐位相同)的 20 个 token。2026-12-15 起清单按 teacher-force 判(golden_check,models/mx/mx_teacher_force.py):板上每步 token 离参考 top-1 ≤ 0.5 logit,这一串是表里每步差 0 的那条。以前逐个比前 10 个,板上第 1 步(参考差 0.129)就翻成 262"},
+      "weight_format": "dse",
+      "note": "每类投影的格式由 DSE 的精度搜索选(层表 precision 段):qkv / o / up / down MXINT8、lm_head FP16;权重包 pack_gpt2_mx.py → gpt2_mx512.bin;bit zcu102_gpt2_mx_pso.bit"
+    },
+    "gpt2_small_mx256": {
+      "bin": "acc_gpt2_mx256",
+      "golden": {"ids": [407, 284, 307, 10416, 351, 262, 3616, 286, 1204, 13, 198, 198, 464, 3616, 286, 1204, 318, 407, 284, 307], "note": "和 gpt2_small_mx 相同(判据同样是 teacher-force):读口 256 位只改权重流的排法,MX 的算术逐位相同"},
+      "weight_format": "dse",
+      "fixed_hw": {"rd": 256},
+      "layout_header": "gpt2_layout_mx256.h",
+      "note": "研究变体(DSE 排序实验,不交付;docs/rtl-cleanup/2026-12-10-dse-validation.md §8):平台钉 256 位,DSE 的 MX 档是 8 行、读口 256 位(GPT-2 排第 3)。bit zcu102_gpt2_mx256_pso.bit(build_gpt2_mx256_pso.tcl);权重包 MX_DW=256 python3 models/pack_gpt2_mx.py → gpt2_mx256.bin,版图 gpt2_layout_mx256.h"
+    },
+    "gpt2_small_p64": {
+      "bin": "acc_gpt2_p64",
+      "fixed_hw": {"rd": 256},
+      "golden": {"ids": [1598], "note": "-DPROMPT64:63 个 token 的提示(prompt64_ids)之后只生成 1 个 token(TMAX = 64)。models/mx/mx_golden.py 的同一套参考在这个提示上:FP16 和 MX(qkv / o / up / down MXINT8)都是 1598,top-1 与 top-2 差 0.323 / 0.280(大于 FP16 固件在板上挺过的最小差 0.010)"},
+      "extra_defs": ["-DPROMPT64"],
+      "note": "研究变体(DSE 排序实验;docs/rtl-cleanup/2026-12-10-dse-validation.md §8):FP16,量 T = 63 的预填充([TTFT_RAW cycles=]),和 DSE 对 GPT-2 的目标(层表走一遍 token 64)对位。bit zcu102_gpt2_pso.bit"
+    },
+    "gpt2_small_rd512_p64": {
+      "bin": "acc_gpt2_p64",
+      "golden": {"ids": [1598], "note": "-DPROMPT64:63 个 token 的提示(prompt64_ids)之后只生成 1 个 token(TMAX = 64)。models/mx/mx_golden.py 的同一套参考在这个提示上:FP16 和 MX(qkv / o / up / down MXINT8)都是 1598,top-1 与 top-2 差 0.323 / 0.280(大于 FP16 固件在板上挺过的最小差 0.010)"},
+      "extra_defs": ["-DPROMPT64"],
+      "note": "同 gpt2_small_p64,烧 GEMM 一拍两行的 zcu102_gpt2_rd512_pso.bit(固件不看读口位宽,同一个 .bin)"
+    },
+    "gpt2_small_mx_p64": {
+      "bin": "acc_gpt2_mx_p64",
+      "golden": {"ids": [1598], "note": "-DPROMPT64:63 个 token 的提示(prompt64_ids)之后只生成 1 个 token(TMAX = 64)。models/mx/mx_golden.py 的同一套参考在这个提示上:FP16 和 MX(qkv / o / up / down MXINT8)都是 1598,top-1 与 top-2 差 0.323 / 0.280(大于 FP16 固件在板上挺过的最小差 0.010)"},
+      "weight_format": "dse",
+      "extra_defs": ["-DPROMPT64"],
+      "note": "同 gpt2_small_mx(交付的 MX 档,8 行、读口 512 位),量 T = 63 的预填充;行数 4 / 2 / 1 的点用它加 -DMX_CHUNK 编(run_all_manifests.ps1 -Ranking)"
+    },
+    "gpt2_small_mx256_p64": {
+      "bin": "acc_gpt2_mx256_p64",
+      "golden": {"ids": [1598], "note": "-DPROMPT64:63 个 token 的提示(prompt64_ids)之后只生成 1 个 token(TMAX = 64)。models/mx/mx_golden.py 的同一套参考在这个提示上:FP16 和 MX(qkv / o / up / down MXINT8)都是 1598,top-1 与 top-2 差 0.323 / 0.280(大于 FP16 固件在板上挺过的最小差 0.010)"},
+      "weight_format": "dse",
+      "fixed_hw": {"rd": 256},
+      "layout_header": "gpt2_layout_mx256.h",
+      "extra_defs": ["-DPROMPT64"],
+      "note": "同 gpt2_small_mx256(MX 8 行、读口 256 位),量 T = 63 的预填充;行数 4 / 2 / 1 的点用它加 -DMX_CHUNK 编"
+    }
+  }
+}

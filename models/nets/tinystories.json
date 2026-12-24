@@ -1,0 +1,1670 @@
+{
+  "__doc__": ["★DSE 负载描述(不是固件 spec):逐层 type/token/chin,给 models/dse.py 估延迟/LUT 用。",
+              "  跑法:python models/dse.py models/nets/tinystories.json",
+              "  ⚠本文件用的是较早的【逐头展开】分解风格(L0.h0.QKt…),与 nets/ 其余模型的   b0_* 融合风格不同,周期数不可直接横向比较,硬件选型结论仍有效。"],
+ "name": "TinyStories-8M (8L, d=256, 8h×32, FFN=1024, token=256)",
+ "layers": [
+  {
+   "name": "L0.LN1",
+   "type": "ln",
+   "token": 256,
+   "chin": 256
+  },
+  {
+   "name": "L0.Q",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 256
+  },
+  {
+   "name": "L0.K",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 256
+  },
+  {
+   "name": "L0.V",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 256
+  },
+  {
+   "name": "L0.h0.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L0.h0.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L0.h0.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L0.h1.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L0.h1.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L0.h1.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L0.h2.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L0.h2.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L0.h2.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L0.h3.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L0.h3.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L0.h3.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L0.h4.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L0.h4.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L0.h4.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L0.h5.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L0.h5.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L0.h5.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L0.h6.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L0.h6.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L0.h6.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L0.h7.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L0.h7.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L0.h7.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L0.O",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 256
+  },
+  {
+   "name": "L0.LN2",
+   "type": "ln",
+   "token": 256,
+   "chin": 256
+  },
+  {
+   "name": "L0.FFN1",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 1024
+  },
+  {
+   "name": "L0.FFN2",
+   "type": "proj",
+   "token": 256,
+   "cin": 1024,
+   "cout": 256
+  },
+  {
+   "name": "L1.LN1",
+   "type": "ln",
+   "token": 256,
+   "chin": 256
+  },
+  {
+   "name": "L1.Q",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 256
+  },
+  {
+   "name": "L1.K",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 256
+  },
+  {
+   "name": "L1.V",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 256
+  },
+  {
+   "name": "L1.h0.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L1.h0.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L1.h0.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L1.h1.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L1.h1.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L1.h1.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L1.h2.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L1.h2.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L1.h2.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L1.h3.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L1.h3.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L1.h3.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L1.h4.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L1.h4.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L1.h4.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L1.h5.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L1.h5.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L1.h5.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L1.h6.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L1.h6.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L1.h6.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L1.h7.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L1.h7.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L1.h7.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L1.O",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 256
+  },
+  {
+   "name": "L1.LN2",
+   "type": "ln",
+   "token": 256,
+   "chin": 256
+  },
+  {
+   "name": "L1.FFN1",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 1024
+  },
+  {
+   "name": "L1.FFN2",
+   "type": "proj",
+   "token": 256,
+   "cin": 1024,
+   "cout": 256
+  },
+  {
+   "name": "L2.LN1",
+   "type": "ln",
+   "token": 256,
+   "chin": 256
+  },
+  {
+   "name": "L2.Q",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 256
+  },
+  {
+   "name": "L2.K",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 256
+  },
+  {
+   "name": "L2.V",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 256
+  },
+  {
+   "name": "L2.h0.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L2.h0.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L2.h0.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L2.h1.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L2.h1.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L2.h1.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L2.h2.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L2.h2.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L2.h2.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L2.h3.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L2.h3.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L2.h3.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L2.h4.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L2.h4.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L2.h4.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L2.h5.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L2.h5.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L2.h5.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L2.h6.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L2.h6.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L2.h6.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L2.h7.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L2.h7.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L2.h7.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L2.O",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 256
+  },
+  {
+   "name": "L2.LN2",
+   "type": "ln",
+   "token": 256,
+   "chin": 256
+  },
+  {
+   "name": "L2.FFN1",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 1024
+  },
+  {
+   "name": "L2.FFN2",
+   "type": "proj",
+   "token": 256,
+   "cin": 1024,
+   "cout": 256
+  },
+  {
+   "name": "L3.LN1",
+   "type": "ln",
+   "token": 256,
+   "chin": 256
+  },
+  {
+   "name": "L3.Q",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 256
+  },
+  {
+   "name": "L3.K",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 256
+  },
+  {
+   "name": "L3.V",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 256
+  },
+  {
+   "name": "L3.h0.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L3.h0.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L3.h0.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L3.h1.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L3.h1.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L3.h1.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L3.h2.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L3.h2.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L3.h2.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L3.h3.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L3.h3.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L3.h3.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L3.h4.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L3.h4.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L3.h4.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L3.h5.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L3.h5.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L3.h5.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L3.h6.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L3.h6.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L3.h6.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L3.h7.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L3.h7.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L3.h7.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L3.O",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 256
+  },
+  {
+   "name": "L3.LN2",
+   "type": "ln",
+   "token": 256,
+   "chin": 256
+  },
+  {
+   "name": "L3.FFN1",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 1024
+  },
+  {
+   "name": "L3.FFN2",
+   "type": "proj",
+   "token": 256,
+   "cin": 1024,
+   "cout": 256
+  },
+  {
+   "name": "L4.LN1",
+   "type": "ln",
+   "token": 256,
+   "chin": 256
+  },
+  {
+   "name": "L4.Q",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 256
+  },
+  {
+   "name": "L4.K",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 256
+  },
+  {
+   "name": "L4.V",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 256
+  },
+  {
+   "name": "L4.h0.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L4.h0.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L4.h0.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L4.h1.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L4.h1.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L4.h1.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L4.h2.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L4.h2.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L4.h2.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L4.h3.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L4.h3.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L4.h3.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L4.h4.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L4.h4.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L4.h4.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L4.h5.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L4.h5.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L4.h5.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L4.h6.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L4.h6.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L4.h6.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L4.h7.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L4.h7.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L4.h7.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L4.O",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 256
+  },
+  {
+   "name": "L4.LN2",
+   "type": "ln",
+   "token": 256,
+   "chin": 256
+  },
+  {
+   "name": "L4.FFN1",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 1024
+  },
+  {
+   "name": "L4.FFN2",
+   "type": "proj",
+   "token": 256,
+   "cin": 1024,
+   "cout": 256
+  },
+  {
+   "name": "L5.LN1",
+   "type": "ln",
+   "token": 256,
+   "chin": 256
+  },
+  {
+   "name": "L5.Q",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 256
+  },
+  {
+   "name": "L5.K",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 256
+  },
+  {
+   "name": "L5.V",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 256
+  },
+  {
+   "name": "L5.h0.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L5.h0.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L5.h0.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L5.h1.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L5.h1.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L5.h1.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L5.h2.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L5.h2.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L5.h2.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L5.h3.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L5.h3.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L5.h3.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L5.h4.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L5.h4.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L5.h4.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L5.h5.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L5.h5.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L5.h5.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L5.h6.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L5.h6.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L5.h6.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L5.h7.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L5.h7.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L5.h7.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L5.O",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 256
+  },
+  {
+   "name": "L5.LN2",
+   "type": "ln",
+   "token": 256,
+   "chin": 256
+  },
+  {
+   "name": "L5.FFN1",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 1024
+  },
+  {
+   "name": "L5.FFN2",
+   "type": "proj",
+   "token": 256,
+   "cin": 1024,
+   "cout": 256
+  },
+  {
+   "name": "L6.LN1",
+   "type": "ln",
+   "token": 256,
+   "chin": 256
+  },
+  {
+   "name": "L6.Q",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 256
+  },
+  {
+   "name": "L6.K",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 256
+  },
+  {
+   "name": "L6.V",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 256
+  },
+  {
+   "name": "L6.h0.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L6.h0.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L6.h0.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L6.h1.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L6.h1.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L6.h1.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L6.h2.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L6.h2.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L6.h2.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L6.h3.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L6.h3.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L6.h3.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L6.h4.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L6.h4.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L6.h4.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L6.h5.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L6.h5.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L6.h5.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L6.h6.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L6.h6.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L6.h6.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L6.h7.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L6.h7.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L6.h7.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L6.O",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 256
+  },
+  {
+   "name": "L6.LN2",
+   "type": "ln",
+   "token": 256,
+   "chin": 256
+  },
+  {
+   "name": "L6.FFN1",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 1024
+  },
+  {
+   "name": "L6.FFN2",
+   "type": "proj",
+   "token": 256,
+   "cin": 1024,
+   "cout": 256
+  },
+  {
+   "name": "L7.LN1",
+   "type": "ln",
+   "token": 256,
+   "chin": 256
+  },
+  {
+   "name": "L7.Q",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 256
+  },
+  {
+   "name": "L7.K",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 256
+  },
+  {
+   "name": "L7.V",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 256
+  },
+  {
+   "name": "L7.h0.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L7.h0.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L7.h0.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L7.h1.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L7.h1.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L7.h1.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L7.h2.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L7.h2.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L7.h2.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L7.h3.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L7.h3.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L7.h3.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L7.h4.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L7.h4.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L7.h4.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L7.h5.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L7.h5.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L7.h5.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L7.h6.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L7.h6.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L7.h6.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L7.h7.QKt",
+   "type": "proj",
+   "token": 256,
+   "cin": 32,
+   "cout": 256
+  },
+  {
+   "name": "L7.h7.sm",
+   "type": "softmax",
+   "token": 256
+  },
+  {
+   "name": "L7.h7.AV",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 32
+  },
+  {
+   "name": "L7.O",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 256
+  },
+  {
+   "name": "L7.LN2",
+   "type": "ln",
+   "token": 256,
+   "chin": 256
+  },
+  {
+   "name": "L7.FFN1",
+   "type": "proj",
+   "token": 256,
+   "cin": 256,
+   "cout": 1024
+  },
+  {
+   "name": "L7.FFN2",
+   "type": "proj",
+   "token": 256,
+   "cin": 1024,
+   "cout": 256
+  },
+  {
+   "name": "LN_F",
+   "type": "ln",
+   "token": 1,
+   "chin": 256
+  },
+  {
+   "name": "LM_HEAD",
+   "type": "proj",
+   "token": 1,
+   "cin": 256,
+   "cout": 50257,
+   "_note": "lm_head = wte^T,在矩阵算子上跑(acc_tinystories.c 的 lmv 桶);CPU 每 token 的活没有可用的计数器,不加"
+  }
+ ]
+}

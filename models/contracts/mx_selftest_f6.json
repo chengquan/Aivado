@@ -1,0 +1,2684 @@
+{
+ "generator": "models/assurance_contract.py from models/premises.json + models/premise_cover.json + models/premise_sound.json (all printed by Lean); do not edit",
+ "version": 3,
+ "provenance": {
+  "premises.json": "74fb4ff5125796cbdfce4dd5ad1ffaa7e051e54b6ce251d52b6174f6924f1116",
+  "premise_cover.json": "5aec4fbd4d52c4323ffa2f139ef30ed8fac42a05bffbeb9d5bf8588ae489d101",
+  "premise_sound.json": "734bfabe9468770fe7835f5be8ebac0388f224c4cf747e9493ffd298b5852645",
+  "aggregate_theorem": "Aivado.Premise.registry_sound"
+ },
+ "verify": "python scripts/check_contracts.py --verify <this project directory>",
+ "design": {
+  "operators": [
+   "matrix",
+   "elem",
+   "mx"
+  ],
+  "tout": {
+   "matrix": 16,
+   "elem": 16,
+   "mx": 16
+  },
+  "tin": {},
+  "dram_dw": 256,
+  "rd_bits": 256,
+  "conv_wt_buf_bytes": {},
+  "mx": {
+   "kmax": 8192,
+   "mx_rows": 8,
+   "has_e5m2": 0
+  },
+  "model": "Qwen2.5-0.5B-FP16",
+  "custom_operators": []
+ },
+ "selection_assurance": {
+  "level": "trusted-cost",
+  "name": "Level B (trusted-cost)",
+  "meaning": "Lean checks domain completeness (including the MX tiers), legality, the registry premises, the selection rule, pick_rd and the build array / buffer; the cost terms listed under trusted_cost_terms are taken from Python's table without re-derivation (Lean has no model of them)",
+  "certificate": "selection_certificate.json",
+  "table_file": "model/selection_table.txt",
+  "table_sha256": "b6048374a75705176902e1502c36cfadd061176a3da68fd24ed3c92db9bb7032",
+  "candidates": 384,
+  "re_derived_by_lean": [
+   "domain incl. MX tiers (DseCert.domainX)",
+   "read-path legality",
+   "registry premises (layer:conv)",
+   "MX tier read port and calibration flags",
+   "over-tier flag",
+   "two-stage selection (on Lean's records)",
+   "pick_rd",
+   "build array and buffer",
+   "budget and C_LUTeq of non-MX records (18)"
+  ],
+  "trusted_cost_terms": [
+   {
+    "term": "objective value",
+    "records": 384,
+    "of": 384,
+    "why": "objective 'request' (prefill + gen_len x decode) has no Lean model",
+    "columns": "X field 11 (objective value)",
+    "sha256": "1e4bb8b99720918c9df184c6d1f7ea9ea8cca689f880db302c67ba4a98fbe91f"
+   },
+   {
+    "term": "budget flag and C_LUTeq of MX-tier records",
+    "records": 366,
+    "of": 384,
+    "why": "they include the MX tier area (MX tier table / format-library estimate), which Lean takes from Python",
+    "columns": "X fields 12 (C_LUTeq x4) and 13 (budget flag)",
+    "sha256": "2d1548b70eac3f772be432e624b8129093ec0bf2001e9891ec0cff91ac13d419"
+   }
+  ],
+  "trusted_tables": [
+   {
+    "table": "layer table",
+    "rows": "L",
+    "n": 434,
+    "source": "model/net.json (formal/dse/dse_dump.layer_row)",
+    "sha256": "d8cc2532bc365c5c188f9f889dbb4e488c555820410c9940a04e34dd730ea883"
+   },
+   {
+    "table": "precision plan",
+    "rows": "K, KM",
+    "n": 2,
+    "source": "dse.precision_plan (per-layer weight bits, format-area flags, MX formats)",
+    "sha256": "f77afff48edf092d6f837c4315f6df7122d1b450adb30b189c87790628230f6b"
+   },
+   {
+    "table": "objective kind",
+    "rows": "O",
+    "value": "request",
+    "sha256": "dace1c03f05fd808bb365dc9891c8076853e0e2d789820727c35c8a8ed59c133"
+   },
+   {
+    "table": "board budget",
+    "rows": "B",
+    "sha256": "b9226dc3772f470dae2ae9eb989e8050654900fdc124a8851fcc9c541e88ba0c"
+   },
+   {
+    "table": "MX tier table",
+    "rows": "W",
+    "n": 228,
+    "source": "dse.mx_tiers over the Tout tiers (models/precision_formats.json)",
+    "sha256": "96f3fd22aab8c2cb6657a1459eef946963585513e0b14b94dc96a47ac1adec92",
+    "source_sha256": "cecc423b19e500941ff5d352cb791c3e462523e318dc4faae1ba543fb29a8502"
+   }
+  ]
+ },
+ "cosim": {
+  "source": "models/cosim_coverage.json",
+  "table_sha256": "26954d6c6af9b4f10ed5810a6334293fd4d0c8127574ed33a1e1b0d89bfd9bed",
+  "frozen": {
+   "tag": "frozen-1210",
+   "commit": "3e5985e475fa8c165ba96757490450509c23fe1b"
+  },
+  "key": "an instance counts as co-simulated only if a passing frozen-regression job (groups lean/unit-ref/soc-flat) ran exactly its tier / mode key (tier_keys in models/cosim_coverage.json); the matrix group is split into GEMM / Softmax / LayerNorm / CHPool and the elem group into Elementwise / Filter",
+  "build_macros_not_in_key": [
+   "GELU_PIPE7",
+   "MCIF_CREDIT_2X",
+   "RSZ_OUT_RD_PIPE=1",
+   "ARB_MULTI_OUTSTANDING",
+   "SPLIT_MULTI_OUTSTANDING",
+   "XBAR_INORDER_ID"
+  ],
+  "instances": [
+   {
+    "operator": "matrix.gemm",
+    "tier": {
+     "tout": 16,
+     "wt_intake": "native",
+     "prefetch": 0
+    },
+    "status": "co-simulated",
+    "jobs": [
+     "mvm_t16_s0",
+     "mvm_t16_s1",
+     "mvm_t16_s10",
+     "mvm_t16_s11",
+     "mvm_t16_s12",
+     "mvm_t16_s13",
+     "mvm_t16_s15",
+     "mvm_t16_s17",
+     "mvm_t16_s23",
+     "mvm_t16_s24",
+     "mvm_t16_s30",
+     "mvm_t16_s31",
+     "mvm_t16_s32",
+     "mvm_t16_s36",
+     "mvm_t16_s39",
+     "mvm_t16_s41",
+     "mvm_t16_s14",
+     "mvm_t16_s16",
+     "mvm_t16_s18",
+     "mvm_t16_s19",
+     "mvm_t16_s20",
+     "mvm_t16_s21",
+     "mvm_t16_s22",
+     "mvm_t16_s33",
+     "mvm_t16_s34",
+     "mvm_t16_s35",
+     "mvm_t16_s37",
+     "mvm_t16_s38",
+     "mvm_t16_s40",
+     "mvm_t16_s43",
+     "mvm_t16_s44",
+     "mvm_t16_s47",
+     "mvm_t16_s48",
+     "mvm_t16_s49",
+     "mvm_t16_refuse42",
+     "mvm_t16_refuse46",
+     "mvm_q_s0",
+     "mvm_q_s22",
+     "mvm_q_s30",
+     "mvm_q_s31",
+     "mvm_q_s32",
+     "mvm_q_s33",
+     "mvm_q_s34",
+     "mvm_q_s35",
+     "mvm_q_s37",
+     "mvm_q_s43",
+     "mvm_q_s44",
+     "mvm_fabric",
+     "mvm_fabric_s37",
+     "mvm_berr_r",
+     "mvm_berr_b"
+    ],
+    "evidence_groups": [
+     "lean"
+    ]
+   },
+   {
+    "operator": "matrix.softmax",
+    "tier": {
+     "tout": 16
+    },
+    "status": "co-simulated",
+    "jobs": [
+     "softmax_t16_s0",
+     "softmax_t16_s1",
+     "softmax_t16_s2",
+     "softmax_t16_s3",
+     "softmax_t16_s4",
+     "softmax_t16_s5",
+     "softmax_t16_s6",
+     "softmax_q"
+    ],
+    "evidence_groups": [
+     "lean"
+    ]
+   },
+   {
+    "operator": "matrix.ln",
+    "tier": {
+     "tout": 16
+    },
+    "status": "co-simulated",
+    "jobs": [
+     "ln_t16_s0",
+     "ln_t16_s1",
+     "ln_t16_s2",
+     "ln_t16_s3",
+     "ln_t16_s4",
+     "ln_t16_s5",
+     "ln_t16_s6",
+     "ln_t16_s7",
+     "ln_t16_s8",
+     "ln_t16_s9",
+     "ln_q",
+     "ln_q_wearly"
+    ],
+    "evidence_groups": [
+     "lean"
+    ]
+   },
+   {
+    "operator": "matrix.chpool",
+    "tier": {
+     "tout": 16
+    },
+    "status": "co-simulated",
+    "jobs": [
+     "chpool_t16_s0",
+     "chpool_t16_s1",
+     "chpool_t16_s2",
+     "chpool_q"
+    ],
+    "evidence_groups": [
+     "lean"
+    ]
+   },
+   {
+    "operator": "elem.elem",
+    "tier": {
+     "tout": 16,
+     "lut": "silu",
+     "vla": 0
+    },
+    "status": "co-simulated",
+    "jobs": [
+     "elem_t16_s0",
+     "elem_t16_s1",
+     "elem_t16_s4",
+     "elem_t16_s8",
+     "elem_t16_s2",
+     "elem_t16_s3",
+     "elem_t16_s5",
+     "elem_t16_s6",
+     "elem_t16_s7",
+     "elem_q"
+    ],
+    "evidence_groups": [
+     "lean"
+    ]
+   },
+   {
+    "operator": "elem.filter",
+    "tier": {
+     "tout": 16
+    },
+    "status": "co-simulated",
+    "jobs": [
+     "filter_t16_s0",
+     "filter_t16_s1",
+     "filter_t16_s4",
+     "filter_t16_s6",
+     "filter_t16_s2",
+     "filter_t16_s3",
+     "filter_t16_s5",
+     "filter_t16_s4_wstall",
+     "filter_q"
+    ],
+    "evidence_groups": [
+     "lean"
+    ]
+   },
+   {
+    "operator": "mx",
+    "tier": {
+     "rows": 8,
+     "rd_dw": 512,
+     "rd_path": "2path",
+     "fmt_set": "0x1880",
+     "kmax": 8192
+    },
+    "status": "co-simulated",
+    "jobs": [
+     "rd2p_f6"
+    ],
+    "evidence_groups": [
+     "lean"
+    ]
+   }
+  ],
+  "all_cosimulated": true,
+  "not_cosimulated": []
+ },
+ "inputs": {
+  "keys": [
+   "matrix",
+   "elem",
+   "mx"
+  ],
+  "tout_tier": 16,
+  "op_tout": {},
+  "op_tin": {},
+  "op_buf": {},
+  "dram_dw": 256,
+  "defines": [
+   "DRAM_WIDE",
+   "TS_WIDE",
+   "TOUT_T16",
+   "ACC_MAXI_DW=256",
+   "MATRIX_TOUT_T16",
+   "EL_TOUT_T16",
+   "DISABLE_CONV",
+   "DISABLE_CONVINT8",
+   "POOL_T8",
+   "s_WT_BUF_LOG2BITS=17",
+   "MCIF_CREDIT_2X",
+   "SOC_100MHZ",
+   "UART_BIT_DIV=99",
+   "ARB_MULTI_OUTSTANDING",
+   "SPLIT_MULTI_OUTSTANDING",
+   "XBAR_INORDER_ID",
+   "RSZ_OUT_RD_PIPE=1",
+   "GELU_PIPE7",
+   "ACC_MX_OP",
+   "MX_WT_FMT_SET=16'h1880",
+   "MX_ROWS=8",
+   "MX_RD_DW=512",
+   "ACC_MX_RD512"
+  ],
+  "rd_bits": 256,
+  "model_sha256": "3c8bb08889dbcaf652e7562c98a87839cd1efdd9a541cba1a32ac7391c0cae4e",
+  "model_file": "model/net.json"
+ },
+ "admissibility": {
+  "definition": "Admissible envs := forall (s, e) in envs, RegistryOK [s] e (formal/AivadoFormal/PremiseSound.lean; admissibleB_sound: Lean's own evaluator implies it)",
+  "evaluated_by": "models/premise_check.py (Python evaluator and environment extraction: tested against Lean, not proved; trust:py_params)",
+  "envs": [
+   [
+    "op:array",
+    "matrix",
+    {
+     "tout": 16,
+     "pw": 8,
+     "dram_dw": 256
+    }
+   ],
+   [
+    "op:array",
+    "elem",
+    {
+     "tout": 16,
+     "pw": 8,
+     "dram_dw": 256
+    }
+   ],
+   [
+    "hw:mx",
+    "mx",
+    {
+     "kmax": 8192,
+     "mx_rows": 8,
+     "has_e5m2": 0
+    }
+   ],
+   [
+    "layer:mx",
+    "b0_q",
+    {
+     "k": 896,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b0_k",
+    {
+     "k": 896,
+     "n": 128,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b0_v",
+    {
+     "k": 896,
+     "n": 128,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b0_o",
+    {
+     "k": 896,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b0_gate",
+    {
+     "k": 896,
+     "n": 4864,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b0_up",
+    {
+     "k": 896,
+     "n": 4864,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b0_dn",
+    {
+     "k": 4864,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b1_q",
+    {
+     "k": 896,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b1_k",
+    {
+     "k": 896,
+     "n": 128,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b1_v",
+    {
+     "k": 896,
+     "n": 128,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b1_o",
+    {
+     "k": 896,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b1_gate",
+    {
+     "k": 896,
+     "n": 4864,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b1_up",
+    {
+     "k": 896,
+     "n": 4864,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b1_dn",
+    {
+     "k": 4864,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b2_q",
+    {
+     "k": 896,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b2_k",
+    {
+     "k": 896,
+     "n": 128,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b2_v",
+    {
+     "k": 896,
+     "n": 128,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b2_o",
+    {
+     "k": 896,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b2_gate",
+    {
+     "k": 896,
+     "n": 4864,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b2_up",
+    {
+     "k": 896,
+     "n": 4864,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b2_dn",
+    {
+     "k": 4864,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b3_q",
+    {
+     "k": 896,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b3_k",
+    {
+     "k": 896,
+     "n": 128,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b3_v",
+    {
+     "k": 896,
+     "n": 128,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b3_o",
+    {
+     "k": 896,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b3_gate",
+    {
+     "k": 896,
+     "n": 4864,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b3_up",
+    {
+     "k": 896,
+     "n": 4864,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b3_dn",
+    {
+     "k": 4864,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b4_q",
+    {
+     "k": 896,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b4_k",
+    {
+     "k": 896,
+     "n": 128,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b4_v",
+    {
+     "k": 896,
+     "n": 128,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b4_o",
+    {
+     "k": 896,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b4_gate",
+    {
+     "k": 896,
+     "n": 4864,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b4_up",
+    {
+     "k": 896,
+     "n": 4864,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b4_dn",
+    {
+     "k": 4864,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b5_q",
+    {
+     "k": 896,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b5_k",
+    {
+     "k": 896,
+     "n": 128,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b5_v",
+    {
+     "k": 896,
+     "n": 128,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b5_o",
+    {
+     "k": 896,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b5_gate",
+    {
+     "k": 896,
+     "n": 4864,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b5_up",
+    {
+     "k": 896,
+     "n": 4864,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b5_dn",
+    {
+     "k": 4864,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b6_q",
+    {
+     "k": 896,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b6_k",
+    {
+     "k": 896,
+     "n": 128,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b6_v",
+    {
+     "k": 896,
+     "n": 128,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b6_o",
+    {
+     "k": 896,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b6_gate",
+    {
+     "k": 896,
+     "n": 4864,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b6_up",
+    {
+     "k": 896,
+     "n": 4864,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b6_dn",
+    {
+     "k": 4864,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b7_q",
+    {
+     "k": 896,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b7_k",
+    {
+     "k": 896,
+     "n": 128,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b7_v",
+    {
+     "k": 896,
+     "n": 128,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b7_o",
+    {
+     "k": 896,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b7_gate",
+    {
+     "k": 896,
+     "n": 4864,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b7_up",
+    {
+     "k": 896,
+     "n": 4864,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b7_dn",
+    {
+     "k": 4864,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b8_q",
+    {
+     "k": 896,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b8_k",
+    {
+     "k": 896,
+     "n": 128,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b8_v",
+    {
+     "k": 896,
+     "n": 128,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b8_o",
+    {
+     "k": 896,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b8_gate",
+    {
+     "k": 896,
+     "n": 4864,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b8_up",
+    {
+     "k": 896,
+     "n": 4864,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b8_dn",
+    {
+     "k": 4864,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b9_q",
+    {
+     "k": 896,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b9_k",
+    {
+     "k": 896,
+     "n": 128,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b9_v",
+    {
+     "k": 896,
+     "n": 128,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b9_o",
+    {
+     "k": 896,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b9_gate",
+    {
+     "k": 896,
+     "n": 4864,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b9_up",
+    {
+     "k": 896,
+     "n": 4864,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b9_dn",
+    {
+     "k": 4864,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b10_q",
+    {
+     "k": 896,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b10_k",
+    {
+     "k": 896,
+     "n": 128,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b10_v",
+    {
+     "k": 896,
+     "n": 128,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b10_o",
+    {
+     "k": 896,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b10_gate",
+    {
+     "k": 896,
+     "n": 4864,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b10_up",
+    {
+     "k": 896,
+     "n": 4864,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b10_dn",
+    {
+     "k": 4864,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b11_q",
+    {
+     "k": 896,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b11_k",
+    {
+     "k": 896,
+     "n": 128,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b11_v",
+    {
+     "k": 896,
+     "n": 128,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b11_o",
+    {
+     "k": 896,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b11_gate",
+    {
+     "k": 896,
+     "n": 4864,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b11_up",
+    {
+     "k": 896,
+     "n": 4864,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b11_dn",
+    {
+     "k": 4864,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b12_q",
+    {
+     "k": 896,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b12_k",
+    {
+     "k": 896,
+     "n": 128,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b12_v",
+    {
+     "k": 896,
+     "n": 128,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b12_o",
+    {
+     "k": 896,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b12_gate",
+    {
+     "k": 896,
+     "n": 4864,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b12_up",
+    {
+     "k": 896,
+     "n": 4864,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b12_dn",
+    {
+     "k": 4864,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b13_q",
+    {
+     "k": 896,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b13_k",
+    {
+     "k": 896,
+     "n": 128,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b13_v",
+    {
+     "k": 896,
+     "n": 128,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b13_o",
+    {
+     "k": 896,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b13_gate",
+    {
+     "k": 896,
+     "n": 4864,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b13_up",
+    {
+     "k": 896,
+     "n": 4864,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b13_dn",
+    {
+     "k": 4864,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b14_q",
+    {
+     "k": 896,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b14_k",
+    {
+     "k": 896,
+     "n": 128,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b14_v",
+    {
+     "k": 896,
+     "n": 128,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b14_o",
+    {
+     "k": 896,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b14_gate",
+    {
+     "k": 896,
+     "n": 4864,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b14_up",
+    {
+     "k": 896,
+     "n": 4864,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b14_dn",
+    {
+     "k": 4864,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b15_q",
+    {
+     "k": 896,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b15_k",
+    {
+     "k": 896,
+     "n": 128,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b15_v",
+    {
+     "k": 896,
+     "n": 128,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b15_o",
+    {
+     "k": 896,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b15_gate",
+    {
+     "k": 896,
+     "n": 4864,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b15_up",
+    {
+     "k": 896,
+     "n": 4864,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b15_dn",
+    {
+     "k": 4864,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b16_q",
+    {
+     "k": 896,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b16_k",
+    {
+     "k": 896,
+     "n": 128,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b16_v",
+    {
+     "k": 896,
+     "n": 128,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b16_o",
+    {
+     "k": 896,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b16_gate",
+    {
+     "k": 896,
+     "n": 4864,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b16_up",
+    {
+     "k": 896,
+     "n": 4864,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b16_dn",
+    {
+     "k": 4864,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b17_q",
+    {
+     "k": 896,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b17_k",
+    {
+     "k": 896,
+     "n": 128,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b17_v",
+    {
+     "k": 896,
+     "n": 128,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b17_o",
+    {
+     "k": 896,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b17_gate",
+    {
+     "k": 896,
+     "n": 4864,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b17_up",
+    {
+     "k": 896,
+     "n": 4864,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b17_dn",
+    {
+     "k": 4864,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b18_q",
+    {
+     "k": 896,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b18_k",
+    {
+     "k": 896,
+     "n": 128,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b18_v",
+    {
+     "k": 896,
+     "n": 128,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b18_o",
+    {
+     "k": 896,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b18_gate",
+    {
+     "k": 896,
+     "n": 4864,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b18_up",
+    {
+     "k": 896,
+     "n": 4864,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b18_dn",
+    {
+     "k": 4864,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b19_q",
+    {
+     "k": 896,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b19_k",
+    {
+     "k": 896,
+     "n": 128,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b19_v",
+    {
+     "k": 896,
+     "n": 128,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b19_o",
+    {
+     "k": 896,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b19_gate",
+    {
+     "k": 896,
+     "n": 4864,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b19_up",
+    {
+     "k": 896,
+     "n": 4864,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b19_dn",
+    {
+     "k": 4864,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b20_q",
+    {
+     "k": 896,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b20_k",
+    {
+     "k": 896,
+     "n": 128,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b20_v",
+    {
+     "k": 896,
+     "n": 128,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b20_o",
+    {
+     "k": 896,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b20_gate",
+    {
+     "k": 896,
+     "n": 4864,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b20_up",
+    {
+     "k": 896,
+     "n": 4864,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b20_dn",
+    {
+     "k": 4864,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b21_q",
+    {
+     "k": 896,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b21_k",
+    {
+     "k": 896,
+     "n": 128,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b21_v",
+    {
+     "k": 896,
+     "n": 128,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b21_o",
+    {
+     "k": 896,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b21_gate",
+    {
+     "k": 896,
+     "n": 4864,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b21_up",
+    {
+     "k": 896,
+     "n": 4864,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b21_dn",
+    {
+     "k": 4864,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b22_q",
+    {
+     "k": 896,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b22_k",
+    {
+     "k": 896,
+     "n": 128,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b22_v",
+    {
+     "k": 896,
+     "n": 128,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b22_o",
+    {
+     "k": 896,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b22_gate",
+    {
+     "k": 896,
+     "n": 4864,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b22_up",
+    {
+     "k": 896,
+     "n": 4864,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b22_dn",
+    {
+     "k": 4864,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b23_q",
+    {
+     "k": 896,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b23_k",
+    {
+     "k": 896,
+     "n": 128,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b23_v",
+    {
+     "k": 896,
+     "n": 128,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b23_o",
+    {
+     "k": 896,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b23_gate",
+    {
+     "k": 896,
+     "n": 4864,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b23_up",
+    {
+     "k": 896,
+     "n": 4864,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "b23_dn",
+    {
+     "k": 4864,
+     "n": 896,
+     "kmax": 8192
+    }
+   ],
+   [
+    "layer:mx",
+    "lm_head",
+    {
+     "k": 896,
+     "n": 151936,
+     "kmax": 8192
+    }
+   ]
+  ]
+ },
+ "summary": {
+  "proven_static": 5,
+  "enforced_runtime": 5,
+  "tested_only": 2,
+  "reported_only": 1,
+  "assumed": 6,
+  "not_applicable": 7
+ },
+ "registry": {
+  "entries": 20,
+  "theorems": 41,
+  "hypotheses": 68,
+  "by_class": {
+   "lemma": 30,
+   "theorem": 13,
+   "entry": 3,
+   "struct": 2,
+   "quant": 10,
+   "scope": 8,
+   "env": 1,
+   "trust": 1
+  },
+  "admissible_theorems": 41
+ },
+ "classes": {
+  "proven_static": [
+   {
+    "id": "array.read_half",
+    "en": "the down-sizing ratio R = operator port / DRAM_DW divides 256 (2·pw·Tout divides 256·DRAM_DW; INT8 pw = 4, FP16 pw = 8): a 128-beat burst is split after down-sizing into pieces of at most 256 beats, on wide-beat boundaries, summing to the exact length (the width converter splits bursts since 2026-12-09; before, the read port had to be at least half the operator port, pw·Tout ≤ DRAM_DW)",
+    "zh": "DRAM 读口和算子口的降宽比 R = 算子口 / DRAM_DW 整除 256(2·pw·Tout 整除 256·DRAM_DW;INT8 pw = 4,FP16 pw = 8):一笔 128 拍的突发降宽后拆成每段 ≤ 256 拍的几笔,段界落在宽拍边界上,加起来一拍不差(2026-12-09 起位宽转换器拆突发;以前要求读口不窄于算子口的一半,pw·Tout ≤ DRAM_DW)",
+    "scope": "op:array",
+    "predicate": "0 < dram_dw ∧ (256·dram_dw mod 2·pw·tout) = 0",
+    "checked_at": [
+     "matrix",
+     "elem"
+    ],
+    "theorems": [
+     "Aivado.rzd_split_sum",
+     "Aivado.rzd_split_fits",
+     "Aivado.rzd_split_dvd"
+    ],
+    "connection_lemmas": [
+     "Aivado.Premise.readSplit_ratio",
+     "Aivado.Premise.readSplit_burst"
+    ],
+    "admissible_theorems": [
+     "Aivado.Premise.Admissible.rzd_split_sum",
+     "Aivado.Premise.Admissible.rzd_split_fits",
+     "Aivado.Premise.Admissible.rzd_split_dvd"
+    ],
+    "guards": [
+     {
+      "kind": "static",
+      "ref": "models/premise_check.py"
+     },
+     {
+      "kind": "dse",
+      "ref": "models/dse.py rd_narrow_legal(burst_split)"
+     },
+     {
+      "kind": "dse",
+      "ref": "models/dse.py _rd_pick(读通路宽度:DseRd.rdLegal 含 splitOk = 这条谓词,splitOk_pReadSplit)"
+     },
+     {
+      "kind": "static",
+      "ref": "scripts/check_axi_param_consistency.py (入库的 build tcl)"
+     }
+    ],
+    "hypotheses": {
+     "discharged": 2,
+     "domain": 2,
+     "via_entries": [],
+     "assumed": 0
+    },
+    "gap": "只覆盖降宽(DRAM_DW ≤ 算子口);升宽(DRAM_DW > 算子口)走 axi_width_resizer 的另一条路,不在 rzd_split_* 里。R ≤ 2 时一笔就够、不拆(readHalf_burst / Dse.burst_exact);R > 2 时拆,延迟按 DSE 的窄平台模型算",
+    "proof_condition": "proven given the parameter extraction: the Lean theorem Admissible.* (kernel-checked) derives the protected theorem's conclusion from RegistryOK on the configuration environment plus the listed residual hypotheses; that the environment premise_check evaluated is this design's (Python extraction and evaluation) is tested, not proved (trust:py_params)"
+   },
+   {
+    "id": "mx.kmax",
+    "en": "the MX activation buffer capacity KMAX is a power of two in 2048 … 32768",
+    "zh": "MX 激活缓存容量 KMAX 是 2048 … 32768 里的 2 的幂",
+    "scope": "hw:mx",
+    "predicate": "kmax ∈ {2048, 4096, 8192, 16384, 32768}",
+    "checked_at": [
+     "mx"
+    ],
+    "theorems": [
+     "Aivado.mxKmax_M_range",
+     "Aivado.mxKmax_widths",
+     "Aivado.mxKmax_acc_fits_48"
+    ],
+    "connection_lemmas": [
+     "Aivado.Premise.mxKmax_sound",
+     "Aivado.Premise.mxWidths_sound",
+     "Aivado.Premise.mxBlocks_sound"
+    ],
+    "admissible_theorems": [
+     "Aivado.Premise.Admissible.mxKmax_M_range",
+     "Aivado.Premise.Admissible.mxKmax_widths",
+     "Aivado.Premise.Admissible.mxKmax_acc_fits_48"
+    ],
+    "guards": [
+     {
+      "kind": "static",
+      "ref": "models/premise_check.py"
+     },
+     {
+      "kind": "dse",
+      "ref": "models/dse_to_build.py pick_mx_kmax"
+     },
+     {
+      "kind": "elab",
+      "ref": "src/operator/ops/mx/mx_shell.v (kmax_not_supported_by_mx)"
+     }
+    ],
+    "hypotheses": {
+     "discharged": 6,
+     "domain": 0,
+     "via_entries": [],
+     "assumed": 0
+    },
+    "gap": "",
+    "proof_condition": "proven given the parameter extraction: the Lean theorem Admissible.* (kernel-checked) derives the protected theorem's conclusion from RegistryOK on the configuration environment plus the listed residual hypotheses; that the environment premise_check evaluated is this design's (Python extraction and evaluation) is tested, not proved (trust:py_params)"
+   },
+   {
+    "id": "mx.e5m2_kmax",
+    "en": "with MXFP8 E5M2 compiled in, KMAX ≤ 8192 (the 64-bit accumulator holds 256 blocks only)",
+    "zh": "编进 MXFP8 E5M2 时 KMAX ≤ 8192(64 位累加器只够 256 块)",
+    "scope": "hw:mx",
+    "predicate": "(has_e5m2 = 1 → kmax ≤ 8192)",
+    "checked_at": [
+     "mx"
+    ],
+    "theorems": [
+     "Aivado.mxM5_acc_fits_64"
+    ],
+    "connection_lemmas": [
+     "Aivado.Premise.mxE5m2_blocks"
+    ],
+    "admissible_theorems": [
+     "Aivado.Premise.Admissible.mxM5_acc_fits_64"
+    ],
+    "guards": [
+     {
+      "kind": "static",
+      "ref": "models/premise_check.py"
+     },
+     {
+      "kind": "elab",
+      "ref": "src/operator/ops/mx/mx_shell.v (kmax_not_supported_by_mx)"
+     }
+    ],
+    "hypotheses": {
+     "discharged": 5,
+     "domain": 0,
+     "via_entries": [],
+     "assumed": 0
+    },
+    "gap": "",
+    "proof_condition": "proven given the parameter extraction: the Lean theorem Admissible.* (kernel-checked) derives the protected theorem's conclusion from RegistryOK on the configuration environment plus the listed residual hypotheses; that the environment premise_check evaluated is this design's (Python extraction and evaluation) is tested, not proved (trust:py_params)"
+   },
+   {
+    "id": "mx.rows",
+    "en": "the MX array has at least one row (MX_ROWS ≥ 1)",
+    "zh": "MX 阵列至少一行(MX_ROWS ≥ 1)",
+    "scope": "hw:mx",
+    "predicate": "0 < mx_rows",
+    "checked_at": [
+     "mx"
+    ],
+    "theorems": [
+     "Aivado.MxGroup.seg_run_rank",
+     "Aivado.MxGroup.w_run_rank"
+    ],
+    "connection_lemmas": [
+     "Aivado.Premise.mxRows_sound",
+     "Aivado.Premise.mxWc_ok"
+    ],
+    "admissible_theorems": [
+     "Aivado.Premise.Admissible.MxGroup.seg_run_rank",
+     "Aivado.Premise.Admissible.MxGroup.w_run_rank"
+    ],
+    "guards": [
+     {
+      "kind": "static",
+      "ref": "models/premise_check.py"
+     },
+     {
+      "kind": "dse",
+      "ref": "models/dse_to_build.py pick_mx_rows"
+     }
+    ],
+    "hypotheses": {
+     "discharged": 3,
+     "domain": 2,
+     "via_entries": [],
+     "assumed": 0
+    },
+    "gap": "",
+    "proof_condition": "proven given the parameter extraction: the Lean theorem Admissible.* (kernel-checked) derives the protected theorem's conclusion from RegistryOK on the configuration environment plus the listed residual hypotheses; that the environment premise_check evaluated is this design's (Python extraction and evaluation) is tested, not proved (trust:py_params)"
+   },
+   {
+    "id": "mx.shape",
+    "en": "an MX layer: K is a positive multiple of 64 and ≤ KMAX, N is a positive multiple of 16 and ≤ 1,048,560",
+    "zh": "MX 一层:K 是 64 的正整数倍且 ≤ KMAX,N 是 16 的正整数倍且 ≤ 1,048,560",
+    "scope": "layer:mx",
+    "predicate": "0 < k ∧ (k mod 64) = 0 ∧ k ≤ kmax ∧ 0 < n ∧ (n mod 16) = 0 ∧ n ≤ 1048560",
+    "checked_at": [
+     "b0_q",
+     "b0_k",
+     "b0_v",
+     "b0_o",
+     "b0_gate",
+     "b0_up",
+     "b0_dn",
+     "b1_q",
+     "b1_k",
+     "b1_v",
+     "b1_o",
+     "b1_gate",
+     "b1_up",
+     "b1_dn",
+     "b2_q",
+     "b2_k",
+     "b2_v",
+     "b2_o",
+     "b2_gate",
+     "b2_up",
+     "b2_dn",
+     "b3_q",
+     "b3_k",
+     "b3_v",
+     "b3_o",
+     "b3_gate",
+     "b3_up",
+     "b3_dn",
+     "b4_q",
+     "b4_k",
+     "b4_v",
+     "b4_o",
+     "b4_gate",
+     "b4_up",
+     "b4_dn",
+     "b5_q",
+     "b5_k",
+     "b5_v",
+     "b5_o",
+     "b5_gate",
+     "b5_up",
+     "b5_dn",
+     "b6_q",
+     "b6_k",
+     "b6_v",
+     "b6_o",
+     "b6_gate",
+     "b6_up",
+     "b6_dn",
+     "b7_q",
+     "b7_k",
+     "b7_v",
+     "b7_o",
+     "b7_gate",
+     "b7_up",
+     "b7_dn",
+     "b8_q",
+     "b8_k",
+     "b8_v",
+     "b8_o",
+     "b8_gate",
+     "b8_up",
+     "b8_dn",
+     "b9_q",
+     "b9_k",
+     "b9_v",
+     "b9_o",
+     "b9_gate",
+     "b9_up",
+     "b9_dn",
+     "b10_q",
+     "b10_k",
+     "b10_v",
+     "b10_o",
+     "b10_gate",
+     "b10_up",
+     "b10_dn",
+     "b11_q",
+     "b11_k",
+     "b11_v",
+     "b11_o",
+     "b11_gate",
+     "b11_up",
+     "b11_dn",
+     "b12_q",
+     "b12_k",
+     "b12_v",
+     "b12_o",
+     "b12_gate",
+     "b12_up",
+     "b12_dn",
+     "b13_q",
+     "b13_k",
+     "b13_v",
+     "b13_o",
+     "b13_gate",
+     "b13_up",
+     "b13_dn",
+     "b14_q",
+     "b14_k",
+     "b14_v",
+     "b14_o",
+     "b14_gate",
+     "b14_up",
+     "b14_dn",
+     "b15_q",
+     "b15_k",
+     "b15_v",
+     "b15_o",
+     "b15_gate",
+     "b15_up",
+     "b15_dn",
+     "b16_q",
+     "b16_k",
+     "b16_v",
+     "b16_o",
+     "b16_gate",
+     "b16_up",
+     "b16_dn",
+     "b17_q",
+     "b17_k",
+     "b17_v",
+     "b17_o",
+     "b17_gate",
+     "b17_up",
+     "b17_dn",
+     "b18_q",
+     "b18_k",
+     "b18_v",
+     "b18_o",
+     "b18_gate",
+     "b18_up",
+     "b18_dn",
+     "b19_q",
+     "b19_k",
+     "b19_v",
+     "b19_o",
+     "b19_gate",
+     "b19_up",
+     "b19_dn",
+     "b20_q",
+     "b20_k",
+     "b20_v",
+     "b20_o",
+     "b20_gate",
+     "b20_up",
+     "b20_dn",
+     "b21_q",
+     "b21_k",
+     "b21_v",
+     "b21_o",
+     "b21_gate",
+     "b21_up",
+     "b21_dn",
+     "b22_q",
+     "b22_k",
+     "b22_v",
+     "b22_o",
+     "b22_gate",
+     "b22_up",
+     "b22_dn",
+     "b23_q",
+     "b23_k",
+     "b23_v",
+     "b23_o",
+     "b23_gate",
+     "b23_up",
+     "b23_dn",
+     "lm_head"
+    ],
+    "theorems": [
+     "Aivado.mxKmax_widths",
+     "Aivado.mxKmax_nb",
+     "Aivado.mxF8_row_beats"
+    ],
+    "connection_lemmas": [
+     "Aivado.Premise.mxWidths_sound",
+     "Aivado.Premise.mxNb_sound",
+     "Aivado.Premise.mxBlocks_sound",
+     "Aivado.Premise.mxShape_sound"
+    ],
+    "admissible_theorems": [
+     "Aivado.Premise.Admissible.mxKmax_widths",
+     "Aivado.Premise.Admissible.mxKmax_nb",
+     "Aivado.Premise.Admissible.mxF8_row_beats"
+    ],
+    "guards": [
+     {
+      "kind": "static",
+      "ref": "models/premise_check.py"
+     },
+     {
+      "kind": "dse",
+      "ref": "models/dse_to_build.py pick_mx_kmax"
+     },
+     {
+      "kind": "start_check",
+      "ref": "src/operator/ops/mx/mx_fsm.v cfg_bad"
+     }
+    ],
+    "hypotheses": {
+     "discharged": 6,
+     "domain": 0,
+     "via_entries": [],
+     "assumed": 0
+    },
+    "gap": "",
+    "proof_condition": "proven given the parameter extraction: the Lean theorem Admissible.* (kernel-checked) derives the protected theorem's conclusion from RegistryOK on the configuration environment plus the listed residual hypotheses; that the environment premise_check evaluated is this design's (Python extraction and evaluation) is tested, not proved (trust:py_params)"
+   }
+  ],
+  "enforced_runtime": [
+   {
+    "id": "gemm.wt_capacity",
+    "en": "the B operand of one GEMM call fits the weight buffer: ⌈n/T⌉·(⌈k/T⌉·T) ≤ buffer rows (512 in the delivered configuration)",
+    "zh": "GEMM 一次调用的 B 装得进权重缓存:⌈n/T⌉·(⌈k/T⌉·T) ≤ 缓存行数(交付配置 512 行)",
+    "scope": "call:gemm",
+    "predicate": "⌈n/t⌉·⌈k/t⌉·t ≤ wt_rows",
+    "checked_at": [],
+    "theorems": [
+     "Aivado.GemmSched.wt_addr_lt_depth"
+    ],
+    "connection_lemmas": [
+     "Aivado.Premise.gemmWt_sound"
+    ],
+    "admissible_theorems": [
+     "Aivado.Premise.Admissible.GemmSched.wt_addr_lt_depth"
+    ],
+    "guards": [
+     {
+      "kind": "firmware",
+      "ref": "固件按权重缓存切批(gen_firmware / 驱动)"
+     },
+     {
+      "kind": "start_check",
+      "ref": "scripts/csr/specs/gemm.json start_guard"
+     },
+     {
+      "kind": "start_check",
+      "ref": "formal/cosim/run_mvm.sh MVMSET=46(期望拒绝)"
+     }
+    ],
+    "hypotheses": {
+     "discharged": 3,
+     "domain": 1,
+     "via_entries": [],
+     "assumed": 0
+    },
+    "gap": ""
+   },
+   {
+    "id": "gemm.act_capacity",
+    "en": "the A operand of one GEMM call fits the activation buffer: ⌈k/T⌉·apw·m ≤ buffer rows (4096 in the delivered configuration)",
+    "zh": "GEMM 一次调用的 A 装得进激活缓存:⌈k/T⌉·apw·m ≤ 缓存行数(交付配置 4096 行)",
+    "scope": "call:gemm",
+    "predicate": "⌈k/t⌉·apw·m ≤ act_rows",
+    "checked_at": [],
+    "theorems": [
+     "Aivado.GemmSched.dat_addr_lt"
+    ],
+    "connection_lemmas": [
+     "Aivado.Premise.gemmAct_sound"
+    ],
+    "admissible_theorems": [
+     "Aivado.Premise.Admissible.GemmSched.dat_addr_lt"
+    ],
+    "guards": [
+     {
+      "kind": "firmware",
+      "ref": "固件按激活缓存切 m"
+     },
+     {
+      "kind": "start_check",
+      "ref": "scripts/csr/specs/gemm.json start_guard"
+     },
+     {
+      "kind": "start_check",
+      "ref": "formal/cosim/run_refuse.sh gemm_datbuf"
+     }
+    ],
+    "hypotheses": {
+     "discharged": 3,
+     "domain": 1,
+     "via_entries": [],
+     "assumed": 0
+    },
+    "gap": ""
+   },
+   {
+    "id": "nest.nonzero",
+    "en": "every level of the common DMA address loop (common_dma_nest) has a non-zero count",
+    "zh": "公共 DMA 地址循环(common_dma_nest)每一层的次数都不为 0",
+    "scope": "call:nest",
+    "predicate": "0 < cnt_min",
+    "checked_at": [],
+    "theorems": [
+     "DmaNest.nest_run_rank",
+     "DmaNest.nest_run_last"
+    ],
+    "connection_lemmas": [
+     "Aivado.Premise.nestPos_list"
+    ],
+    "admissible_theorems": [
+     "Aivado.Premise.Admissible.DmaNest.nest_run_rank",
+     "Aivado.Premise.Admissible.DmaNest.nest_run_last"
+    ],
+    "guards": [
+     {
+      "kind": "static",
+      "ref": "models/check_config.py (S 规则:维度为正)"
+     },
+     {
+      "kind": "start_check",
+      "ref": "formal/cosim/run_refuse.sh gemm_m0 softmax_h0 ln_m0 chpool_n0 elem_t0 elem_rows0"
+     },
+     {
+      "kind": "start_check",
+      "ref": "formal/cosim/run_mvm.sh MVMSET=42(Weight_Head = 0,期望拒绝)"
+     },
+     {
+      "kind": "start_check",
+      "ref": "scripts/csr/specs/*.json start_guard"
+     }
+    ],
+    "hypotheses": {
+     "discharged": 2,
+     "domain": 2,
+     "via_entries": [],
+     "assumed": 0
+    },
+    "gap": ""
+   },
+   {
+    "id": "mx.align",
+    "en": "MX base addresses / strides are 32-byte aligned (no burst crosses a 4 KB page); with the 512-bit read port the weight base is 64-byte aligned",
+    "zh": "MX 的基址 / 步长按 32 字节对齐(一笔突发不跨 4 KB 页);512 位读口时权重基址按 64 字节对齐",
+    "scope": "call:mx",
+    "predicate": "(addr_or mod 32) = 0 ∧ (rd512 = 1 → (wt_base mod 64) = 0)",
+    "checked_at": [],
+    "theorems": [
+     "MxRd.bursts_no_cross",
+     "Rd2Path.mx_no_cross"
+    ],
+    "connection_lemmas": [
+     "Aivado.Premise.mxAlign_addr",
+     "Aivado.Premise.mxAlign_wt512"
+    ],
+    "admissible_theorems": [
+     "Aivado.Premise.Admissible.MxRd.bursts_no_cross",
+     "Aivado.Premise.Admissible.Rd2Path.mx_no_cross"
+    ],
+    "guards": [
+     {
+      "kind": "start_check",
+      "ref": "src/operator/ops/mx/mx_fsm.v cfg_bad_al"
+     },
+     {
+      "kind": "fsm_monitor",
+      "ref": "formal/cosim/lean_mxrd_monitor.v"
+     },
+     {
+      "kind": "firmware",
+      "ref": "固件的地址分配(32 / 64 字节对齐)"
+     }
+    ],
+    "hypotheses": {
+     "discharged": 2,
+     "domain": 1,
+     "via_entries": [],
+     "assumed": 1
+    },
+    "gap": ""
+   },
+   {
+    "id": "gemm.shape_nonzero",
+    "en": "one GEMM call has non-zero Tout, m, act_per_wt, k and n (the read loops' group, block and row counts are positive)",
+    "zh": "GEMM 一次调用的 Tout、m、act_per_wt、k、n 都不为 0(读循环的组数、块数、行数都 > 0)",
+    "scope": "call:gemm",
+    "predicate": "0 < t ∧ 0 < m ∧ 0 < apw ∧ 0 < k ∧ 0 < n",
+    "checked_at": [],
+    "theorems": [
+     "Aivado.GemmSched.dat_run_rank",
+     "Aivado.GemmSched.dat_run_last",
+     "Aivado.GemmSched.wt_run_rank"
+    ],
+    "connection_lemmas": [
+     "Aivado.Premise.gemmShape_ok"
+    ],
+    "admissible_theorems": [
+     "Aivado.Premise.Admissible.GemmSched.dat_run_rank",
+     "Aivado.Premise.Admissible.GemmSched.dat_run_last",
+     "Aivado.Premise.Admissible.GemmSched.wt_run_rank"
+    ],
+    "guards": [
+     {
+      "kind": "start_check",
+      "ref": "scripts/csr/specs/gemm.json start_guard(m 不为 0;k、n 在 1 … 65520)"
+     },
+     {
+      "kind": "start_check",
+      "ref": "formal/cosim/run_refuse.sh gemm_m0"
+     },
+     {
+      "kind": "firmware",
+      "ref": "固件按层表的形状填寄存器(没有 0 维的层)"
+     }
+    ],
+    "hypotheses": {
+     "discharged": 3,
+     "domain": 2,
+     "via_entries": [],
+     "assumed": 0
+    },
+    "gap": "Tout > 0、act_per_wt ≥ 1 由寄存器编码保证(档位 8 / 16 / 32,字段是 minus1)"
+   }
+  ],
+  "tested_only": [
+   {
+    "id": "mcif.credit",
+    "en": "MCIF read-port credits never exceed the read-back FIFO depth (no beat is lost)",
+    "zh": "MCIF 读口的 credit 数不超过回读 FIFO 深度(不丢拍)",
+    "scope": "fsm",
+    "predicate": null,
+    "checked_at": [],
+    "theorems": [
+     "Aivado.fifo_never_overflows",
+     "Aivado.credit_returns"
+    ],
+    "connection_lemmas": [],
+    "admissible_theorems": [
+     "Aivado.Premise.Admissible.fifo_never_overflows",
+     "Aivado.Premise.Admissible.credit_returns"
+    ],
+    "guards": [
+     {
+      "kind": "fsm_monitor",
+      "ref": "formal/cosim/lean_mcif_monitor.v"
+     },
+     {
+      "kind": "elab",
+      "ref": "src/operator/common/TOP_defines.vh MCIF_RD_CREDIT_NUM"
+     }
+    ],
+    "hypotheses": {
+     "discharged": 2,
+     "domain": 0,
+     "via_entries": [],
+     "assumed": 1
+    },
+    "gap": ""
+   },
+   {
+    "id": "xbar.no_lost",
+    "en": "the data crossbar never loses a write address (the fixed arbiter)",
+    "zh": "数据 crossbar 的写地址不丢(修过的仲裁)",
+    "scope": "fsm",
+    "predicate": null,
+    "checked_at": [],
+    "theorems": [
+     "Aivado.xw_fixed_no_lost",
+     "Aivado.xr_r_route"
+    ],
+    "connection_lemmas": [],
+    "admissible_theorems": [
+     "Aivado.Premise.Admissible.xw_fixed_no_lost",
+     "Aivado.Premise.Admissible.xr_r_route"
+    ],
+    "guards": [
+     {
+      "kind": "fsm_monitor",
+      "ref": "formal/cosim/lean_xbar_monitor.v"
+     }
+    ],
+    "hypotheses": {
+     "discharged": 0,
+     "domain": 0,
+     "via_entries": [],
+     "assumed": 0
+    },
+    "gap": ""
+   }
+  ],
+  "reported_only": [
+   {
+    "id": "bus.berr",
+    "en": "a bus error (SLVERR / DECERR) during busy is latched into STATUS.berr of the operator that issued it",
+    "zh": "总线错误(SLVERR / DECERR)在 busy 期间锁进 STATUS.berr、报给发起它的算子",
+    "scope": "runtime",
+    "predicate": null,
+    "checked_at": [],
+    "theorems": [
+     "CsrBerr.run_exact",
+     "CsrBerr.owner_gets_error"
+    ],
+    "connection_lemmas": [],
+    "admissible_theorems": [
+     "Aivado.Premise.Admissible.CsrBerr.run_exact",
+     "Aivado.Premise.Admissible.CsrBerr.owner_gets_error"
+    ],
+    "guards": [
+     {
+      "kind": "runtime",
+      "ref": "STATUS.berr(驱动在调用结束时查)"
+     }
+    ],
+    "hypotheses": {
+     "discharged": 0,
+     "domain": 4,
+     "via_entries": [],
+     "assumed": 0
+    },
+    "gap": ""
+   }
+  ],
+  "assumed": [
+   {
+    "theorem": "Rd2Path.mx_no_cross",
+    "hyp": "hl",
+    "type": "len + 1 ≤ 64 - a % 4096 / 64",
+    "kind": "trust",
+    "why": "一笔的拍数不超过到 4 KB 页尾的拍数:RTL(mx_dma_rd 的 512 位切法)这样算,co-sim 监视器 lean_mxrd_monitor 逐笔核对",
+    "for_property": "mx.align",
+    "id": "hyp:Rd2Path.mx_no_cross#hl"
+   },
+   {
+    "theorem": "Aivado.credit_returns",
+    "hyp": "hrdy",
+    "type": "∀ (j : Nat), j < L + 1 → (inp (n + j)).snd = true",
+    "kind": "env",
+    "why": "下游连续 L+1 拍取数(活性:消费者最终会取走数据)",
+    "for_property": "mcif.credit",
+    "id": "hyp:Aivado.credit_returns#hrdy"
+   },
+   {
+    "id": "trust:lean_rtl",
+    "kind": "trust_boundary",
+    "en": "Lean model ≡ RTL is not proved: each operator is co-simulated against Lean-generated vectors, and bind-attached monitors check the RTL cycle by cycle",
+    "zh": "Lean 模型 ≡ RTL 没有证明:每个算子用 Lean 生成的向量对拍 RTL,另有 bind 到 RTL 的监视器逐拍核对"
+   },
+   {
+    "id": "trust:py_params",
+    "kind": "trust_boundary",
+    "en": "Python parameter extraction (premise_check's environment construction, the DSE's Python implementation) is tested, not proved: check_all's dse-lean compares Python with Lean item by item, the premises item tests counterexample configurations",
+    "zh": "Python 侧取参数(premise_check 的环境构造、DSE 的 Python 实现)是测试过的,不是证明:check_all 的 dse-lean 逐项比对 Python 和 Lean,premises 一项测反例配置"
+   },
+   {
+    "id": "trust:toolchain",
+    "kind": "trust_boundary",
+    "en": "synthesis / implementation (Vivado) preserves the RTL semantics: a vendor tool, outside this repository's proofs",
+    "zh": "综合 / 实现工具(Vivado)保持 RTL 的语义:厂商工具,不在本仓库的证明里"
+   },
+   {
+    "id": "trust:platform",
+    "kind": "trust_boundary",
+    "en": "the PS / DDR / AXI interconnect follows the AXI protocol (bus errors are reported via bus.berr, not proved away)",
+    "zh": "PS / DDR / AXI 互联按 AXI 协议工作(总线错误由 bus.berr 上报,不是证明)"
+   }
+  ]
+ },
+ "not_applicable": [
+  "conv.tin_range",
+  "conv.acc32",
+  "conv.wt_group",
+  "dw.kernel",
+  "dw.line_stride",
+  "conv.pad_zero",
+  "conv.tin_ratio"
+ ]
+}

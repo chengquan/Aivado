@@ -1,0 +1,18 @@
+# build_run_isa28.sh 每次运行都先跑 `python3 gen_vectors.py`,下面这四个文件因此**每次被重新生成**。
+#   入库只会得到一个"某台机器上某次生成"的快照,而且跑一次就把工作树弄脏一次 ——
+#   与仓库对生成物的一贯政策一致(见 fpga/*/.gitignore:"只是某次运行的输出,源头是脚本"),
+#   所以不入库。源头 = tb/tb_isa28/gen_vectors.py + 它取向量用的那几个 ELF。
+#
+# ⚠ 向量源按三级回退取:① 首选那三个 ELF ② `sdk/baremetal/build/` 里现有的任意 ELF
+#   ③ **一个都没有时合成**(随机 32 位字里 `encode28` 接受且 `decode28` 往返一致的,种子固定)。
+#   所以不同机器上生成的向量**不完全相同**,这没问题:判据是"RTL 与 Python 模型逐位一致",
+#   不是"和某份固定向量一致"。
+#   第 ③ 级的理由:那些 ELF 是构建产物、不入库,干净的 clone 上一个都没有;
+#     "这里跑不了"和"判据不成立"是两件事,不该混成同一个 FAIL。
+#     而本台的判据根本不需要真固件(真 .text 只是让干净字更有代表性)。
+#     验证:清空 build/ 后 `bash tb/tb_isa28/build_run_isa28.sh` -> 7700 条全部逐位一致。
+raw.hex
+exp_inst.hex
+exp_flag.hex
+nvec.vh
+build_vl/

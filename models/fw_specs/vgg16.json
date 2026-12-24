@@ -1,0 +1,86 @@
+{
+  "name": "VGG-16 (CIFAR-100, per-channel INT8, 32x32 array)",
+  "family": "cnn_vgg",
+  "blob_magic": "VGP1",
+  "banner": "Aivado VGG-16 PER-CHANNEL INT8 (generated, 13 conv + 5 pool)",
+  "convs": [
+    [
+      32,
+      64,
+      32
+    ],
+    [
+      64,
+      64,
+      32
+    ],
+    [
+      64,
+      128,
+      16
+    ],
+    [
+      128,
+      128,
+      16
+    ],
+    [
+      128,
+      256,
+      8
+    ],
+    [
+      256,
+      256,
+      8
+    ],
+    [
+      256,
+      256,
+      8
+    ],
+    [
+      256,
+      512,
+      4
+    ],
+    [
+      512,
+      512,
+      4
+    ],
+    [
+      512,
+      512,
+      4
+    ],
+    [
+      512,
+      512,
+      2
+    ],
+    [
+      512,
+      512,
+      2
+    ],
+    [
+      512,
+      512,
+      2
+    ]
+  ],
+  "pool_after": [
+    1,
+    3,
+    6,
+    9,
+    12
+  ],
+  "feature_dim": 512,
+  "note": "VGG-16 config D. Each conv 3x3 s1 p1 relu, per-channel requant; max-pool 2x2 after the pool_after convs. Same 32x32 CNN bit as ResNet. Verify: feat byte-exact vs host golden (host runs the 3-layer FC head).",
+  "op_specs": [
+    "ops/vgg.json"
+  ],
+  "build": "-DBOARD -DUART_BIT_DIV=99"
+}

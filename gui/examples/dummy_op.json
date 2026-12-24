@@ -1,0 +1,25 @@
+{
+  "__doc__": [
+    "自定义算子导入样例(Import Ops from JSON 用)。这是一个最简 dummy 算子:",
+    "把 DRAM 一段数据经 M_AXI 读进来、原样写回另一段(passthrough,不改数据)。",
+    "配套 RTL 在 examples/dummy_rtl/ 下:dummy_shell.v(AXI 壳) + dummy_core.v(核)。",
+    "用法:GUI 点『Import Ops from JSON』选本文件 → dummy 出现在 Add IP 菜单可拖。",
+    "字段规范见 custom_ops.py 头注。这里只填必需 + 常用几项,其余走缺省。",
+    "rtl_root:src_dir / shell 相对它解析;导入时按本文件所在目录找到 dummy_rtl/(不用把 RTL 拷进 src/)。",
+    "verify=none:这个样例还没有 tb,导出不生成 run_dummy.sh;写好自包含 tb 后改成 selfcontained + tb_name。",
+    "no_formal_guarantee:这个样例没有 Lean 模型,显式声明「无形式化保证」才能登记和导出(导出工程的 README 会标出来;docs/定理前提登记表.md)。"
+  ],
+  "dummy": {
+    "mod": "dummy_shell",
+    "inst": "u_dummy",
+    "mems": [],
+    "node_name": "Dummy passthrough (standalone AXI)",
+    "rtl_root": "dummy_rtl",
+    "src_dir": "09_Dummy",
+    "shell": "00_TOP/dummy_shell.v",
+    "mcif_hint": "dummy",
+    "verify": "none",
+    "has_done": true,
+    "no_formal_guarantee": true
+  }
+}

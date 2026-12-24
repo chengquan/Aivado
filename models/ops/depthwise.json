@@ -1,0 +1,49 @@
+{
+ "__doc__": [
+  "depthwise 专用算子的 CSR 契约。csr 是【数组】= 有序:启动位 reg0 必须排在最后 ——",
+  "  pool 当年被 sorted(csr) 把启动位排到最前,算子在配置写完前就起跑,永远挂。",
+  "布局前提:通道组主序,每像素打包 DW_LANES 通道 = 一拍 AXI,边界已在数据里(不做 padding)。",
+  "一次调用算一个通道组;多组由固件的调用循环负责,与现有 depthwise 驱动同形。",
+  "reg1 读回:[0]=done,[1]=err。err=1 表示配置越界/未对齐,算子【拒绝启动】,done 永远不来 —— 宁可停在 timeout 让人看见,也不要算出一个看着合理的错答案。",
+  "轮询上限走宏 DW_POLL_TO(模板里默认 40000000)。调试时 -DDW_POLL_TO=200000 可以让超时在一秒内触发 —— 否则 4 千万次 MMIO 读可能比串口捕获窗口还长,'超时没打印'会被误读成'CPU 卡死'。",
+  "cache_guard=\"!g_cache_hoisted\":cache 维护跟着固件的每层一次走,不要每次调用都刷。漏了这个字段的后果是板上实测出来的:224 次组调用各刷一遍整块 dcache ≈ 4.5ms,占 depthwise 全部 5.73ms 的八成 —— 比行流水本身贵四倍。",
+  "NG/组步长(reg13..17):一次调用内部循环 NG 个通道组。板上实测每次调用约 1490 拍里只有约 330 拍在算,七成是每调用开销(13 个 CSR 写 + 轮询 + 驱动);224 次调用合成 17 次就是冲这个去的。",
+  "Py/Hin(reg9[23:20] / reg18):算子自己做【纵向】padding —— 行号落在 [0,Hin) 之外就补零,和横向 Px 同一套做法。这样上游层【不再需要清边界行】:板上差分实测那笔开销是 569,458 拍 = 5.69ms = 总时间的 32.8%。Py=0 时行为与旧版完全一致(老固件不写 reg18 也安全)。"
+ ],
+ "ops": [
+  {
+   "name": "run_dw",
+   "ret": "void",
+   "op": "dw",
+   "profile": "pool",
+   "prof": "p_dw",
+   "poll_err": true,
+   "timeout": "DW_POLL_TO",
+   "on_timeout": "uart_puts(\"[dw TIMEOUT] STATUS=\"); print_hex(DW_RD(STATUS)); uart_puts(\" (bit1=1: Win>MAX_W or base/stride not 32B aligned -> operator refused to start, done never comes)\\n\"); for(;;){}",
+   "args": "uint32_t in_base,uint32_t out_base,uint32_t wt_base,uint32_t param_base,int Win,int Wout,int Hout,int S,int Px,int Py,int Hin,int relu,int NG,uint32_t ig_stride,uint32_t og_stride",
+   "derived": ["int DWB = C8_POUT;   /* 每像素字节数 = 通道组宽度 */", "uint32_t wg_stride = (uint32_t)(3*3*C8_POUT);  /* tap 布局:一组权重 K*K 拍 */", "uint32_t pg_stride = (uint32_t)PARAM_ROW;      /* 一组 requant 参数 */"],
+   "csr": [
+    ["IN_BASE", "in_base"],
+    ["OUT_BASE", "out_base"],
+    ["WT_BASE", "wt_base"],
+    ["PARAM_BASE", "param_base"],
+    ["WIN", "Win"],
+    ["WOUT", "Wout"],
+    ["HOUT", "Hout"],
+    ["STRIDE_PAD", "(Py<<20)|(Px<<16)|(S<<8)|S"],
+    ["ACT", "relu"],
+    ["IN_LINE_STRIDE", "Win*DWB"],
+    ["OUT_LINE_STRIDE", "Wout*DWB"],
+    ["NG", "NG"],
+    ["IG_STRIDE", "ig_stride"],
+    ["OG_STRIDE", "og_stride"],
+    ["WG_STRIDE", "wg_stride"],
+    ["PG_STRIDE", "pg_stride"],
+    ["HIN", "Hin"],
+    ["START", "DW"]
+   ],
+   "doc": "depthwise K*K per-channel conv;一次调用可算 NG 个连续通道组",
+   "cache_guard": "!g_cache_hoisted"
+  }
+ ]
+}

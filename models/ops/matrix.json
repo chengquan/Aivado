@@ -1,0 +1,141 @@
+{
+ "__doc__": "CSR contract for the transformer drivers: gemm (F2W / TRP), softmax, ln, elem. Each op names its register file (scripts/csr/specs/<op>.json) and writes named registers; gen_ops.py `matrix` profile: <regs> -> START -> PB(poll_label) done-poll PE(prof) -> settle -> return to>0?0:1.",
+ "ops": [
+  {
+   "name": "mvm_tile",
+   "ret": "int",
+   "op": "gemm",
+   "profile": "matrix",
+   "prof": "p_mvm",
+   "poll_label": "_m",
+   "args": "uint32_t wt,uint32_t in,uint32_t out,int Tt,int cin,int cb,int gelu",
+   "derived": [
+    "int cin_dt=(cin+TOUT-1)/TOUT, cout_dt=(cb+TOUT-1)/TOUT;"
+   ],
+   "csr": [
+    ["WT_BASE", "wt"],
+    ["ACT_BASE", "in"],
+    ["ACT_HSTRIDE", "PIX*Tt*cin_dt"],
+    ["ACT_GSTRIDE", "PIX*Tt"],
+    ["OUT_BASE", "out"],
+    ["OUT_HSTRIDE", "PIX*Tt*cout_dt"],
+    ["OUT_GSTRIDE", "PIX*Tt"],
+    ["WT_HSTRIDE", "PIX*cin*cout_dt"],
+    ["WT_GSTRIDE", "PIX*cin"],
+    ["N", "cb"],
+    ["K", "cin"],
+    ["M", "Tt"],
+    ["SCALE", "0x3e000"],
+    ["HEADS", "1"],
+    ["POST", "gelu ? GEMM_GELU_EN_MASK : 0"],
+    ["BIAS_BASE", "0"],
+    ["START", "AW"]
+   ]
+  },
+  {
+   "name": "mvm_tile_multi",
+   "ret": "int",
+   "op": "gemm",
+   "profile": "matrix",
+   "prof": "p_mvm",
+   "poll_label": "_m",
+   "args": "uint32_t wt,uint32_t in,uint32_t out,int Tt,int cin,int wt_grp,int ntile,int gelu",
+   "derived": [],
+   "csr": [
+    ["WT_BASE", "wt"],
+    ["ACT_BASE", "in"],
+    ["ACT_HSTRIDE", "0"],
+    ["ACT_GSTRIDE", "PIX*Tt"],
+    ["OUT_BASE", "out"],
+    ["OUT_HSTRIDE", "PIX*Tt"],
+    ["OUT_GSTRIDE", "PIX*Tt"],
+    ["WT_HSTRIDE", "PIX*wt_grp"],
+    ["WT_GSTRIDE", "PIX*wt_grp"],
+    ["N", "TOUT"],
+    ["K", "cin"],
+    ["M", "Tt"],
+    ["SCALE", "0x3e000"],
+    ["HEADS", "ntile"],
+    ["POST", "gelu ? GEMM_GELU_EN_MASK : 0"],
+    ["BIAS_BASE", "0"],
+    ["START", "AW"]
+   ]
+  },
+  {
+   "name": "hw_softmax",
+   "ret": "int",
+   "op": "softmax",
+   "profile": "matrix",
+   "prof": "p_sm",
+   "poll_label": "_s",
+   "post": [
+    "settle();"
+   ],
+   "args": "uint32_t in,uint32_t out,int Tt,int C,int need_mask",
+   "derived": [
+    "int cdt=(C+TOUT-1)/TOUT;"
+   ],
+   "csr": [
+    ["MASK", "need_mask"],
+    ["IN_BASE", "in"],
+    ["HSTRIDE", "PIX*Tt*cdt"],
+    ["IN_GSTRIDE", "PIX*Tt"],
+    ["OUT_BASE", "out"],
+    ["OUT_GSTRIDE", "PIX*Tt"],
+    ["HEADS", "1"],
+    ["N", "C"],
+    ["M", "Tt"],
+    ["MASK_OFFSET", "0"],
+    ["START", "SOFTMAX"]
+   ]
+  },
+  {
+   "name": "run_ln",
+   "ret": "int",
+   "op": "ln",
+   "profile": "matrix",
+   "prof": "p_ln",
+   "poll_label": "_l",
+   "args": "uint32_t in,uint32_t out,uint32_t wt,int Tt,int C",
+   "derived": ["uint32_t fp20=real_to_FP20(f2u(1.0f/(float)C));"],
+   "csr": [
+    ["GB_BASE", "wt"],
+    ["IN_BASE", "in"],
+    ["IN_GSTRIDE", "PIX*Tt"],
+    ["OUT_BASE", "out"],
+    ["OUT_GSTRIDE", "PIX*Tt"],
+    ["N", "C"],
+    ["M", "Tt"],
+    ["M_VALID", "Tt"],
+    ["INV_N", "fp20"],
+    ["NORM", "0"],
+    ["START", "NORM"]
+   ]
+  },
+  {
+   "name": "hw_elem_add",
+   "ret": "int",
+   "op": "elem",
+   "profile": "matrix",
+   "prof": "p_elem",
+   "poll_label": "_e",
+   "args": "uint32_t a,uint32_t b,uint32_t out,int Tt,int cb",
+   "derived": [
+    
+   ],
+   "csr": [
+    ["A_BASE", "a"],
+    ["IN_GSTRIDE", "PIX*Tt"],
+    ["IN_RSTRIDE", "PIX*Tt"],
+    ["OUT_BASE", "out"],
+    ["OUT_GSTRIDE", "PIX*Tt"],
+    ["OUT_RSTRIDE", "PIX*Tt"],
+    ["N", "cb"],
+    ["ROWS", "1"],
+    ["T", "Tt"],
+    ["B_BASE", "b"],
+    ["START", "ADD"]
+   ]
+  }
+ ]
+}

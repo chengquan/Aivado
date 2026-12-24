@@ -1,0 +1,29 @@
+{
+  "_comment": "拷贝改成你的实际值：python run_agent.py --config example_config.json",
+
+  "backend": "fpga",
+  "port": "COM12",
+  "baud": 1000000,
+
+  "tokenizer_dir": "../models/qwen",
+  "model_path": "../models/qwen",
+
+  "_ctx_note": "serve 固件 TMAX=256(总上下文),但 prefill 单趟硬件上限 prompt≤120(板端自动夹)。ctx_limit=144 让预算器把 prompt 压到 ≤144-n_gen=120,不触发板端静默截尾。板端固件=acc_qwen_serve.bin(-DTMAX=256,A5 5A 常驻,np=0xFFFF 退回 loader;2026-08-04 golden+长文验证;短回合 ~7.5s,长 prompt(120tok)prefill ~65s)",
+  "ctx_limit": 144,
+  "n_gen": 24,
+  "n_gen_answer": 40,
+  "max_tool_calls": 2,
+  "max_repair": 1,
+  "tool_result_tokens": 80,
+  "keep_turns": 4,
+  "log_path": "transcript.jsonl",
+
+  "file_root": "..",
+
+  "board_dry_run": true,
+  "board_actions": {
+    "checksum": {"cmd": "python fpga/zcu102_psddr/board/blob_sum.py models/qwen_hw.bin", "desc": "算权重 blob 的全字节 sum32(与 load_sd_any.tcl 的板上校验同一判据)"},
+    "reprogram": {"cmd": "xsct fpga/zcu102_psddr/board/load_sd_any.tcl qwen", "desc": "FSBL 起 DDR + SD 灌权重(自动比对 sum32)+ 烧匹配的 bit"},
+    "mrd": {"cmd": "xsct -eval mrd {addr} 1", "desc": "读一个内存地址（addr 十六进制）"}
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "spec": "aivado-csr/1",
+  "op": "chpool",
+  "version": 2,
+  "rtl_dir": "src/operator/ops/chpool",
+  "desc": "沿通道求均值(FP16 进出):m 个 token × n 个通道,每个 token 输出 n 个通道的和 × inv_n。寄存器按矩阵口径(CSR v2)。",
+  "start_guard": "m、n 不为 0(为 0 时「x − 1」绕成计数器的最大值:那一层循环走满位宽才结束、地址越过缓冲区,或者一直收不了尾)",
+  "subfuncs": [
+    {"code": 0, "name": "mean", "desc": "唯一功能"}
+  ],
+  "fmt_set": {"act": ["FP16"], "wt": ["FP16"], "out": ["FP16"]},
+  "groups": {
+    "addr": [
+      {"name": "in_base", "index": 0, "desc": "输入首地址;输入排成 [⌈n/16⌉ 组][m 个 token][16 路] FP16",
+       "fields": [{"name": "in_base", "lsb": 0, "width": 32, "legacy": {"name": "CHpool_feature_in_base_addr", "reg": 3, "lsb": 0, "where": "Matrix 窗口(192+)"}}]},
+      {"name": "in_gstride", "index": 1, "desc": "输入相邻通道组的字节距离(紧排时 = m × 32)",
+       "fields": [{"name": "in_gstride", "lsb": 0, "width": 32, "v1": "`in_line_stride`", "legacy": {"name": "CHpool_feature_in_line_stride", "reg": 5, "lsb": 0, "where": "Matrix 窗口(192+)"}}]},
+      {"name": "out_base", "index": 2, "desc": "输出首地址;每 16 个 token 一拍,第 i 路 = 第 i 个 token 的均值",
+       "fields": [{"name": "out_base", "lsb": 0, "width": 32, "legacy": {"name": "CHpool_feature_out_base_addr", "reg": 6, "lsb": 0, "where": "Matrix 窗口(192+)"}}]}
+    ],
+    "shape": [
+      {"name": "m", "index": 0, "desc": "token 数",
+       "fields": [{"name": "m", "lsb": 0, "width": 16, "v1": "`win`", "legacy": {"name": "CHpool_Win", "reg": 9, "lsb": 0, "where": "Matrix 窗口(192+)"}}]},
+      {"name": "n", "index": 1, "desc": "通道数(元素个数;组数 ⌈n/16⌉ 由硬件算,不足一组的那几路照读,不参与)",
+       "fields": [{"name": "n", "lsb": 0, "width": 16, "v1": "`ch_div_tout` × 16", "legacy": {"name": "CHpool_CHin_div_Tout", "reg": 10, "lsb": 0, "scale": 16, "clamp": true, "where": "Matrix 窗口(192+)"}}]},
+      {"name": "inv_n", "index": 2, "desc": "1 / n,FP20(1 位符号 + 6 位指数(偏置 31)+ 13 位尾数),软件算;v1 写死 1/32",
+       "fields": [{"name": "inv_n", "lsb": 0, "width": 20, "v1": "(没有;写死 1/32)", "legacy": {"name": "(对拍向量放在 reg13)", "reg": 13, "lsb": 0, "where": "Matrix 窗口(192+)"}}]}
+    ]
+  }
+}

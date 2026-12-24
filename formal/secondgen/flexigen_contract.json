@@ -1,0 +1,2056 @@
+{
+ "generator": "formal/secondgen/flexigen_contract.py from flexigen_premises / _premise_cover / _premise_sound (printed by Lean) + flexigen_shipped.json; do not edit",
+ "registry": {
+  "entries": 6,
+  "theorems": 5,
+  "hypotheses": 23,
+  "by_class": {
+   "lemma": 12,
+   "theorem": 2,
+   "entry": 3,
+   "quant": 5,
+   "scope": 1
+  }
+ },
+ "residuals": {
+  "admissible_theorems": 5,
+  "dse_admissible_theorems": 0,
+  "aggregate": "Aivado.SecondGen.FlexiGen.registry_sound",
+  "residual_hypotheses": 9,
+  "residual_by_class": {
+   "scope": 1,
+   "quant": 5,
+   "entry": 3
+  },
+  "unmatched": 0
+ },
+ "contracts": [
+  {
+   "cfg": "snax_versacore_dse_cluster.hjson",
+   "design": {
+    "groups": [
+     0
+    ],
+    "shapes": [
+     [
+      0,
+      16,
+      8,
+      8
+     ],
+     [
+      0,
+      1,
+      32,
+      32
+     ]
+    ],
+    "float_groups_outside_model": [
+     0
+    ]
+   },
+   "proven_static": [
+    {
+     "id": "versacore.shape",
+     "predicate": "2^ku_lg = ku ∧ mu·ku·nu ≤ p",
+     "holds": true,
+     "fails_at": [],
+     "checked_at": [],
+     "theorems": [
+      "Aivado.SecondGen.FlexiGen.array_correct"
+     ],
+     "connection_lemmas": [
+      "Aivado.SecondGen.FlexiGen.shape_sound"
+     ],
+     "admissible": [
+      "Aivado.SecondGen.FlexiGen.Admissible.array_correct"
+     ],
+     "guards": [
+      {
+       "kind": "elab",
+       "ref": "FlexiGen: versacore/VersaCore.scala require(isPow2(dim(1))) and require(dim(0) * dim(1) * dim(2) <= multiplierNum)"
+      }
+     ]
+    },
+    {
+     "id": "versacore.acc_width",
+     "predicate": "d_w ≤ c_w",
+     "holds": true,
+     "fails_at": [],
+     "checked_at": [],
+     "theorems": [
+      "Aivado.SecondGen.FlexiGen.array_correct"
+     ],
+     "connection_lemmas": [
+      "Aivado.SecondGen.FlexiGen.accWidth_sound"
+     ],
+     "admissible": [
+      "Aivado.SecondGen.FlexiGen.Admissible.array_correct"
+     ],
+     "guards": [
+      {
+       "kind": "static",
+       "ref": "this registry only (formal/secondgen/flexigen_versacore.py); FlexiGen's SpatialArrayParamParser and VersaCore require do not relate the C and D widths"
+      }
+     ]
+    },
+    {
+     "id": "versacore.d_serial",
+     "predicate": "0 < s_cd ∧ mu·nu·d_w ≤ d_arr ∧ (s_cd < mu·nu·d_w → (mu·nu·d_w mod s_cd) = 0)",
+     "holds": true,
+     "fails_at": [],
+     "checked_at": [],
+     "theorems": [
+      "Aivado.SecondGen.FlexiGen.d_serial_exact"
+     ],
+     "connection_lemmas": [
+      "Aivado.SecondGen.FlexiGen.dSerial_sound"
+     ],
+     "admissible": [
+      "Aivado.SecondGen.FlexiGen.Admissible.d_serial_exact"
+     ],
+     "guards": [
+      {
+       "kind": "elab",
+       "ref": "FlexiGen: versacore/VersaCore.scala require(arrayOutputDWidth >= Mu*Nu*Dw), require(realBandwidth % serialOutputDDataWidth == 0 when > serial), require(words <= ratioD)"
+      },
+      {
+       "kind": "firmware",
+       "ref": "FlexiGen: snitch-forge/versacore_forge.py run(): a tile's Mu*Nu int32 must be whole beats of the serial width (stricter)"
+      }
+     ]
+    }
+   ],
+   "runtime_obligations": [
+    {
+     "id": "versacore.k_nonzero",
+     "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+     "admissible": "Aivado.SecondGen.FlexiGen.Admissible.job_correct",
+     "lean_hypothesis": "hK : 0 < K",
+     "en": "the job's temporal accumulation count K (temporal_accumulation_times) is at least 1",
+     "zh": "作业的时间累加次数 K(temporal_accumulation_times)≥ 1",
+     "guards": [
+      {
+       "kind": "fsm_monitor",
+       "ref": "FlexiGen: versacore/VersaCore.scala assert(temporal_accumulation_times =/= 0) at config time (Chisel simulation assertion; the synthesised RTL has no check)"
+      }
+     ],
+     "class": "tested_only",
+     "breaks": [
+      "Aivado.SecondGen.FlexiGen.bad_k0_hang"
+     ],
+     "gap": "只有仿真里的 assert:综合出来的电路收下 K = 0,dOutputValidCounter 要数到 2^32 − 1 才送 D,作业不结束(bad_k0_hang);驱动 set_versacore_csr 不查;forge 按每块的拍数排 streamer,不单独查 K"
+    },
+    {
+     "id": "versacore.c_reuse",
+     "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+     "admissible": "Aivado.SecondGen.FlexiGen.Admissible.job_correct",
+     "lean_hypothesis": "hreuse : tnc = 1 ∨ T ≤ 1",
+     "en": "a job that does not take new C (take_in_new_c = 0, continuing from the accumulators) has at most one tile (output_times ≤ 1): the accumulators hold the partial sums of a single Mu × Nu tile",
+     "zh": "不取新的 C(take_in_new_c = 0,接着累加器里的值算)时,作业只能有一块(output_times ≤ 1):累加器只存一块 Mu × Nu 的部分和",
+     "guards": [
+      {
+       "kind": "firmware",
+       "ref": "FlexiGen: snitch-forge (snax-versacore-forge.h vc_init) always writes VC_TAKE_IN_NEW_C = 1 (avoids the case; does not check it)"
+      }
+     ],
+     "class": "tested_only",
+     "breaks": [
+      "Aivado.SecondGen.FlexiGen.bad_reuse_two_tiles"
+     ],
+     "gap": "FlexiGen 不查:VersaCore 收下 take_in_new_c = 0 且 output_times > 1,第 j 块从上一块的结果接着加(bad_reuse_two_tiles);snax-versacore-to-matmul 的第二段(set_versacore_csr(0, K, N·M, …))按逐块 D1 + AB 比对,只用 M = N = 1 测过"
+    },
+    {
+     "id": "versacore.zero_point",
+     "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+     "admissible": "Aivado.SecondGen.FlexiGen.Admissible.job_correct",
+     "lean_hypothesis": "hz : zpa sub = 0 ∧ zpb sub = 0",
+     "en": "the zero-point CSR (subtraction_constant_i: A's int8 in bits 7:0, B's in bits 15:8) decodes to zero: the array never reads this port",
+     "zh": "零点 CSR(subtraction_constant_i,低 8 位 A 的、次 8 位 B 的 int8)译出来是 0:阵列不读这个口",
+     "guards": [],
+     "class": "assumed",
+     "breaks": [
+      "Aivado.SecondGen.FlexiGen.bad_zero_point"
+     ],
+     "gap": "FlexiGen 不查:subtraction_constant_i 接到 SpatialArray 的 in_subtraction 上,阵列里没有读它;驱动 gen_subtraction_config 和golden block_gemm_golden_model 都按零点算(整数路径不查;FP8 golden 有 assert subtraction == 0)。datagen 把随机零点注释掉、写死 0"
+    }
+   ],
+   "assumed": {
+    "domain": [
+     {
+      "theorem": "Aivado.SecondGen.FlexiGen.array_correct",
+      "class": "quant",
+      "type": "?m < ?env✝ \"mu\"",
+      "why": "m < Mu:第 m 行输出"
+     },
+     {
+      "theorem": "Aivado.SecondGen.FlexiGen.array_correct",
+      "class": "quant",
+      "type": "?n < ?env✝ \"nu\"",
+      "why": "n < Nu:第 n 列输出"
+     },
+     {
+      "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+      "class": "scope",
+      "type": "?K < 2 ^ 32",
+      "why": "temporal_accumulation_times 是 32 位 CSR(configWidth = 32),写进去的值都 < 2^32"
+     },
+     {
+      "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+      "class": "quant",
+      "type": "?j < ?T",
+      "why": "j < T:作业的第 j 块"
+     },
+     {
+      "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+      "class": "quant",
+      "type": "?m < ?env✝ \"mu\"",
+      "why": "m < Mu:第 m 行输出"
+     },
+     {
+      "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+      "class": "quant",
+      "type": "?n < ?env✝ \"nu\"",
+      "why": "n < Nu:第 n 列输出"
+     }
+    ],
+    "trust_boundary": [
+     {
+      "id": "trust:chisel_model",
+      "en": "Lean opnd / mulOut / tree / add / acc ≡ the Chisel in versacore/*.scala: transcribed by hand, not extracted from FIRRTL; the counterexample matches chiseltest value for value (model_eq_chiseltest_c16_d32)"
+     },
+     {
+      "id": "trust:control",
+      "en": "handshakes / pipeline (DecoupledCut, serial-parallel converters) deliver beat i's A, B to step i and C beats to the accumulators in order, and dOutputValidCounter counts the same steps as computeFireCounter: outside the model (the counters, accAddExtIn and the emit condition are transcribed, FlexiGenJob.lean), covered by FlexiGen's own tests and the tracker-row-73 chiseltests"
+     },
+     {
+      "id": "trust:py_params",
+      "en": "Python parameter extraction from the hjson (formal/secondgen/flexigen_versacore.py) is tested, not proved"
+     }
+    ]
+   },
+   "summary": {
+    "proven_static": 3,
+    "runtime_obligations": 3,
+    "runtime_obligations_by_class": {
+     "assumed": 1,
+     "tested_only": 2
+    },
+    "assumed_domain": 6,
+    "trust_boundary": 3
+   }
+  },
+  {
+   "cfg": "snax_versacore_encoder_cluster.hjson",
+   "design": {
+    "groups": [
+     0
+    ],
+    "shapes": [
+     [
+      0,
+      8,
+      8,
+      8
+     ],
+     [
+      0,
+      4,
+      8,
+      16
+     ]
+    ],
+    "float_groups_outside_model": []
+   },
+   "proven_static": [
+    {
+     "id": "versacore.shape",
+     "predicate": "2^ku_lg = ku ∧ mu·ku·nu ≤ p",
+     "holds": true,
+     "fails_at": [],
+     "checked_at": [
+      [
+       0,
+       8,
+       8,
+       8
+      ],
+      [
+       0,
+       4,
+       8,
+       16
+      ]
+     ],
+     "theorems": [
+      "Aivado.SecondGen.FlexiGen.array_correct"
+     ],
+     "connection_lemmas": [
+      "Aivado.SecondGen.FlexiGen.shape_sound"
+     ],
+     "admissible": [
+      "Aivado.SecondGen.FlexiGen.Admissible.array_correct"
+     ],
+     "guards": [
+      {
+       "kind": "elab",
+       "ref": "FlexiGen: versacore/VersaCore.scala require(isPow2(dim(1))) and require(dim(0) * dim(1) * dim(2) <= multiplierNum)"
+      }
+     ]
+    },
+    {
+     "id": "versacore.acc_width",
+     "predicate": "d_w ≤ c_w",
+     "holds": true,
+     "fails_at": [],
+     "checked_at": [
+      [
+       0,
+       8,
+       8,
+       8
+      ],
+      [
+       0,
+       4,
+       8,
+       16
+      ]
+     ],
+     "theorems": [
+      "Aivado.SecondGen.FlexiGen.array_correct"
+     ],
+     "connection_lemmas": [
+      "Aivado.SecondGen.FlexiGen.accWidth_sound"
+     ],
+     "admissible": [
+      "Aivado.SecondGen.FlexiGen.Admissible.array_correct"
+     ],
+     "guards": [
+      {
+       "kind": "static",
+       "ref": "this registry only (formal/secondgen/flexigen_versacore.py); FlexiGen's SpatialArrayParamParser and VersaCore require do not relate the C and D widths"
+      }
+     ]
+    },
+    {
+     "id": "versacore.d_serial",
+     "predicate": "0 < s_cd ∧ mu·nu·d_w ≤ d_arr ∧ (s_cd < mu·nu·d_w → (mu·nu·d_w mod s_cd) = 0)",
+     "holds": true,
+     "fails_at": [],
+     "checked_at": [
+      [
+       0,
+       8,
+       8,
+       8
+      ],
+      [
+       0,
+       4,
+       8,
+       16
+      ]
+     ],
+     "theorems": [
+      "Aivado.SecondGen.FlexiGen.d_serial_exact"
+     ],
+     "connection_lemmas": [
+      "Aivado.SecondGen.FlexiGen.dSerial_sound"
+     ],
+     "admissible": [
+      "Aivado.SecondGen.FlexiGen.Admissible.d_serial_exact"
+     ],
+     "guards": [
+      {
+       "kind": "elab",
+       "ref": "FlexiGen: versacore/VersaCore.scala require(arrayOutputDWidth >= Mu*Nu*Dw), require(realBandwidth % serialOutputDDataWidth == 0 when > serial), require(words <= ratioD)"
+      },
+      {
+       "kind": "firmware",
+       "ref": "FlexiGen: snitch-forge/versacore_forge.py run(): a tile's Mu*Nu int32 must be whole beats of the serial width (stricter)"
+      }
+     ]
+    }
+   ],
+   "runtime_obligations": [
+    {
+     "id": "versacore.k_nonzero",
+     "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+     "admissible": "Aivado.SecondGen.FlexiGen.Admissible.job_correct",
+     "lean_hypothesis": "hK : 0 < K",
+     "en": "the job's temporal accumulation count K (temporal_accumulation_times) is at least 1",
+     "zh": "作业的时间累加次数 K(temporal_accumulation_times)≥ 1",
+     "guards": [
+      {
+       "kind": "fsm_monitor",
+       "ref": "FlexiGen: versacore/VersaCore.scala assert(temporal_accumulation_times =/= 0) at config time (Chisel simulation assertion; the synthesised RTL has no check)"
+      }
+     ],
+     "class": "tested_only",
+     "breaks": [
+      "Aivado.SecondGen.FlexiGen.bad_k0_hang"
+     ],
+     "gap": "只有仿真里的 assert:综合出来的电路收下 K = 0,dOutputValidCounter 要数到 2^32 − 1 才送 D,作业不结束(bad_k0_hang);驱动 set_versacore_csr 不查;forge 按每块的拍数排 streamer,不单独查 K"
+    },
+    {
+     "id": "versacore.c_reuse",
+     "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+     "admissible": "Aivado.SecondGen.FlexiGen.Admissible.job_correct",
+     "lean_hypothesis": "hreuse : tnc = 1 ∨ T ≤ 1",
+     "en": "a job that does not take new C (take_in_new_c = 0, continuing from the accumulators) has at most one tile (output_times ≤ 1): the accumulators hold the partial sums of a single Mu × Nu tile",
+     "zh": "不取新的 C(take_in_new_c = 0,接着累加器里的值算)时,作业只能有一块(output_times ≤ 1):累加器只存一块 Mu × Nu 的部分和",
+     "guards": [
+      {
+       "kind": "firmware",
+       "ref": "FlexiGen: snitch-forge (snax-versacore-forge.h vc_init) always writes VC_TAKE_IN_NEW_C = 1 (avoids the case; does not check it)"
+      }
+     ],
+     "class": "tested_only",
+     "breaks": [
+      "Aivado.SecondGen.FlexiGen.bad_reuse_two_tiles"
+     ],
+     "gap": "FlexiGen 不查:VersaCore 收下 take_in_new_c = 0 且 output_times > 1,第 j 块从上一块的结果接着加(bad_reuse_two_tiles);snax-versacore-to-matmul 的第二段(set_versacore_csr(0, K, N·M, …))按逐块 D1 + AB 比对,只用 M = N = 1 测过"
+    },
+    {
+     "id": "versacore.zero_point",
+     "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+     "admissible": "Aivado.SecondGen.FlexiGen.Admissible.job_correct",
+     "lean_hypothesis": "hz : zpa sub = 0 ∧ zpb sub = 0",
+     "en": "the zero-point CSR (subtraction_constant_i: A's int8 in bits 7:0, B's in bits 15:8) decodes to zero: the array never reads this port",
+     "zh": "零点 CSR(subtraction_constant_i,低 8 位 A 的、次 8 位 B 的 int8)译出来是 0:阵列不读这个口",
+     "guards": [],
+     "class": "assumed",
+     "breaks": [
+      "Aivado.SecondGen.FlexiGen.bad_zero_point"
+     ],
+     "gap": "FlexiGen 不查:subtraction_constant_i 接到 SpatialArray 的 in_subtraction 上,阵列里没有读它;驱动 gen_subtraction_config 和golden block_gemm_golden_model 都按零点算(整数路径不查;FP8 golden 有 assert subtraction == 0)。datagen 把随机零点注释掉、写死 0"
+    }
+   ],
+   "assumed": {
+    "domain": [
+     {
+      "theorem": "Aivado.SecondGen.FlexiGen.array_correct",
+      "class": "quant",
+      "type": "?m < ?env✝ \"mu\"",
+      "why": "m < Mu:第 m 行输出"
+     },
+     {
+      "theorem": "Aivado.SecondGen.FlexiGen.array_correct",
+      "class": "quant",
+      "type": "?n < ?env✝ \"nu\"",
+      "why": "n < Nu:第 n 列输出"
+     },
+     {
+      "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+      "class": "scope",
+      "type": "?K < 2 ^ 32",
+      "why": "temporal_accumulation_times 是 32 位 CSR(configWidth = 32),写进去的值都 < 2^32"
+     },
+     {
+      "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+      "class": "quant",
+      "type": "?j < ?T",
+      "why": "j < T:作业的第 j 块"
+     },
+     {
+      "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+      "class": "quant",
+      "type": "?m < ?env✝ \"mu\"",
+      "why": "m < Mu:第 m 行输出"
+     },
+     {
+      "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+      "class": "quant",
+      "type": "?n < ?env✝ \"nu\"",
+      "why": "n < Nu:第 n 列输出"
+     }
+    ],
+    "trust_boundary": [
+     {
+      "id": "trust:chisel_model",
+      "en": "Lean opnd / mulOut / tree / add / acc ≡ the Chisel in versacore/*.scala: transcribed by hand, not extracted from FIRRTL; the counterexample matches chiseltest value for value (model_eq_chiseltest_c16_d32)"
+     },
+     {
+      "id": "trust:control",
+      "en": "handshakes / pipeline (DecoupledCut, serial-parallel converters) deliver beat i's A, B to step i and C beats to the accumulators in order, and dOutputValidCounter counts the same steps as computeFireCounter: outside the model (the counters, accAddExtIn and the emit condition are transcribed, FlexiGenJob.lean), covered by FlexiGen's own tests and the tracker-row-73 chiseltests"
+     },
+     {
+      "id": "trust:py_params",
+      "en": "Python parameter extraction from the hjson (formal/secondgen/flexigen_versacore.py) is tested, not proved"
+     }
+    ]
+   },
+   "summary": {
+    "proven_static": 3,
+    "runtime_obligations": 3,
+    "runtime_obligations_by_class": {
+     "assumed": 1,
+     "tested_only": 2
+    },
+    "assumed_domain": 6,
+    "trust_boundary": 3
+   }
+  },
+  {
+   "cfg": "snax_versacore_kws_cluster.hjson",
+   "design": {
+    "groups": [
+     0
+    ],
+    "shapes": [
+     [
+      0,
+      16,
+      8,
+      8
+     ]
+    ],
+    "float_groups_outside_model": []
+   },
+   "proven_static": [
+    {
+     "id": "versacore.shape",
+     "predicate": "2^ku_lg = ku ∧ mu·ku·nu ≤ p",
+     "holds": true,
+     "fails_at": [],
+     "checked_at": [
+      [
+       0,
+       16,
+       8,
+       8
+      ]
+     ],
+     "theorems": [
+      "Aivado.SecondGen.FlexiGen.array_correct"
+     ],
+     "connection_lemmas": [
+      "Aivado.SecondGen.FlexiGen.shape_sound"
+     ],
+     "admissible": [
+      "Aivado.SecondGen.FlexiGen.Admissible.array_correct"
+     ],
+     "guards": [
+      {
+       "kind": "elab",
+       "ref": "FlexiGen: versacore/VersaCore.scala require(isPow2(dim(1))) and require(dim(0) * dim(1) * dim(2) <= multiplierNum)"
+      }
+     ]
+    },
+    {
+     "id": "versacore.acc_width",
+     "predicate": "d_w ≤ c_w",
+     "holds": true,
+     "fails_at": [],
+     "checked_at": [
+      [
+       0,
+       16,
+       8,
+       8
+      ]
+     ],
+     "theorems": [
+      "Aivado.SecondGen.FlexiGen.array_correct"
+     ],
+     "connection_lemmas": [
+      "Aivado.SecondGen.FlexiGen.accWidth_sound"
+     ],
+     "admissible": [
+      "Aivado.SecondGen.FlexiGen.Admissible.array_correct"
+     ],
+     "guards": [
+      {
+       "kind": "static",
+       "ref": "this registry only (formal/secondgen/flexigen_versacore.py); FlexiGen's SpatialArrayParamParser and VersaCore require do not relate the C and D widths"
+      }
+     ]
+    },
+    {
+     "id": "versacore.d_serial",
+     "predicate": "0 < s_cd ∧ mu·nu·d_w ≤ d_arr ∧ (s_cd < mu·nu·d_w → (mu·nu·d_w mod s_cd) = 0)",
+     "holds": true,
+     "fails_at": [],
+     "checked_at": [
+      [
+       0,
+       16,
+       8,
+       8
+      ]
+     ],
+     "theorems": [
+      "Aivado.SecondGen.FlexiGen.d_serial_exact"
+     ],
+     "connection_lemmas": [
+      "Aivado.SecondGen.FlexiGen.dSerial_sound"
+     ],
+     "admissible": [
+      "Aivado.SecondGen.FlexiGen.Admissible.d_serial_exact"
+     ],
+     "guards": [
+      {
+       "kind": "elab",
+       "ref": "FlexiGen: versacore/VersaCore.scala require(arrayOutputDWidth >= Mu*Nu*Dw), require(realBandwidth % serialOutputDDataWidth == 0 when > serial), require(words <= ratioD)"
+      },
+      {
+       "kind": "firmware",
+       "ref": "FlexiGen: snitch-forge/versacore_forge.py run(): a tile's Mu*Nu int32 must be whole beats of the serial width (stricter)"
+      }
+     ]
+    }
+   ],
+   "runtime_obligations": [
+    {
+     "id": "versacore.k_nonzero",
+     "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+     "admissible": "Aivado.SecondGen.FlexiGen.Admissible.job_correct",
+     "lean_hypothesis": "hK : 0 < K",
+     "en": "the job's temporal accumulation count K (temporal_accumulation_times) is at least 1",
+     "zh": "作业的时间累加次数 K(temporal_accumulation_times)≥ 1",
+     "guards": [
+      {
+       "kind": "fsm_monitor",
+       "ref": "FlexiGen: versacore/VersaCore.scala assert(temporal_accumulation_times =/= 0) at config time (Chisel simulation assertion; the synthesised RTL has no check)"
+      }
+     ],
+     "class": "tested_only",
+     "breaks": [
+      "Aivado.SecondGen.FlexiGen.bad_k0_hang"
+     ],
+     "gap": "只有仿真里的 assert:综合出来的电路收下 K = 0,dOutputValidCounter 要数到 2^32 − 1 才送 D,作业不结束(bad_k0_hang);驱动 set_versacore_csr 不查;forge 按每块的拍数排 streamer,不单独查 K"
+    },
+    {
+     "id": "versacore.c_reuse",
+     "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+     "admissible": "Aivado.SecondGen.FlexiGen.Admissible.job_correct",
+     "lean_hypothesis": "hreuse : tnc = 1 ∨ T ≤ 1",
+     "en": "a job that does not take new C (take_in_new_c = 0, continuing from the accumulators) has at most one tile (output_times ≤ 1): the accumulators hold the partial sums of a single Mu × Nu tile",
+     "zh": "不取新的 C(take_in_new_c = 0,接着累加器里的值算)时,作业只能有一块(output_times ≤ 1):累加器只存一块 Mu × Nu 的部分和",
+     "guards": [
+      {
+       "kind": "firmware",
+       "ref": "FlexiGen: snitch-forge (snax-versacore-forge.h vc_init) always writes VC_TAKE_IN_NEW_C = 1 (avoids the case; does not check it)"
+      }
+     ],
+     "class": "tested_only",
+     "breaks": [
+      "Aivado.SecondGen.FlexiGen.bad_reuse_two_tiles"
+     ],
+     "gap": "FlexiGen 不查:VersaCore 收下 take_in_new_c = 0 且 output_times > 1,第 j 块从上一块的结果接着加(bad_reuse_two_tiles);snax-versacore-to-matmul 的第二段(set_versacore_csr(0, K, N·M, …))按逐块 D1 + AB 比对,只用 M = N = 1 测过"
+    },
+    {
+     "id": "versacore.zero_point",
+     "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+     "admissible": "Aivado.SecondGen.FlexiGen.Admissible.job_correct",
+     "lean_hypothesis": "hz : zpa sub = 0 ∧ zpb sub = 0",
+     "en": "the zero-point CSR (subtraction_constant_i: A's int8 in bits 7:0, B's in bits 15:8) decodes to zero: the array never reads this port",
+     "zh": "零点 CSR(subtraction_constant_i,低 8 位 A 的、次 8 位 B 的 int8)译出来是 0:阵列不读这个口",
+     "guards": [],
+     "class": "assumed",
+     "breaks": [
+      "Aivado.SecondGen.FlexiGen.bad_zero_point"
+     ],
+     "gap": "FlexiGen 不查:subtraction_constant_i 接到 SpatialArray 的 in_subtraction 上,阵列里没有读它;驱动 gen_subtraction_config 和golden block_gemm_golden_model 都按零点算(整数路径不查;FP8 golden 有 assert subtraction == 0)。datagen 把随机零点注释掉、写死 0"
+    }
+   ],
+   "assumed": {
+    "domain": [
+     {
+      "theorem": "Aivado.SecondGen.FlexiGen.array_correct",
+      "class": "quant",
+      "type": "?m < ?env✝ \"mu\"",
+      "why": "m < Mu:第 m 行输出"
+     },
+     {
+      "theorem": "Aivado.SecondGen.FlexiGen.array_correct",
+      "class": "quant",
+      "type": "?n < ?env✝ \"nu\"",
+      "why": "n < Nu:第 n 列输出"
+     },
+     {
+      "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+      "class": "scope",
+      "type": "?K < 2 ^ 32",
+      "why": "temporal_accumulation_times 是 32 位 CSR(configWidth = 32),写进去的值都 < 2^32"
+     },
+     {
+      "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+      "class": "quant",
+      "type": "?j < ?T",
+      "why": "j < T:作业的第 j 块"
+     },
+     {
+      "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+      "class": "quant",
+      "type": "?m < ?env✝ \"mu\"",
+      "why": "m < Mu:第 m 行输出"
+     },
+     {
+      "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+      "class": "quant",
+      "type": "?n < ?env✝ \"nu\"",
+      "why": "n < Nu:第 n 列输出"
+     }
+    ],
+    "trust_boundary": [
+     {
+      "id": "trust:chisel_model",
+      "en": "Lean opnd / mulOut / tree / add / acc ≡ the Chisel in versacore/*.scala: transcribed by hand, not extracted from FIRRTL; the counterexample matches chiseltest value for value (model_eq_chiseltest_c16_d32)"
+     },
+     {
+      "id": "trust:control",
+      "en": "handshakes / pipeline (DecoupledCut, serial-parallel converters) deliver beat i's A, B to step i and C beats to the accumulators in order, and dOutputValidCounter counts the same steps as computeFireCounter: outside the model (the counters, accAddExtIn and the emit condition are transcribed, FlexiGenJob.lean), covered by FlexiGen's own tests and the tracker-row-73 chiseltests"
+     },
+     {
+      "id": "trust:py_params",
+      "en": "Python parameter extraction from the hjson (formal/secondgen/flexigen_versacore.py) is tested, not proved"
+     }
+    ]
+   },
+   "summary": {
+    "proven_static": 3,
+    "runtime_obligations": 3,
+    "runtime_obligations_by_class": {
+     "assumed": 1,
+     "tested_only": 2
+    },
+    "assumed_domain": 6,
+    "trust_boundary": 3
+   }
+  },
+  {
+   "cfg": "snax_versacore_mlp_cluster.hjson",
+   "design": {
+    "groups": [
+     0
+    ],
+    "shapes": [
+     [
+      0,
+      16,
+      16,
+      1
+     ]
+    ],
+    "float_groups_outside_model": []
+   },
+   "proven_static": [
+    {
+     "id": "versacore.shape",
+     "predicate": "2^ku_lg = ku ∧ mu·ku·nu ≤ p",
+     "holds": true,
+     "fails_at": [],
+     "checked_at": [
+      [
+       0,
+       16,
+       16,
+       1
+      ]
+     ],
+     "theorems": [
+      "Aivado.SecondGen.FlexiGen.array_correct"
+     ],
+     "connection_lemmas": [
+      "Aivado.SecondGen.FlexiGen.shape_sound"
+     ],
+     "admissible": [
+      "Aivado.SecondGen.FlexiGen.Admissible.array_correct"
+     ],
+     "guards": [
+      {
+       "kind": "elab",
+       "ref": "FlexiGen: versacore/VersaCore.scala require(isPow2(dim(1))) and require(dim(0) * dim(1) * dim(2) <= multiplierNum)"
+      }
+     ]
+    },
+    {
+     "id": "versacore.acc_width",
+     "predicate": "d_w ≤ c_w",
+     "holds": true,
+     "fails_at": [],
+     "checked_at": [
+      [
+       0,
+       16,
+       16,
+       1
+      ]
+     ],
+     "theorems": [
+      "Aivado.SecondGen.FlexiGen.array_correct"
+     ],
+     "connection_lemmas": [
+      "Aivado.SecondGen.FlexiGen.accWidth_sound"
+     ],
+     "admissible": [
+      "Aivado.SecondGen.FlexiGen.Admissible.array_correct"
+     ],
+     "guards": [
+      {
+       "kind": "static",
+       "ref": "this registry only (formal/secondgen/flexigen_versacore.py); FlexiGen's SpatialArrayParamParser and VersaCore require do not relate the C and D widths"
+      }
+     ]
+    },
+    {
+     "id": "versacore.d_serial",
+     "predicate": "0 < s_cd ∧ mu·nu·d_w ≤ d_arr ∧ (s_cd < mu·nu·d_w → (mu·nu·d_w mod s_cd) = 0)",
+     "holds": true,
+     "fails_at": [],
+     "checked_at": [
+      [
+       0,
+       16,
+       16,
+       1
+      ]
+     ],
+     "theorems": [
+      "Aivado.SecondGen.FlexiGen.d_serial_exact"
+     ],
+     "connection_lemmas": [
+      "Aivado.SecondGen.FlexiGen.dSerial_sound"
+     ],
+     "admissible": [
+      "Aivado.SecondGen.FlexiGen.Admissible.d_serial_exact"
+     ],
+     "guards": [
+      {
+       "kind": "elab",
+       "ref": "FlexiGen: versacore/VersaCore.scala require(arrayOutputDWidth >= Mu*Nu*Dw), require(realBandwidth % serialOutputDDataWidth == 0 when > serial), require(words <= ratioD)"
+      },
+      {
+       "kind": "firmware",
+       "ref": "FlexiGen: snitch-forge/versacore_forge.py run(): a tile's Mu*Nu int32 must be whole beats of the serial width (stricter)"
+      }
+     ]
+    }
+   ],
+   "runtime_obligations": [
+    {
+     "id": "versacore.k_nonzero",
+     "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+     "admissible": "Aivado.SecondGen.FlexiGen.Admissible.job_correct",
+     "lean_hypothesis": "hK : 0 < K",
+     "en": "the job's temporal accumulation count K (temporal_accumulation_times) is at least 1",
+     "zh": "作业的时间累加次数 K(temporal_accumulation_times)≥ 1",
+     "guards": [
+      {
+       "kind": "fsm_monitor",
+       "ref": "FlexiGen: versacore/VersaCore.scala assert(temporal_accumulation_times =/= 0) at config time (Chisel simulation assertion; the synthesised RTL has no check)"
+      }
+     ],
+     "class": "tested_only",
+     "breaks": [
+      "Aivado.SecondGen.FlexiGen.bad_k0_hang"
+     ],
+     "gap": "只有仿真里的 assert:综合出来的电路收下 K = 0,dOutputValidCounter 要数到 2^32 − 1 才送 D,作业不结束(bad_k0_hang);驱动 set_versacore_csr 不查;forge 按每块的拍数排 streamer,不单独查 K"
+    },
+    {
+     "id": "versacore.c_reuse",
+     "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+     "admissible": "Aivado.SecondGen.FlexiGen.Admissible.job_correct",
+     "lean_hypothesis": "hreuse : tnc = 1 ∨ T ≤ 1",
+     "en": "a job that does not take new C (take_in_new_c = 0, continuing from the accumulators) has at most one tile (output_times ≤ 1): the accumulators hold the partial sums of a single Mu × Nu tile",
+     "zh": "不取新的 C(take_in_new_c = 0,接着累加器里的值算)时,作业只能有一块(output_times ≤ 1):累加器只存一块 Mu × Nu 的部分和",
+     "guards": [
+      {
+       "kind": "firmware",
+       "ref": "FlexiGen: snitch-forge (snax-versacore-forge.h vc_init) always writes VC_TAKE_IN_NEW_C = 1 (avoids the case; does not check it)"
+      }
+     ],
+     "class": "tested_only",
+     "breaks": [
+      "Aivado.SecondGen.FlexiGen.bad_reuse_two_tiles"
+     ],
+     "gap": "FlexiGen 不查:VersaCore 收下 take_in_new_c = 0 且 output_times > 1,第 j 块从上一块的结果接着加(bad_reuse_two_tiles);snax-versacore-to-matmul 的第二段(set_versacore_csr(0, K, N·M, …))按逐块 D1 + AB 比对,只用 M = N = 1 测过"
+    },
+    {
+     "id": "versacore.zero_point",
+     "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+     "admissible": "Aivado.SecondGen.FlexiGen.Admissible.job_correct",
+     "lean_hypothesis": "hz : zpa sub = 0 ∧ zpb sub = 0",
+     "en": "the zero-point CSR (subtraction_constant_i: A's int8 in bits 7:0, B's in bits 15:8) decodes to zero: the array never reads this port",
+     "zh": "零点 CSR(subtraction_constant_i,低 8 位 A 的、次 8 位 B 的 int8)译出来是 0:阵列不读这个口",
+     "guards": [],
+     "class": "assumed",
+     "breaks": [
+      "Aivado.SecondGen.FlexiGen.bad_zero_point"
+     ],
+     "gap": "FlexiGen 不查:subtraction_constant_i 接到 SpatialArray 的 in_subtraction 上,阵列里没有读它;驱动 gen_subtraction_config 和golden block_gemm_golden_model 都按零点算(整数路径不查;FP8 golden 有 assert subtraction == 0)。datagen 把随机零点注释掉、写死 0"
+    }
+   ],
+   "assumed": {
+    "domain": [
+     {
+      "theorem": "Aivado.SecondGen.FlexiGen.array_correct",
+      "class": "quant",
+      "type": "?m < ?env✝ \"mu\"",
+      "why": "m < Mu:第 m 行输出"
+     },
+     {
+      "theorem": "Aivado.SecondGen.FlexiGen.array_correct",
+      "class": "quant",
+      "type": "?n < ?env✝ \"nu\"",
+      "why": "n < Nu:第 n 列输出"
+     },
+     {
+      "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+      "class": "scope",
+      "type": "?K < 2 ^ 32",
+      "why": "temporal_accumulation_times 是 32 位 CSR(configWidth = 32),写进去的值都 < 2^32"
+     },
+     {
+      "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+      "class": "quant",
+      "type": "?j < ?T",
+      "why": "j < T:作业的第 j 块"
+     },
+     {
+      "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+      "class": "quant",
+      "type": "?m < ?env✝ \"mu\"",
+      "why": "m < Mu:第 m 行输出"
+     },
+     {
+      "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+      "class": "quant",
+      "type": "?n < ?env✝ \"nu\"",
+      "why": "n < Nu:第 n 列输出"
+     }
+    ],
+    "trust_boundary": [
+     {
+      "id": "trust:chisel_model",
+      "en": "Lean opnd / mulOut / tree / add / acc ≡ the Chisel in versacore/*.scala: transcribed by hand, not extracted from FIRRTL; the counterexample matches chiseltest value for value (model_eq_chiseltest_c16_d32)"
+     },
+     {
+      "id": "trust:control",
+      "en": "handshakes / pipeline (DecoupledCut, serial-parallel converters) deliver beat i's A, B to step i and C beats to the accumulators in order, and dOutputValidCounter counts the same steps as computeFireCounter: outside the model (the counters, accAddExtIn and the emit condition are transcribed, FlexiGenJob.lean), covered by FlexiGen's own tests and the tracker-row-73 chiseltests"
+     },
+     {
+      "id": "trust:py_params",
+      "en": "Python parameter extraction from the hjson (formal/secondgen/flexigen_versacore.py) is tested, not proved"
+     }
+    ]
+   },
+   "summary": {
+    "proven_static": 3,
+    "runtime_obligations": 3,
+    "runtime_obligations_by_class": {
+     "assumed": 1,
+     "tested_only": 2
+    },
+    "assumed_domain": 6,
+    "trust_boundary": 3
+   }
+  },
+  {
+   "cfg": "snax_versacore_to_256KB_cluster.hjson",
+   "design": {
+    "groups": [
+     0
+    ],
+    "shapes": [
+     [
+      0,
+      32,
+      2,
+      32
+     ],
+     [
+      0,
+      1,
+      16,
+      32
+     ],
+     [
+      0,
+      16,
+      8,
+      16
+     ]
+    ],
+    "float_groups_outside_model": []
+   },
+   "proven_static": [
+    {
+     "id": "versacore.shape",
+     "predicate": "2^ku_lg = ku ∧ mu·ku·nu ≤ p",
+     "holds": true,
+     "fails_at": [],
+     "checked_at": [
+      [
+       0,
+       32,
+       2,
+       32
+      ],
+      [
+       0,
+       1,
+       16,
+       32
+      ],
+      [
+       0,
+       16,
+       8,
+       16
+      ]
+     ],
+     "theorems": [
+      "Aivado.SecondGen.FlexiGen.array_correct"
+     ],
+     "connection_lemmas": [
+      "Aivado.SecondGen.FlexiGen.shape_sound"
+     ],
+     "admissible": [
+      "Aivado.SecondGen.FlexiGen.Admissible.array_correct"
+     ],
+     "guards": [
+      {
+       "kind": "elab",
+       "ref": "FlexiGen: versacore/VersaCore.scala require(isPow2(dim(1))) and require(dim(0) * dim(1) * dim(2) <= multiplierNum)"
+      }
+     ]
+    },
+    {
+     "id": "versacore.acc_width",
+     "predicate": "d_w ≤ c_w",
+     "holds": true,
+     "fails_at": [],
+     "checked_at": [
+      [
+       0,
+       32,
+       2,
+       32
+      ],
+      [
+       0,
+       1,
+       16,
+       32
+      ],
+      [
+       0,
+       16,
+       8,
+       16
+      ]
+     ],
+     "theorems": [
+      "Aivado.SecondGen.FlexiGen.array_correct"
+     ],
+     "connection_lemmas": [
+      "Aivado.SecondGen.FlexiGen.accWidth_sound"
+     ],
+     "admissible": [
+      "Aivado.SecondGen.FlexiGen.Admissible.array_correct"
+     ],
+     "guards": [
+      {
+       "kind": "static",
+       "ref": "this registry only (formal/secondgen/flexigen_versacore.py); FlexiGen's SpatialArrayParamParser and VersaCore require do not relate the C and D widths"
+      }
+     ]
+    },
+    {
+     "id": "versacore.d_serial",
+     "predicate": "0 < s_cd ∧ mu·nu·d_w ≤ d_arr ∧ (s_cd < mu·nu·d_w → (mu·nu·d_w mod s_cd) = 0)",
+     "holds": true,
+     "fails_at": [],
+     "checked_at": [
+      [
+       0,
+       32,
+       2,
+       32
+      ],
+      [
+       0,
+       1,
+       16,
+       32
+      ],
+      [
+       0,
+       16,
+       8,
+       16
+      ]
+     ],
+     "theorems": [
+      "Aivado.SecondGen.FlexiGen.d_serial_exact"
+     ],
+     "connection_lemmas": [
+      "Aivado.SecondGen.FlexiGen.dSerial_sound"
+     ],
+     "admissible": [
+      "Aivado.SecondGen.FlexiGen.Admissible.d_serial_exact"
+     ],
+     "guards": [
+      {
+       "kind": "elab",
+       "ref": "FlexiGen: versacore/VersaCore.scala require(arrayOutputDWidth >= Mu*Nu*Dw), require(realBandwidth % serialOutputDDataWidth == 0 when > serial), require(words <= ratioD)"
+      },
+      {
+       "kind": "firmware",
+       "ref": "FlexiGen: snitch-forge/versacore_forge.py run(): a tile's Mu*Nu int32 must be whole beats of the serial width (stricter)"
+      }
+     ]
+    }
+   ],
+   "runtime_obligations": [
+    {
+     "id": "versacore.k_nonzero",
+     "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+     "admissible": "Aivado.SecondGen.FlexiGen.Admissible.job_correct",
+     "lean_hypothesis": "hK : 0 < K",
+     "en": "the job's temporal accumulation count K (temporal_accumulation_times) is at least 1",
+     "zh": "作业的时间累加次数 K(temporal_accumulation_times)≥ 1",
+     "guards": [
+      {
+       "kind": "fsm_monitor",
+       "ref": "FlexiGen: versacore/VersaCore.scala assert(temporal_accumulation_times =/= 0) at config time (Chisel simulation assertion; the synthesised RTL has no check)"
+      }
+     ],
+     "class": "tested_only",
+     "breaks": [
+      "Aivado.SecondGen.FlexiGen.bad_k0_hang"
+     ],
+     "gap": "只有仿真里的 assert:综合出来的电路收下 K = 0,dOutputValidCounter 要数到 2^32 − 1 才送 D,作业不结束(bad_k0_hang);驱动 set_versacore_csr 不查;forge 按每块的拍数排 streamer,不单独查 K"
+    },
+    {
+     "id": "versacore.c_reuse",
+     "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+     "admissible": "Aivado.SecondGen.FlexiGen.Admissible.job_correct",
+     "lean_hypothesis": "hreuse : tnc = 1 ∨ T ≤ 1",
+     "en": "a job that does not take new C (take_in_new_c = 0, continuing from the accumulators) has at most one tile (output_times ≤ 1): the accumulators hold the partial sums of a single Mu × Nu tile",
+     "zh": "不取新的 C(take_in_new_c = 0,接着累加器里的值算)时,作业只能有一块(output_times ≤ 1):累加器只存一块 Mu × Nu 的部分和",
+     "guards": [
+      {
+       "kind": "firmware",
+       "ref": "FlexiGen: snitch-forge (snax-versacore-forge.h vc_init) always writes VC_TAKE_IN_NEW_C = 1 (avoids the case; does not check it)"
+      }
+     ],
+     "class": "tested_only",
+     "breaks": [
+      "Aivado.SecondGen.FlexiGen.bad_reuse_two_tiles"
+     ],
+     "gap": "FlexiGen 不查:VersaCore 收下 take_in_new_c = 0 且 output_times > 1,第 j 块从上一块的结果接着加(bad_reuse_two_tiles);snax-versacore-to-matmul 的第二段(set_versacore_csr(0, K, N·M, …))按逐块 D1 + AB 比对,只用 M = N = 1 测过"
+    },
+    {
+     "id": "versacore.zero_point",
+     "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+     "admissible": "Aivado.SecondGen.FlexiGen.Admissible.job_correct",
+     "lean_hypothesis": "hz : zpa sub = 0 ∧ zpb sub = 0",
+     "en": "the zero-point CSR (subtraction_constant_i: A's int8 in bits 7:0, B's in bits 15:8) decodes to zero: the array never reads this port",
+     "zh": "零点 CSR(subtraction_constant_i,低 8 位 A 的、次 8 位 B 的 int8)译出来是 0:阵列不读这个口",
+     "guards": [],
+     "class": "assumed",
+     "breaks": [
+      "Aivado.SecondGen.FlexiGen.bad_zero_point"
+     ],
+     "gap": "FlexiGen 不查:subtraction_constant_i 接到 SpatialArray 的 in_subtraction 上,阵列里没有读它;驱动 gen_subtraction_config 和golden block_gemm_golden_model 都按零点算(整数路径不查;FP8 golden 有 assert subtraction == 0)。datagen 把随机零点注释掉、写死 0"
+    }
+   ],
+   "assumed": {
+    "domain": [
+     {
+      "theorem": "Aivado.SecondGen.FlexiGen.array_correct",
+      "class": "quant",
+      "type": "?m < ?env✝ \"mu\"",
+      "why": "m < Mu:第 m 行输出"
+     },
+     {
+      "theorem": "Aivado.SecondGen.FlexiGen.array_correct",
+      "class": "quant",
+      "type": "?n < ?env✝ \"nu\"",
+      "why": "n < Nu:第 n 列输出"
+     },
+     {
+      "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+      "class": "scope",
+      "type": "?K < 2 ^ 32",
+      "why": "temporal_accumulation_times 是 32 位 CSR(configWidth = 32),写进去的值都 < 2^32"
+     },
+     {
+      "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+      "class": "quant",
+      "type": "?j < ?T",
+      "why": "j < T:作业的第 j 块"
+     },
+     {
+      "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+      "class": "quant",
+      "type": "?m < ?env✝ \"mu\"",
+      "why": "m < Mu:第 m 行输出"
+     },
+     {
+      "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+      "class": "quant",
+      "type": "?n < ?env✝ \"nu\"",
+      "why": "n < Nu:第 n 列输出"
+     }
+    ],
+    "trust_boundary": [
+     {
+      "id": "trust:chisel_model",
+      "en": "Lean opnd / mulOut / tree / add / acc ≡ the Chisel in versacore/*.scala: transcribed by hand, not extracted from FIRRTL; the counterexample matches chiseltest value for value (model_eq_chiseltest_c16_d32)"
+     },
+     {
+      "id": "trust:control",
+      "en": "handshakes / pipeline (DecoupledCut, serial-parallel converters) deliver beat i's A, B to step i and C beats to the accumulators in order, and dOutputValidCounter counts the same steps as computeFireCounter: outside the model (the counters, accAddExtIn and the emit condition are transcribed, FlexiGenJob.lean), covered by FlexiGen's own tests and the tracker-row-73 chiseltests"
+     },
+     {
+      "id": "trust:py_params",
+      "en": "Python parameter extraction from the hjson (formal/secondgen/flexigen_versacore.py) is tested, not proved"
+     }
+    ]
+   },
+   "summary": {
+    "proven_static": 3,
+    "runtime_obligations": 3,
+    "runtime_obligations_by_class": {
+     "assumed": 1,
+     "tested_only": 2
+    },
+    "assumed_domain": 6,
+    "trust_boundary": 3
+   }
+  },
+  {
+   "cfg": "snax_versacore_to_256KB_simd_cluster.hjson",
+   "design": {
+    "groups": [
+     0
+    ],
+    "shapes": [
+     [
+      0,
+      32,
+      2,
+      32
+     ],
+     [
+      0,
+      1,
+      16,
+      32
+     ],
+     [
+      0,
+      16,
+      8,
+      16
+     ]
+    ],
+    "float_groups_outside_model": []
+   },
+   "proven_static": [
+    {
+     "id": "versacore.shape",
+     "predicate": "2^ku_lg = ku ∧ mu·ku·nu ≤ p",
+     "holds": true,
+     "fails_at": [],
+     "checked_at": [
+      [
+       0,
+       32,
+       2,
+       32
+      ],
+      [
+       0,
+       1,
+       16,
+       32
+      ],
+      [
+       0,
+       16,
+       8,
+       16
+      ]
+     ],
+     "theorems": [
+      "Aivado.SecondGen.FlexiGen.array_correct"
+     ],
+     "connection_lemmas": [
+      "Aivado.SecondGen.FlexiGen.shape_sound"
+     ],
+     "admissible": [
+      "Aivado.SecondGen.FlexiGen.Admissible.array_correct"
+     ],
+     "guards": [
+      {
+       "kind": "elab",
+       "ref": "FlexiGen: versacore/VersaCore.scala require(isPow2(dim(1))) and require(dim(0) * dim(1) * dim(2) <= multiplierNum)"
+      }
+     ]
+    },
+    {
+     "id": "versacore.acc_width",
+     "predicate": "d_w ≤ c_w",
+     "holds": true,
+     "fails_at": [],
+     "checked_at": [
+      [
+       0,
+       32,
+       2,
+       32
+      ],
+      [
+       0,
+       1,
+       16,
+       32
+      ],
+      [
+       0,
+       16,
+       8,
+       16
+      ]
+     ],
+     "theorems": [
+      "Aivado.SecondGen.FlexiGen.array_correct"
+     ],
+     "connection_lemmas": [
+      "Aivado.SecondGen.FlexiGen.accWidth_sound"
+     ],
+     "admissible": [
+      "Aivado.SecondGen.FlexiGen.Admissible.array_correct"
+     ],
+     "guards": [
+      {
+       "kind": "static",
+       "ref": "this registry only (formal/secondgen/flexigen_versacore.py); FlexiGen's SpatialArrayParamParser and VersaCore require do not relate the C and D widths"
+      }
+     ]
+    },
+    {
+     "id": "versacore.d_serial",
+     "predicate": "0 < s_cd ∧ mu·nu·d_w ≤ d_arr ∧ (s_cd < mu·nu·d_w → (mu·nu·d_w mod s_cd) = 0)",
+     "holds": true,
+     "fails_at": [],
+     "checked_at": [
+      [
+       0,
+       32,
+       2,
+       32
+      ],
+      [
+       0,
+       1,
+       16,
+       32
+      ],
+      [
+       0,
+       16,
+       8,
+       16
+      ]
+     ],
+     "theorems": [
+      "Aivado.SecondGen.FlexiGen.d_serial_exact"
+     ],
+     "connection_lemmas": [
+      "Aivado.SecondGen.FlexiGen.dSerial_sound"
+     ],
+     "admissible": [
+      "Aivado.SecondGen.FlexiGen.Admissible.d_serial_exact"
+     ],
+     "guards": [
+      {
+       "kind": "elab",
+       "ref": "FlexiGen: versacore/VersaCore.scala require(arrayOutputDWidth >= Mu*Nu*Dw), require(realBandwidth % serialOutputDDataWidth == 0 when > serial), require(words <= ratioD)"
+      },
+      {
+       "kind": "firmware",
+       "ref": "FlexiGen: snitch-forge/versacore_forge.py run(): a tile's Mu*Nu int32 must be whole beats of the serial width (stricter)"
+      }
+     ]
+    }
+   ],
+   "runtime_obligations": [
+    {
+     "id": "versacore.k_nonzero",
+     "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+     "admissible": "Aivado.SecondGen.FlexiGen.Admissible.job_correct",
+     "lean_hypothesis": "hK : 0 < K",
+     "en": "the job's temporal accumulation count K (temporal_accumulation_times) is at least 1",
+     "zh": "作业的时间累加次数 K(temporal_accumulation_times)≥ 1",
+     "guards": [
+      {
+       "kind": "fsm_monitor",
+       "ref": "FlexiGen: versacore/VersaCore.scala assert(temporal_accumulation_times =/= 0) at config time (Chisel simulation assertion; the synthesised RTL has no check)"
+      }
+     ],
+     "class": "tested_only",
+     "breaks": [
+      "Aivado.SecondGen.FlexiGen.bad_k0_hang"
+     ],
+     "gap": "只有仿真里的 assert:综合出来的电路收下 K = 0,dOutputValidCounter 要数到 2^32 − 1 才送 D,作业不结束(bad_k0_hang);驱动 set_versacore_csr 不查;forge 按每块的拍数排 streamer,不单独查 K"
+    },
+    {
+     "id": "versacore.c_reuse",
+     "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+     "admissible": "Aivado.SecondGen.FlexiGen.Admissible.job_correct",
+     "lean_hypothesis": "hreuse : tnc = 1 ∨ T ≤ 1",
+     "en": "a job that does not take new C (take_in_new_c = 0, continuing from the accumulators) has at most one tile (output_times ≤ 1): the accumulators hold the partial sums of a single Mu × Nu tile",
+     "zh": "不取新的 C(take_in_new_c = 0,接着累加器里的值算)时,作业只能有一块(output_times ≤ 1):累加器只存一块 Mu × Nu 的部分和",
+     "guards": [
+      {
+       "kind": "firmware",
+       "ref": "FlexiGen: snitch-forge (snax-versacore-forge.h vc_init) always writes VC_TAKE_IN_NEW_C = 1 (avoids the case; does not check it)"
+      }
+     ],
+     "class": "tested_only",
+     "breaks": [
+      "Aivado.SecondGen.FlexiGen.bad_reuse_two_tiles"
+     ],
+     "gap": "FlexiGen 不查:VersaCore 收下 take_in_new_c = 0 且 output_times > 1,第 j 块从上一块的结果接着加(bad_reuse_two_tiles);snax-versacore-to-matmul 的第二段(set_versacore_csr(0, K, N·M, …))按逐块 D1 + AB 比对,只用 M = N = 1 测过"
+    },
+    {
+     "id": "versacore.zero_point",
+     "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+     "admissible": "Aivado.SecondGen.FlexiGen.Admissible.job_correct",
+     "lean_hypothesis": "hz : zpa sub = 0 ∧ zpb sub = 0",
+     "en": "the zero-point CSR (subtraction_constant_i: A's int8 in bits 7:0, B's in bits 15:8) decodes to zero: the array never reads this port",
+     "zh": "零点 CSR(subtraction_constant_i,低 8 位 A 的、次 8 位 B 的 int8)译出来是 0:阵列不读这个口",
+     "guards": [],
+     "class": "assumed",
+     "breaks": [
+      "Aivado.SecondGen.FlexiGen.bad_zero_point"
+     ],
+     "gap": "FlexiGen 不查:subtraction_constant_i 接到 SpatialArray 的 in_subtraction 上,阵列里没有读它;驱动 gen_subtraction_config 和golden block_gemm_golden_model 都按零点算(整数路径不查;FP8 golden 有 assert subtraction == 0)。datagen 把随机零点注释掉、写死 0"
+    }
+   ],
+   "assumed": {
+    "domain": [
+     {
+      "theorem": "Aivado.SecondGen.FlexiGen.array_correct",
+      "class": "quant",
+      "type": "?m < ?env✝ \"mu\"",
+      "why": "m < Mu:第 m 行输出"
+     },
+     {
+      "theorem": "Aivado.SecondGen.FlexiGen.array_correct",
+      "class": "quant",
+      "type": "?n < ?env✝ \"nu\"",
+      "why": "n < Nu:第 n 列输出"
+     },
+     {
+      "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+      "class": "scope",
+      "type": "?K < 2 ^ 32",
+      "why": "temporal_accumulation_times 是 32 位 CSR(configWidth = 32),写进去的值都 < 2^32"
+     },
+     {
+      "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+      "class": "quant",
+      "type": "?j < ?T",
+      "why": "j < T:作业的第 j 块"
+     },
+     {
+      "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+      "class": "quant",
+      "type": "?m < ?env✝ \"mu\"",
+      "why": "m < Mu:第 m 行输出"
+     },
+     {
+      "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+      "class": "quant",
+      "type": "?n < ?env✝ \"nu\"",
+      "why": "n < Nu:第 n 列输出"
+     }
+    ],
+    "trust_boundary": [
+     {
+      "id": "trust:chisel_model",
+      "en": "Lean opnd / mulOut / tree / add / acc ≡ the Chisel in versacore/*.scala: transcribed by hand, not extracted from FIRRTL; the counterexample matches chiseltest value for value (model_eq_chiseltest_c16_d32)"
+     },
+     {
+      "id": "trust:control",
+      "en": "handshakes / pipeline (DecoupledCut, serial-parallel converters) deliver beat i's A, B to step i and C beats to the accumulators in order, and dOutputValidCounter counts the same steps as computeFireCounter: outside the model (the counters, accAddExtIn and the emit condition are transcribed, FlexiGenJob.lean), covered by FlexiGen's own tests and the tracker-row-73 chiseltests"
+     },
+     {
+      "id": "trust:py_params",
+      "en": "Python parameter extraction from the hjson (formal/secondgen/flexigen_versacore.py) is tested, not proved"
+     }
+    ]
+   },
+   "summary": {
+    "proven_static": 3,
+    "runtime_obligations": 3,
+    "runtime_obligations_by_class": {
+     "assumed": 1,
+     "tested_only": 2
+    },
+    "assumed_domain": 6,
+    "trust_boundary": 3
+   }
+  },
+  {
+   "cfg": "snax_versacore_to_cluster.hjson",
+   "design": {
+    "groups": [
+     0
+    ],
+    "shapes": [
+     [
+      0,
+      32,
+      2,
+      32
+     ],
+     [
+      0,
+      1,
+      16,
+      32
+     ],
+     [
+      0,
+      16,
+      8,
+      16
+     ]
+    ],
+    "float_groups_outside_model": []
+   },
+   "proven_static": [
+    {
+     "id": "versacore.shape",
+     "predicate": "2^ku_lg = ku ∧ mu·ku·nu ≤ p",
+     "holds": true,
+     "fails_at": [],
+     "checked_at": [
+      [
+       0,
+       32,
+       2,
+       32
+      ],
+      [
+       0,
+       1,
+       16,
+       32
+      ],
+      [
+       0,
+       16,
+       8,
+       16
+      ]
+     ],
+     "theorems": [
+      "Aivado.SecondGen.FlexiGen.array_correct"
+     ],
+     "connection_lemmas": [
+      "Aivado.SecondGen.FlexiGen.shape_sound"
+     ],
+     "admissible": [
+      "Aivado.SecondGen.FlexiGen.Admissible.array_correct"
+     ],
+     "guards": [
+      {
+       "kind": "elab",
+       "ref": "FlexiGen: versacore/VersaCore.scala require(isPow2(dim(1))) and require(dim(0) * dim(1) * dim(2) <= multiplierNum)"
+      }
+     ]
+    },
+    {
+     "id": "versacore.acc_width",
+     "predicate": "d_w ≤ c_w",
+     "holds": true,
+     "fails_at": [],
+     "checked_at": [
+      [
+       0,
+       32,
+       2,
+       32
+      ],
+      [
+       0,
+       1,
+       16,
+       32
+      ],
+      [
+       0,
+       16,
+       8,
+       16
+      ]
+     ],
+     "theorems": [
+      "Aivado.SecondGen.FlexiGen.array_correct"
+     ],
+     "connection_lemmas": [
+      "Aivado.SecondGen.FlexiGen.accWidth_sound"
+     ],
+     "admissible": [
+      "Aivado.SecondGen.FlexiGen.Admissible.array_correct"
+     ],
+     "guards": [
+      {
+       "kind": "static",
+       "ref": "this registry only (formal/secondgen/flexigen_versacore.py); FlexiGen's SpatialArrayParamParser and VersaCore require do not relate the C and D widths"
+      }
+     ]
+    },
+    {
+     "id": "versacore.d_serial",
+     "predicate": "0 < s_cd ∧ mu·nu·d_w ≤ d_arr ∧ (s_cd < mu·nu·d_w → (mu·nu·d_w mod s_cd) = 0)",
+     "holds": true,
+     "fails_at": [],
+     "checked_at": [
+      [
+       0,
+       32,
+       2,
+       32
+      ],
+      [
+       0,
+       1,
+       16,
+       32
+      ],
+      [
+       0,
+       16,
+       8,
+       16
+      ]
+     ],
+     "theorems": [
+      "Aivado.SecondGen.FlexiGen.d_serial_exact"
+     ],
+     "connection_lemmas": [
+      "Aivado.SecondGen.FlexiGen.dSerial_sound"
+     ],
+     "admissible": [
+      "Aivado.SecondGen.FlexiGen.Admissible.d_serial_exact"
+     ],
+     "guards": [
+      {
+       "kind": "elab",
+       "ref": "FlexiGen: versacore/VersaCore.scala require(arrayOutputDWidth >= Mu*Nu*Dw), require(realBandwidth % serialOutputDDataWidth == 0 when > serial), require(words <= ratioD)"
+      },
+      {
+       "kind": "firmware",
+       "ref": "FlexiGen: snitch-forge/versacore_forge.py run(): a tile's Mu*Nu int32 must be whole beats of the serial width (stricter)"
+      }
+     ]
+    }
+   ],
+   "runtime_obligations": [
+    {
+     "id": "versacore.k_nonzero",
+     "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+     "admissible": "Aivado.SecondGen.FlexiGen.Admissible.job_correct",
+     "lean_hypothesis": "hK : 0 < K",
+     "en": "the job's temporal accumulation count K (temporal_accumulation_times) is at least 1",
+     "zh": "作业的时间累加次数 K(temporal_accumulation_times)≥ 1",
+     "guards": [
+      {
+       "kind": "fsm_monitor",
+       "ref": "FlexiGen: versacore/VersaCore.scala assert(temporal_accumulation_times =/= 0) at config time (Chisel simulation assertion; the synthesised RTL has no check)"
+      }
+     ],
+     "class": "tested_only",
+     "breaks": [
+      "Aivado.SecondGen.FlexiGen.bad_k0_hang"
+     ],
+     "gap": "只有仿真里的 assert:综合出来的电路收下 K = 0,dOutputValidCounter 要数到 2^32 − 1 才送 D,作业不结束(bad_k0_hang);驱动 set_versacore_csr 不查;forge 按每块的拍数排 streamer,不单独查 K"
+    },
+    {
+     "id": "versacore.c_reuse",
+     "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+     "admissible": "Aivado.SecondGen.FlexiGen.Admissible.job_correct",
+     "lean_hypothesis": "hreuse : tnc = 1 ∨ T ≤ 1",
+     "en": "a job that does not take new C (take_in_new_c = 0, continuing from the accumulators) has at most one tile (output_times ≤ 1): the accumulators hold the partial sums of a single Mu × Nu tile",
+     "zh": "不取新的 C(take_in_new_c = 0,接着累加器里的值算)时,作业只能有一块(output_times ≤ 1):累加器只存一块 Mu × Nu 的部分和",
+     "guards": [
+      {
+       "kind": "firmware",
+       "ref": "FlexiGen: snitch-forge (snax-versacore-forge.h vc_init) always writes VC_TAKE_IN_NEW_C = 1 (avoids the case; does not check it)"
+      }
+     ],
+     "class": "tested_only",
+     "breaks": [
+      "Aivado.SecondGen.FlexiGen.bad_reuse_two_tiles"
+     ],
+     "gap": "FlexiGen 不查:VersaCore 收下 take_in_new_c = 0 且 output_times > 1,第 j 块从上一块的结果接着加(bad_reuse_two_tiles);snax-versacore-to-matmul 的第二段(set_versacore_csr(0, K, N·M, …))按逐块 D1 + AB 比对,只用 M = N = 1 测过"
+    },
+    {
+     "id": "versacore.zero_point",
+     "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+     "admissible": "Aivado.SecondGen.FlexiGen.Admissible.job_correct",
+     "lean_hypothesis": "hz : zpa sub = 0 ∧ zpb sub = 0",
+     "en": "the zero-point CSR (subtraction_constant_i: A's int8 in bits 7:0, B's in bits 15:8) decodes to zero: the array never reads this port",
+     "zh": "零点 CSR(subtraction_constant_i,低 8 位 A 的、次 8 位 B 的 int8)译出来是 0:阵列不读这个口",
+     "guards": [],
+     "class": "assumed",
+     "breaks": [
+      "Aivado.SecondGen.FlexiGen.bad_zero_point"
+     ],
+     "gap": "FlexiGen 不查:subtraction_constant_i 接到 SpatialArray 的 in_subtraction 上,阵列里没有读它;驱动 gen_subtraction_config 和golden block_gemm_golden_model 都按零点算(整数路径不查;FP8 golden 有 assert subtraction == 0)。datagen 把随机零点注释掉、写死 0"
+    }
+   ],
+   "assumed": {
+    "domain": [
+     {
+      "theorem": "Aivado.SecondGen.FlexiGen.array_correct",
+      "class": "quant",
+      "type": "?m < ?env✝ \"mu\"",
+      "why": "m < Mu:第 m 行输出"
+     },
+     {
+      "theorem": "Aivado.SecondGen.FlexiGen.array_correct",
+      "class": "quant",
+      "type": "?n < ?env✝ \"nu\"",
+      "why": "n < Nu:第 n 列输出"
+     },
+     {
+      "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+      "class": "scope",
+      "type": "?K < 2 ^ 32",
+      "why": "temporal_accumulation_times 是 32 位 CSR(configWidth = 32),写进去的值都 < 2^32"
+     },
+     {
+      "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+      "class": "quant",
+      "type": "?j < ?T",
+      "why": "j < T:作业的第 j 块"
+     },
+     {
+      "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+      "class": "quant",
+      "type": "?m < ?env✝ \"mu\"",
+      "why": "m < Mu:第 m 行输出"
+     },
+     {
+      "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+      "class": "quant",
+      "type": "?n < ?env✝ \"nu\"",
+      "why": "n < Nu:第 n 列输出"
+     }
+    ],
+    "trust_boundary": [
+     {
+      "id": "trust:chisel_model",
+      "en": "Lean opnd / mulOut / tree / add / acc ≡ the Chisel in versacore/*.scala: transcribed by hand, not extracted from FIRRTL; the counterexample matches chiseltest value for value (model_eq_chiseltest_c16_d32)"
+     },
+     {
+      "id": "trust:control",
+      "en": "handshakes / pipeline (DecoupledCut, serial-parallel converters) deliver beat i's A, B to step i and C beats to the accumulators in order, and dOutputValidCounter counts the same steps as computeFireCounter: outside the model (the counters, accAddExtIn and the emit condition are transcribed, FlexiGenJob.lean), covered by FlexiGen's own tests and the tracker-row-73 chiseltests"
+     },
+     {
+      "id": "trust:py_params",
+      "en": "Python parameter extraction from the hjson (formal/secondgen/flexigen_versacore.py) is tested, not proved"
+     }
+    ]
+   },
+   "summary": {
+    "proven_static": 3,
+    "runtime_obligations": 3,
+    "runtime_obligations_by_class": {
+     "assumed": 1,
+     "tested_only": 2
+    },
+    "assumed_domain": 6,
+    "trust_boundary": 3
+   }
+  },
+  {
+   "cfg": "snax_versacore_to_simd_cluster.hjson",
+   "design": {
+    "groups": [
+     0
+    ],
+    "shapes": [
+     [
+      0,
+      32,
+      2,
+      32
+     ],
+     [
+      0,
+      1,
+      16,
+      32
+     ],
+     [
+      0,
+      16,
+      8,
+      16
+     ]
+    ],
+    "float_groups_outside_model": []
+   },
+   "proven_static": [
+    {
+     "id": "versacore.shape",
+     "predicate": "2^ku_lg = ku ∧ mu·ku·nu ≤ p",
+     "holds": true,
+     "fails_at": [],
+     "checked_at": [
+      [
+       0,
+       32,
+       2,
+       32
+      ],
+      [
+       0,
+       1,
+       16,
+       32
+      ],
+      [
+       0,
+       16,
+       8,
+       16
+      ]
+     ],
+     "theorems": [
+      "Aivado.SecondGen.FlexiGen.array_correct"
+     ],
+     "connection_lemmas": [
+      "Aivado.SecondGen.FlexiGen.shape_sound"
+     ],
+     "admissible": [
+      "Aivado.SecondGen.FlexiGen.Admissible.array_correct"
+     ],
+     "guards": [
+      {
+       "kind": "elab",
+       "ref": "FlexiGen: versacore/VersaCore.scala require(isPow2(dim(1))) and require(dim(0) * dim(1) * dim(2) <= multiplierNum)"
+      }
+     ]
+    },
+    {
+     "id": "versacore.acc_width",
+     "predicate": "d_w ≤ c_w",
+     "holds": true,
+     "fails_at": [],
+     "checked_at": [
+      [
+       0,
+       32,
+       2,
+       32
+      ],
+      [
+       0,
+       1,
+       16,
+       32
+      ],
+      [
+       0,
+       16,
+       8,
+       16
+      ]
+     ],
+     "theorems": [
+      "Aivado.SecondGen.FlexiGen.array_correct"
+     ],
+     "connection_lemmas": [
+      "Aivado.SecondGen.FlexiGen.accWidth_sound"
+     ],
+     "admissible": [
+      "Aivado.SecondGen.FlexiGen.Admissible.array_correct"
+     ],
+     "guards": [
+      {
+       "kind": "static",
+       "ref": "this registry only (formal/secondgen/flexigen_versacore.py); FlexiGen's SpatialArrayParamParser and VersaCore require do not relate the C and D widths"
+      }
+     ]
+    },
+    {
+     "id": "versacore.d_serial",
+     "predicate": "0 < s_cd ∧ mu·nu·d_w ≤ d_arr ∧ (s_cd < mu·nu·d_w → (mu·nu·d_w mod s_cd) = 0)",
+     "holds": true,
+     "fails_at": [],
+     "checked_at": [
+      [
+       0,
+       32,
+       2,
+       32
+      ],
+      [
+       0,
+       1,
+       16,
+       32
+      ],
+      [
+       0,
+       16,
+       8,
+       16
+      ]
+     ],
+     "theorems": [
+      "Aivado.SecondGen.FlexiGen.d_serial_exact"
+     ],
+     "connection_lemmas": [
+      "Aivado.SecondGen.FlexiGen.dSerial_sound"
+     ],
+     "admissible": [
+      "Aivado.SecondGen.FlexiGen.Admissible.d_serial_exact"
+     ],
+     "guards": [
+      {
+       "kind": "elab",
+       "ref": "FlexiGen: versacore/VersaCore.scala require(arrayOutputDWidth >= Mu*Nu*Dw), require(realBandwidth % serialOutputDDataWidth == 0 when > serial), require(words <= ratioD)"
+      },
+      {
+       "kind": "firmware",
+       "ref": "FlexiGen: snitch-forge/versacore_forge.py run(): a tile's Mu*Nu int32 must be whole beats of the serial width (stricter)"
+      }
+     ]
+    }
+   ],
+   "runtime_obligations": [
+    {
+     "id": "versacore.k_nonzero",
+     "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+     "admissible": "Aivado.SecondGen.FlexiGen.Admissible.job_correct",
+     "lean_hypothesis": "hK : 0 < K",
+     "en": "the job's temporal accumulation count K (temporal_accumulation_times) is at least 1",
+     "zh": "作业的时间累加次数 K(temporal_accumulation_times)≥ 1",
+     "guards": [
+      {
+       "kind": "fsm_monitor",
+       "ref": "FlexiGen: versacore/VersaCore.scala assert(temporal_accumulation_times =/= 0) at config time (Chisel simulation assertion; the synthesised RTL has no check)"
+      }
+     ],
+     "class": "tested_only",
+     "breaks": [
+      "Aivado.SecondGen.FlexiGen.bad_k0_hang"
+     ],
+     "gap": "只有仿真里的 assert:综合出来的电路收下 K = 0,dOutputValidCounter 要数到 2^32 − 1 才送 D,作业不结束(bad_k0_hang);驱动 set_versacore_csr 不查;forge 按每块的拍数排 streamer,不单独查 K"
+    },
+    {
+     "id": "versacore.c_reuse",
+     "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+     "admissible": "Aivado.SecondGen.FlexiGen.Admissible.job_correct",
+     "lean_hypothesis": "hreuse : tnc = 1 ∨ T ≤ 1",
+     "en": "a job that does not take new C (take_in_new_c = 0, continuing from the accumulators) has at most one tile (output_times ≤ 1): the accumulators hold the partial sums of a single Mu × Nu tile",
+     "zh": "不取新的 C(take_in_new_c = 0,接着累加器里的值算)时,作业只能有一块(output_times ≤ 1):累加器只存一块 Mu × Nu 的部分和",
+     "guards": [
+      {
+       "kind": "firmware",
+       "ref": "FlexiGen: snitch-forge (snax-versacore-forge.h vc_init) always writes VC_TAKE_IN_NEW_C = 1 (avoids the case; does not check it)"
+      }
+     ],
+     "class": "tested_only",
+     "breaks": [
+      "Aivado.SecondGen.FlexiGen.bad_reuse_two_tiles"
+     ],
+     "gap": "FlexiGen 不查:VersaCore 收下 take_in_new_c = 0 且 output_times > 1,第 j 块从上一块的结果接着加(bad_reuse_two_tiles);snax-versacore-to-matmul 的第二段(set_versacore_csr(0, K, N·M, …))按逐块 D1 + AB 比对,只用 M = N = 1 测过"
+    },
+    {
+     "id": "versacore.zero_point",
+     "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+     "admissible": "Aivado.SecondGen.FlexiGen.Admissible.job_correct",
+     "lean_hypothesis": "hz : zpa sub = 0 ∧ zpb sub = 0",
+     "en": "the zero-point CSR (subtraction_constant_i: A's int8 in bits 7:0, B's in bits 15:8) decodes to zero: the array never reads this port",
+     "zh": "零点 CSR(subtraction_constant_i,低 8 位 A 的、次 8 位 B 的 int8)译出来是 0:阵列不读这个口",
+     "guards": [],
+     "class": "assumed",
+     "breaks": [
+      "Aivado.SecondGen.FlexiGen.bad_zero_point"
+     ],
+     "gap": "FlexiGen 不查:subtraction_constant_i 接到 SpatialArray 的 in_subtraction 上,阵列里没有读它;驱动 gen_subtraction_config 和golden block_gemm_golden_model 都按零点算(整数路径不查;FP8 golden 有 assert subtraction == 0)。datagen 把随机零点注释掉、写死 0"
+    }
+   ],
+   "assumed": {
+    "domain": [
+     {
+      "theorem": "Aivado.SecondGen.FlexiGen.array_correct",
+      "class": "quant",
+      "type": "?m < ?env✝ \"mu\"",
+      "why": "m < Mu:第 m 行输出"
+     },
+     {
+      "theorem": "Aivado.SecondGen.FlexiGen.array_correct",
+      "class": "quant",
+      "type": "?n < ?env✝ \"nu\"",
+      "why": "n < Nu:第 n 列输出"
+     },
+     {
+      "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+      "class": "scope",
+      "type": "?K < 2 ^ 32",
+      "why": "temporal_accumulation_times 是 32 位 CSR(configWidth = 32),写进去的值都 < 2^32"
+     },
+     {
+      "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+      "class": "quant",
+      "type": "?j < ?T",
+      "why": "j < T:作业的第 j 块"
+     },
+     {
+      "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+      "class": "quant",
+      "type": "?m < ?env✝ \"mu\"",
+      "why": "m < Mu:第 m 行输出"
+     },
+     {
+      "theorem": "Aivado.SecondGen.FlexiGen.job_correct",
+      "class": "quant",
+      "type": "?n < ?env✝ \"nu\"",
+      "why": "n < Nu:第 n 列输出"
+     }
+    ],
+    "trust_boundary": [
+     {
+      "id": "trust:chisel_model",
+      "en": "Lean opnd / mulOut / tree / add / acc ≡ the Chisel in versacore/*.scala: transcribed by hand, not extracted from FIRRTL; the counterexample matches chiseltest value for value (model_eq_chiseltest_c16_d32)"
+     },
+     {
+      "id": "trust:control",
+      "en": "handshakes / pipeline (DecoupledCut, serial-parallel converters) deliver beat i's A, B to step i and C beats to the accumulators in order, and dOutputValidCounter counts the same steps as computeFireCounter: outside the model (the counters, accAddExtIn and the emit condition are transcribed, FlexiGenJob.lean), covered by FlexiGen's own tests and the tracker-row-73 chiseltests"
+     },
+     {
+      "id": "trust:py_params",
+      "en": "Python parameter extraction from the hjson (formal/secondgen/flexigen_versacore.py) is tested, not proved"
+     }
+    ]
+   },
+   "summary": {
+    "proven_static": 3,
+    "runtime_obligations": 3,
+    "runtime_obligations_by_class": {
+     "assumed": 1,
+     "tested_only": 2
+    },
+    "assumed_domain": 6,
+    "trust_boundary": 3
+   }
+  }
+ ]
+}

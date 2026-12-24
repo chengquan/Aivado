@@ -1,0 +1,5 @@
+{"id": "min_vvau_m1_wpn", "op": "VVAU", "n_out": 1, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true}
+{"id": "min_vvau_m1_wpp", "op": "VVAU", "n_out": 1, "n_undef": 0, "diffs": [[0, 0, 1]], "verdict": "mismatch", "n_diff": 1, "python_eq": true, "model_eq": true}
+{"id": "min_vvau_m0_wpn", "op": "VVAU", "n_out": 1, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true}
+{"id": "min_vvau_m0_wpp", "op": "VVAU", "n_out": 1, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true}
+{"id": "min_mvau_m1", "op": "MVAU", "n_out": 1, "n_undef": 0, "diffs": [], "verdict": "pass", "n_diff": 0, "python_eq": true, "model_eq": true}

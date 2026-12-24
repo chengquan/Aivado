@@ -1,0 +1,1221 @@
+{
+ "hls4ml_version": "1.3.1",
+ "validate_rf_transcription": {
+  "compared": 278784,
+  "different": 0
+ },
+ "closest_rf_transcription": {
+  "compared": 278784,
+  "different": 0
+ },
+ "runs": [
+  {
+   "types": {
+    "accum_t": "fixed<16,6,TRN,WRAP,0>",
+    "result_t": "fixed<16,6,TRN,WRAP,0>",
+    "weight_t": "fixed<16,6,TRN,WRAP,0>",
+    "bias_t": "fixed<16,6,TRN,WRAP,0>",
+    "index_t": "uint<1>",
+    "input": "fixed<16,6,TRN,WRAP,0>"
+   },
+   "rf_used": [
+    1
+   ],
+   "kernel": [
+    "nnet::DenseLatency"
+   ],
+   "csim": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "exact": [
+    64.0,
+    64.0,
+    64.0,
+    64.0
+   ],
+   "match": false,
+   "name": "acc_default_model_gran"
+  },
+  {
+   "types": {
+    "accum_t": "fixed<37,17,TRN,WRAP,0>",
+    "result_t": "fixed<37,17,TRN,WRAP,0>",
+    "weight_t": "fixed<16,6,TRN,WRAP,0>",
+    "bias_t": "fixed<16,6,TRN,WRAP,0>",
+    "index_t": "uint<1>",
+    "input": "fixed<16,6,TRN,WRAP,0>"
+   },
+   "rf_used": [
+    1
+   ],
+   "kernel": [
+    "nnet::DenseLatency"
+   ],
+   "csim": [
+    64.0,
+    64.0,
+    64.0,
+    64.0
+   ],
+   "exact": [
+    64.0,
+    64.0,
+    64.0,
+    64.0
+   ],
+   "match": true,
+   "name": "acc_auto_name_gran"
+  },
+  {
+   "types": {
+    "accum_t": "fixed<16,6,TRN,WRAP,0>",
+    "result_t": "fixed<32,16,TRN,WRAP,0>",
+    "weight_t": "fixed<8,2,TRN,WRAP,0>",
+    "bias_t": "fixed<8,2,TRN,WRAP,0>",
+    "index_t": "uint<1>",
+    "input": "fixed<16,6,TRN,WRAP,0>"
+   },
+   "rf_used": [
+    64
+   ],
+   "kernel": [
+    "nnet::DenseResource_rf_gt_nin_rem0"
+   ],
+   "csim": [
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5,
+    16.5
+   ],
+   "exact": [
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5
+   ],
+   "match": false,
+   "name": "l0_16x64_rf64_accum_default"
+  },
+  {
+   "types": {
+    "accum_t": "fixed<29,13,TRN,WRAP,0>",
+    "result_t": "fixed<32,16,TRN,WRAP,0>",
+    "weight_t": "fixed<8,2,TRN,WRAP,0>",
+    "bias_t": "fixed<8,2,TRN,WRAP,0>",
+    "index_t": "uint<1>",
+    "input": "fixed<16,6,TRN,WRAP,0>"
+   },
+   "rf_used": [
+    64
+   ],
+   "kernel": [
+    "nnet::DenseResource_rf_gt_nin_rem0"
+   ],
+   "csim": [
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5
+   ],
+   "exact": [
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5,
+    976.5
+   ],
+   "match": true,
+   "name": "l0_16x64_rf64_accum_auto"
+  },
+  {
+   "types": {
+    "accum_t": "fixed<36,16,TRN,WRAP,0>",
+    "result_t": "fixed<36,16,TRN,WRAP,0>",
+    "weight_t": "fixed<16,6,TRN,WRAP,0>",
+    "bias_t": "fixed<16,6,TRN,WRAP,0>",
+    "index_t": "uint<1>",
+    "input": "fixed<16,6,TRN,WRAP,0>"
+   },
+   "rf_used": [
+    1
+   ],
+   "kernel": [
+    "nnet::DenseResource_rf_leq_nin"
+   ],
+   "csim": [
+    -10.0,
+    -0.625
+   ],
+   "exact": [
+    -10.0,
+    -0.625
+   ],
+   "match": true,
+   "name": "rf_5_2_3_bypass0",
+   "tool_valid": false,
+   "registry_ok": false,
+   "c_asserts": true
+  },
+  {
+   "types": {
+    "accum_t": "fixed<36,16,TRN,WRAP,0>",
+    "result_t": "fixed<36,16,TRN,WRAP,0>",
+    "weight_t": "fixed<16,6,TRN,WRAP,0>",
+    "bias_t": "fixed<16,6,TRN,WRAP,0>",
+    "index_t": "uint<1>",
+    "input": "fixed<16,6,TRN,WRAP,0>"
+   },
+   "rf_used": [
+    3
+   ],
+   "kernel": [
+    "nnet::DenseResource_rf_leq_nin"
+   ],
+   "csim": [
+    -11.125,
+    0.0048828125
+   ],
+   "exact": [
+    -10.0,
+    -0.625
+   ],
+   "match": false,
+   "name": "rf_5_2_3_bypass1",
+   "tool_valid": false,
+   "registry_ok": false,
+   "c_asserts": true
+  },
+  {
+   "types": {
+    "accum_t": "fixed<34,14,TRN,WRAP,0>",
+    "result_t": "fixed<34,14,TRN,WRAP,0>",
+    "weight_t": "fixed<16,6,TRN,WRAP,0>",
+    "bias_t": "fixed<16,6,TRN,WRAP,0>",
+    "index_t": "uint<1>",
+    "input": "fixed<16,6,TRN,WRAP,0>"
+   },
+   "rf_used": [
+    2
+   ],
+   "kernel": [
+    "nnet::DenseResource_rf_leq_nin"
+   ],
+   "csim": [
+    -2.75,
+    -2.0,
+    -1.25
+   ],
+   "exact": [
+    -2.75,
+    -2.0,
+    -1.25
+   ],
+   "match": true,
+   "name": "rf_2_3_4_bypass0",
+   "tool_valid": false,
+   "registry_ok": true,
+   "c_asserts": true
+  },
+  {
+   "types": {
+    "accum_t": "fixed<34,14,TRN,WRAP,0>",
+    "result_t": "fixed<34,14,TRN,WRAP,0>",
+    "weight_t": "fixed<16,6,TRN,WRAP,0>",
+    "bias_t": "fixed<16,6,TRN,WRAP,0>",
+    "index_t": "uint<1>",
+    "input": "fixed<16,6,TRN,WRAP,0>"
+   },
+   "rf_used": [
+    4
+   ],
+   "kernel": [
+    "nnet::DenseResource_rf_gt_nin_rem0"
+   ],
+   "csim": [
+    -2.75,
+    -2.0,
+    -1.25
+   ],
+   "exact": [
+    -2.75,
+    -2.0,
+    -1.25
+   ],
+   "match": true,
+   "name": "rf_2_3_4_bypass1",
+   "tool_valid": false,
+   "registry_ok": true,
+   "c_asserts": true
+  },
+  {
+   "types": {
+    "accum_t": "fixed<34,14,TRN,WRAP,0>",
+    "result_t": "fixed<34,14,TRN,WRAP,0>",
+    "weight_t": "fixed<16,6,TRN,WRAP,0>",
+    "bias_t": "fixed<16,6,TRN,WRAP,0>",
+    "index_t": "uint<1>",
+    "input": "fixed<16,6,TRN,WRAP,0>"
+   },
+   "rf_used": [
+    2
+   ],
+   "kernel": [
+    "nnet::DenseResource_rf_leq_nin"
+   ],
+   "csim": [
+    -2.75,
+    -2.0,
+    -1.25
+   ],
+   "exact": [
+    -2.75,
+    -2.0,
+    -1.25
+   ],
+   "match": true,
+   "name": "rf_2_3_3_bypass0",
+   "tool_valid": false,
+   "registry_ok": false,
+   "c_asserts": false
+  },
+  {
+   "name": "rf_2_3_3_bypass1",
+   "aborted": true,
+   "returncode": -6,
+   "message": "python: firmware/nnet_utils/nnet_dense_resource.h:100: void nnet::dense_resource_rf_gt_nin_rem0(data_T*, res_T*, typename CONFIG_T::weight_t*, typename CONFIG_T::bias_t*) [with data_T = ap_fixed<16, 6>; res_T = ap_fixed<34, 14>; CONFIG_T = config2; typename CONFIG_T::weight_t = ap_fixed<16, 6>; typename CONFIG_T::bias_t = ap_fixed<16, 6>]: Assertion `(rufactor > nin && rufactor % nin == 0) && \"Thi",
+   "tool_valid": false,
+   "registry_ok": false,
+   "c_asserts": false
+  },
+  {
+   "types": {
+    "accum_t": "fixed<35,15,TRN,WRAP,0>",
+    "result_t": "fixed<35,15,TRN,WRAP,0>",
+    "weight_t": "fixed<16,6,TRN,WRAP,0>",
+    "bias_t": "fixed<16,6,TRN,WRAP,0>",
+    "index_t": "uint<1>",
+    "input": "fixed<16,6,TRN,WRAP,0>"
+   },
+   "rf_used": [
+    1
+   ],
+   "kernel": [
+    "nnet::DenseResource_rf_leq_nin"
+   ],
+   "csim": [
+    -5.0
+   ],
+   "exact": [
+    -5.0
+   ],
+   "match": true,
+   "name": "rf_3_1_2_bypass0",
+   "tool_valid": false,
+   "registry_ok": false,
+   "c_asserts": true
+  },
+  {
+   "types": {
+    "accum_t": "fixed<35,15,TRN,WRAP,0>",
+    "result_t": "fixed<35,15,TRN,WRAP,0>",
+    "weight_t": "fixed<16,6,TRN,WRAP,0>",
+    "bias_t": "fixed<16,6,TRN,WRAP,0>",
+    "index_t": "uint<1>",
+    "input": "fixed<16,6,TRN,WRAP,0>"
+   },
+   "rf_used": [
+    2
+   ],
+   "kernel": [
+    "nnet::DenseResource_rf_leq_nin"
+   ],
+   "csim": [
+    -4.998046875
+   ],
+   "exact": [
+    -5.0
+   ],
+   "match": false,
+   "name": "rf_3_1_2_bypass1",
+   "tool_valid": false,
+   "registry_ok": false,
+   "c_asserts": true
+  },
+  {
+   "types": {
+    "accum_t": "fixed<35,15,TRN,WRAP,0>",
+    "result_t": "fixed<35,15,TRN,WRAP,0>",
+    "weight_t": "fixed<16,6,TRN,WRAP,0>",
+    "bias_t": "fixed<16,6,TRN,WRAP,0>",
+    "index_t": "uint<1>",
+    "input": "fixed<16,6,TRN,WRAP,0>"
+   },
+   "rf_used": [
+    2
+   ],
+   "kernel": [
+    "nnet::DenseResource_rf_leq_nin"
+   ],
+   "csim": [
+    -7.5
+   ],
+   "exact": [
+    -7.5
+   ],
+   "match": true,
+   "name": "rf_4_1_3_bypass0",
+   "tool_valid": false,
+   "registry_ok": false,
+   "c_asserts": true
+  },
+  {
+   "types": {
+    "accum_t": "fixed<35,15,TRN,WRAP,0>",
+    "result_t": "fixed<35,15,TRN,WRAP,0>",
+    "weight_t": "fixed<16,6,TRN,WRAP,0>",
+    "bias_t": "fixed<16,6,TRN,WRAP,0>",
+    "index_t": "uint<1>",
+    "input": "fixed<16,6,TRN,WRAP,0>"
+   },
+   "rf_used": [
+    3
+   ],
+   "kernel": [
+    "nnet::DenseResource_rf_leq_nin"
+   ],
+   "csim": [
+    -7.498046875
+   ],
+   "exact": [
+    -7.5
+   ],
+   "match": false,
+   "name": "rf_4_1_3_bypass1",
+   "tool_valid": false,
+   "registry_ok": false,
+   "c_asserts": true
+  },
+  {
+   "types": {
+    "accum_t": "fixed<36,16,TRN,WRAP,0>",
+    "result_t": "fixed<36,16,TRN,WRAP,0>",
+    "weight_t": "fixed<16,6,TRN,WRAP,0>",
+    "bias_t": "fixed<16,6,TRN,WRAP,0>",
+    "index_t": "uint<1>",
+    "input": "fixed<16,6,TRN,WRAP,0>"
+   },
+   "rf_used": [
+    1
+   ],
+   "kernel": [
+    "nnet::DenseResource_rf_leq_nin"
+   ],
+   "csim": [
+    -10.0
+   ],
+   "exact": [
+    -10.0
+   ],
+   "match": true,
+   "name": "rf_5_1_2_bypass0",
+   "tool_valid": false,
+   "registry_ok": false,
+   "c_asserts": true
+  },
+  {
+   "types": {
+    "accum_t": "fixed<36,16,TRN,WRAP,0>",
+    "result_t": "fixed<36,16,TRN,WRAP,0>",
+    "weight_t": "fixed<16,6,TRN,WRAP,0>",
+    "bias_t": "fixed<16,6,TRN,WRAP,0>",
+    "index_t": "uint<1>",
+    "input": "fixed<16,6,TRN,WRAP,0>"
+   },
+   "rf_used": [
+    2
+   ],
+   "kernel": [
+    "nnet::DenseResource_rf_leq_nin"
+   ],
+   "csim": [
+    -9.998046875
+   ],
+   "exact": [
+    -10.0
+   ],
+   "match": false,
+   "name": "rf_5_1_2_bypass1",
+   "tool_valid": false,
+   "registry_ok": false,
+   "c_asserts": true
+  },
+  {
+   "types": {
+    "accum_t": "fixed<36,16,TRN,WRAP,0>",
+    "result_t": "fixed<36,16,TRN,WRAP,0>",
+    "weight_t": "fixed<16,6,TRN,WRAP,0>",
+    "bias_t": "fixed<16,6,TRN,WRAP,0>",
+    "index_t": "uint<1>",
+    "input": "fixed<16,6,TRN,WRAP,0>"
+   },
+   "rf_used": [
+    1
+   ],
+   "kernel": [
+    "nnet::DenseResource_rf_leq_nin"
+   ],
+   "csim": [
+    -10.0
+   ],
+   "exact": [
+    -10.0
+   ],
+   "match": true,
+   "name": "rf_5_1_3_bypass0",
+   "tool_valid": false,
+   "registry_ok": false,
+   "c_asserts": true
+  },
+  {
+   "types": {
+    "accum_t": "fixed<36,16,TRN,WRAP,0>",
+    "result_t": "fixed<36,16,TRN,WRAP,0>",
+    "weight_t": "fixed<16,6,TRN,WRAP,0>",
+    "bias_t": "fixed<16,6,TRN,WRAP,0>",
+    "index_t": "uint<1>",
+    "input": "fixed<16,6,TRN,WRAP,0>"
+   },
+   "rf_used": [
+    3
+   ],
+   "kernel": [
+    "nnet::DenseResource_rf_leq_nin"
+   ],
+   "csim": [
+    -9.9970703125
+   ],
+   "exact": [
+    -10.0
+   ],
+   "match": false,
+   "name": "rf_5_1_3_bypass1",
+   "tool_valid": false,
+   "registry_ok": false,
+   "c_asserts": true
+  },
+  {
+   "types": {
+    "accum_t": "fixed<33,13,TRN,WRAP,0>",
+    "result_t": "fixed<33,13,TRN,WRAP,0>",
+    "weight_t": "fixed<16,6,TRN,WRAP,0>",
+    "bias_t": "fixed<16,6,TRN,WRAP,0>",
+    "index_t": "uint<1>",
+    "input": "fixed<16,6,TRN,WRAP,0>"
+   },
+   "rf_used": [
+    1
+   ],
+   "kernel": [
+    "nnet::DenseResource_rf_leq_nin"
+   ],
+   "csim": [
+    -1.0,
+    -0.875,
+    -0.75
+   ],
+   "exact": [
+    -1.0,
+    -0.875,
+    -0.75
+   ],
+   "match": true,
+   "name": "rf_1_3_2_bypass0",
+   "tool_valid": false,
+   "registry_ok": true,
+   "c_asserts": true
+  },
+  {
+   "types": {
+    "accum_t": "fixed<33,13,TRN,WRAP,0>",
+    "result_t": "fixed<33,13,TRN,WRAP,0>",
+    "weight_t": "fixed<16,6,TRN,WRAP,0>",
+    "bias_t": "fixed<16,6,TRN,WRAP,0>",
+    "index_t": "uint<1>",
+    "input": "fixed<16,6,TRN,WRAP,0>"
+   },
+   "rf_used": [
+    2
+   ],
+   "kernel": [
+    "nnet::DenseResource_rf_gt_nin_rem0"
+   ],
+   "csim": [
+    -1.0,
+    -0.875,
+    -0.75
+   ],
+   "exact": [
+    -1.0,
+    -0.875,
+    -0.75
+   ],
+   "match": true,
+   "name": "rf_1_3_2_bypass1",
+   "tool_valid": false,
+   "registry_ok": true,
+   "c_asserts": true
+  },
+  {
+   "types": {
+    "accum_t": "fixed<33,13,TRN,WRAP,0>",
+    "result_t": "fixed<33,13,TRN,WRAP,0>",
+    "weight_t": "fixed<16,6,TRN,WRAP,0>",
+    "bias_t": "fixed<16,6,TRN,WRAP,0>",
+    "index_t": "uint<1>",
+    "input": "fixed<16,6,TRN,WRAP,0>"
+   },
+   "rf_used": [
+    2
+   ],
+   "kernel": [
+    "nnet::DenseResource_rf_gt_nin_rem0"
+   ],
+   "csim": [
+    -1.0,
+    -0.875,
+    -0.75,
+    -0.625
+   ],
+   "exact": [
+    -1.0,
+    -0.875,
+    -0.75,
+    -0.625
+   ],
+   "match": true,
+   "name": "rf_1_4_3_bypass0",
+   "tool_valid": false,
+   "registry_ok": true,
+   "c_asserts": true
+  },
+  {
+   "types": {
+    "accum_t": "fixed<33,13,TRN,WRAP,0>",
+    "result_t": "fixed<33,13,TRN,WRAP,0>",
+    "weight_t": "fixed<16,6,TRN,WRAP,0>",
+    "bias_t": "fixed<16,6,TRN,WRAP,0>",
+    "index_t": "uint<1>",
+    "input": "fixed<16,6,TRN,WRAP,0>"
+   },
+   "rf_used": [
+    3
+   ],
+   "kernel": [
+    "nnet::DenseResource_rf_gt_nin_rem0"
+   ],
+   "csim": [
+    -1.0,
+    -0.875,
+    -0.75,
+    -0.625
+   ],
+   "exact": [
+    -1.0,
+    -0.875,
+    -0.75,
+    -0.625
+   ],
+   "match": true,
+   "name": "rf_1_4_3_bypass1",
+   "tool_valid": false,
+   "registry_ok": true,
+   "c_asserts": true
+  },
+  {
+   "types": {
+    "accum_t": "fixed<33,13,TRN,WRAP,0>",
+    "result_t": "fixed<33,13,TRN,WRAP,0>",
+    "weight_t": "fixed<16,6,TRN,WRAP,0>",
+    "bias_t": "fixed<16,6,TRN,WRAP,0>",
+    "index_t": "uint<1>",
+    "input": "fixed<16,6,TRN,WRAP,0>"
+   },
+   "rf_used": [
+    1
+   ],
+   "kernel": [
+    "nnet::DenseResource_rf_leq_nin"
+   ],
+   "csim": [
+    -1.0,
+    -0.875,
+    -0.75,
+    -0.625,
+    -0.5
+   ],
+   "exact": [
+    -1.0,
+    -0.875,
+    -0.75,
+    -0.625,
+    -0.5
+   ],
+   "match": true,
+   "name": "rf_1_5_2_bypass0",
+   "tool_valid": false,
+   "registry_ok": true,
+   "c_asserts": true
+  },
+  {
+   "types": {
+    "accum_t": "fixed<33,13,TRN,WRAP,0>",
+    "result_t": "fixed<33,13,TRN,WRAP,0>",
+    "weight_t": "fixed<16,6,TRN,WRAP,0>",
+    "bias_t": "fixed<16,6,TRN,WRAP,0>",
+    "index_t": "uint<1>",
+    "input": "fixed<16,6,TRN,WRAP,0>"
+   },
+   "rf_used": [
+    2
+   ],
+   "kernel": [
+    "nnet::DenseResource_rf_gt_nin_rem0"
+   ],
+   "csim": [
+    -1.0,
+    -0.875,
+    -0.75,
+    -0.625,
+    -0.5
+   ],
+   "exact": [
+    -1.0,
+    -0.875,
+    -0.75,
+    -0.625,
+    -0.5
+   ],
+   "match": true,
+   "name": "rf_1_5_2_bypass1",
+   "tool_valid": false,
+   "registry_ok": true,
+   "c_asserts": true
+  },
+  {
+   "types": {
+    "accum_t": "fixed<33,13,TRN,WRAP,0>",
+    "result_t": "fixed<33,13,TRN,WRAP,0>",
+    "weight_t": "fixed<16,6,TRN,WRAP,0>",
+    "bias_t": "fixed<16,6,TRN,WRAP,0>",
+    "index_t": "uint<1>",
+    "input": "fixed<16,6,TRN,WRAP,0>"
+   },
+   "rf_used": [
+    1
+   ],
+   "kernel": [
+    "nnet::DenseResource_rf_leq_nin"
+   ],
+   "csim": [
+    -1.0,
+    -0.875,
+    -0.75,
+    -0.625,
+    -0.5
+   ],
+   "exact": [
+    -1.0,
+    -0.875,
+    -0.75,
+    -0.625,
+    -0.5
+   ],
+   "match": true,
+   "name": "rf_1_5_3_bypass0",
+   "tool_valid": false,
+   "registry_ok": true,
+   "c_asserts": true
+  },
+  {
+   "types": {
+    "accum_t": "fixed<33,13,TRN,WRAP,0>",
+    "result_t": "fixed<33,13,TRN,WRAP,0>",
+    "weight_t": "fixed<16,6,TRN,WRAP,0>",
+    "bias_t": "fixed<16,6,TRN,WRAP,0>",
+    "index_t": "uint<1>",
+    "input": "fixed<16,6,TRN,WRAP,0>"
+   },
+   "rf_used": [
+    3
+   ],
+   "kernel": [
+    "nnet::DenseResource_rf_gt_nin_rem0"
+   ],
+   "csim": [
+    -1.0,
+    -0.875,
+    -0.75,
+    -0.625,
+    -0.5
+   ],
+   "exact": [
+    -1.0,
+    -0.875,
+    -0.75,
+    -0.625,
+    -0.5
+   ],
+   "match": true,
+   "name": "rf_1_5_3_bypass1",
+   "tool_valid": false,
+   "registry_ok": true,
+   "c_asserts": true
+  },
+  {
+   "types": {
+    "accum_t": "fixed<20,10,TRN,WRAP,0>",
+    "result_t": "fixed<20,10,TRN,WRAP,0>",
+    "weight_t": "fixed<6,2,TRN,WRAP,0>",
+    "bias_t": "fixed<16,6,TRN,WRAP,0>",
+    "index_t": "uint<1>",
+    "input": "fixed<8,3,TRN,WRAP,0>"
+   },
+   "rf_used": [
+    1
+   ],
+   "kernel": [
+    "nnet::DenseLatency"
+   ],
+   "csim": [
+    0.0,
+    0.0
+   ],
+   "exact": [
+    0.0,
+    0.0
+   ],
+   "match": true,
+   "name": "infer_0",
+   "check_infer": [
+    "fixed<8,3>",
+    "fixed<6,2>",
+    "fixed<16,6>",
+    16
+   ],
+   "transcribed_accum": "fixed<20,10>",
+   "infer_match": true
+  },
+  {
+   "types": {
+    "accum_t": "fixed<19,8,TRN,WRAP,0>",
+    "result_t": "fixed<19,8,TRN,WRAP,0>",
+    "weight_t": "fixed<4,1,TRN,WRAP,0>",
+    "bias_t": "fixed<8,3,TRN,WRAP,0>",
+    "index_t": "uint<1>",
+    "input": "ufixed<8,0,TRN,WRAP,0>"
+   },
+   "rf_used": [
+    1
+   ],
+   "kernel": [
+    "nnet::DenseLatency"
+   ],
+   "csim": [
+    0.0,
+    0.0
+   ],
+   "exact": [
+    0.0,
+    0.0
+   ],
+   "match": true,
+   "name": "infer_1",
+   "check_infer": [
+    "ufixed<8,0>",
+    "fixed<4,1>",
+    "fixed<8,3>",
+    64
+   ],
+   "transcribed_accum": "fixed<19,8>",
+   "infer_match": true
+  },
+  {
+   "types": {
+    "accum_t": "fixed<30,14,TRN,WRAP,0>",
+    "result_t": "fixed<30,14,TRN,WRAP,0>",
+    "weight_t": "fixed<8,2,TRN,WRAP,0>",
+    "bias_t": "fixed<8,2,TRN,WRAP,0>",
+    "index_t": "uint<1>",
+    "input": "fixed<16,6,TRN,WRAP,0>"
+   },
+   "rf_used": [
+    1
+   ],
+   "kernel": [
+    "nnet::DenseLatency"
+   ],
+   "csim": [
+    0.0,
+    0.0
+   ],
+   "exact": [
+    0.0,
+    0.0
+   ],
+   "match": true,
+   "name": "infer_2",
+   "check_infer": [
+    "fixed<16,6>",
+    "fixed<8,2>",
+    "fixed<8,2>",
+    17
+   ],
+   "transcribed_accum": "fixed<30,14>",
+   "infer_match": true
+  },
+  {
+   "types": {
+    "accum_t": "fixed<31,17,TRN,WRAP,0>",
+    "result_t": "fixed<31,17,TRN,WRAP,0>",
+    "weight_t": "fixed<16,8,TRN,WRAP,0>",
+    "bias_t": "fixed<16,6,TRN,WRAP,0>",
+    "index_t": "uint<1>",
+    "input": "ufixed<12,6,TRN,WRAP,0>"
+   },
+   "rf_used": [
+    1
+   ],
+   "kernel": [
+    "nnet::DenseLatency"
+   ],
+   "csim": [
+    0.0,
+    0.0
+   ],
+   "exact": [
+    0.0,
+    0.0
+   ],
+   "match": true,
+   "name": "infer_3",
+   "check_infer": [
+    "ufixed<12,6>",
+    "fixed<16,8>",
+    "fixed<16,6>",
+    3
+   ],
+   "transcribed_accum": "fixed<31,17>",
+   "infer_match": true
+  },
+  {
+   "types": {
+    "accum_t": "fixed<23,13,TRN,WRAP,0>",
+    "result_t": "fixed<23,13,TRN,WRAP,0>",
+    "weight_t": "fixed<4,0,TRN,WRAP,0>",
+    "bias_t": "fixed<16,6,TRN,WRAP,0>",
+    "index_t": "uint<1>",
+    "input": "fixed<4,4,TRN,WRAP,0>"
+   },
+   "rf_used": [
+    1
+   ],
+   "kernel": [
+    "nnet::DenseLatency"
+   ],
+   "csim": [
+    0.0,
+    0.0
+   ],
+   "exact": [
+    0.0,
+    0.0
+   ],
+   "match": true,
+   "name": "infer_4",
+   "check_infer": [
+    "fixed<4,4>",
+    "fixed<4,0>",
+    "fixed<16,6>",
+    256
+   ],
+   "transcribed_accum": "fixed<23,13>",
+   "infer_match": true
+  },
+  {
+   "types": {
+    "accum_t": "fixed<15,10,TRN,WRAP,0>",
+    "result_t": "fixed<15,10,TRN,WRAP,0>",
+    "weight_t": "fixed<8,8,TRN,WRAP,0>",
+    "bias_t": "fixed<8,3,TRN,WRAP,0>",
+    "index_t": "uint<1>",
+    "input": "ufixed<4,1,TRN,WRAP,0>"
+   },
+   "rf_used": [
+    1
+   ],
+   "kernel": [
+    "nnet::DenseLatency"
+   ],
+   "csim": [
+    0.0,
+    0.0
+   ],
+   "exact": [
+    0.0,
+    0.0
+   ],
+   "match": true,
+   "name": "infer_5",
+   "check_infer": [
+    "ufixed<4,1>",
+    "fixed<8,8>",
+    "fixed<8,3>",
+    1
+   ],
+   "transcribed_accum": "fixed<15,10>",
+   "infer_match": true
+  }
+ ]
+}

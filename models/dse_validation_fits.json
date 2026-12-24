@@ -1,0 +1,69 @@
+{
+ "conv": {
+  "_all": {
+   "params": {
+    "CAL_CONV_BW": 23.5,
+    "CAL_CONV_BW_ACT": 18.0,
+    "CAL_CONV_BW_OUT": 29.0,
+    "CAL_CONV_OVL": 0.15,
+    "CAL_CONV_BW_REUSE": 36.0,
+    "CAL_CONV_BW_REUSE_T64": 26.0,
+    "CAL_CONV_SEG": 30,
+    "CAL_CONV_CALL": 1500
+   },
+   "score": 3.1213532533914274
+  },
+  "ResNet-50": {
+   "params": {
+    "CAL_CONV_BW": 23.5,
+    "CAL_CONV_BW_ACT": 18.0,
+    "CAL_CONV_BW_OUT": 31.0,
+    "CAL_CONV_OVL": 0.35,
+    "CAL_CONV_BW_REUSE": 34.0,
+    "CAL_CONV_BW_REUSE_T64": 24.0,
+    "CAL_CONV_SEG": 40,
+    "CAL_CONV_CALL": 1500
+   },
+   "score": 2.0984506699210725
+  },
+  "VGG-16": {
+   "params": {
+    "CAL_CONV_BW": 27.5,
+    "CAL_CONV_BW_ACT": 18.0,
+    "CAL_CONV_BW_OUT": 27.0,
+    "CAL_CONV_OVL": 0.1,
+    "CAL_CONV_BW_REUSE": 32.0,
+    "CAL_CONV_BW_REUSE_T64": 26.0,
+    "CAL_CONV_SEG": 30,
+    "CAL_CONV_CALL": 1500
+   },
+   "score": 2.3517079779800283
+  },
+  "MobileNetV2": {
+   "params": {
+    "CAL_CONV_BW": 24.5,
+    "CAL_CONV_BW_ACT": 16.0,
+    "CAL_CONV_BW_OUT": 27.0,
+    "CAL_CONV_OVL": 0.3,
+    "CAL_CONV_BW_REUSE": 34.0,
+    "CAL_CONV_BW_REUSE_T64": 24.0,
+    "CAL_CONV_SEG": 40,
+    "CAL_CONV_CALL": 1500
+   },
+   "score": 2.633470850047955
+  },
+  "ResNet-20": {
+   "params": {
+    "CAL_CONV_BW": 23.5,
+    "CAL_CONV_BW_ACT": 16.0,
+    "CAL_CONV_BW_OUT": 35.0,
+    "CAL_CONV_OVL": 0.2,
+    "CAL_CONV_BW_REUSE": 32.0,
+    "CAL_CONV_BW_REUSE_T64": 24.0,
+    "CAL_CONV_SEG": 40,
+    "CAL_CONV_CALL": 1000
+   },
+   "score": 2.9057359593188963
+  }
+ }
+}

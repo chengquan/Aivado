@@ -1,0 +1,6 @@
+# TinyStories LLM 工具链 Python 依赖(export/pack/prune)
+# 装:python -m venv venv && source venv/bin/activate && pip install -r requirements-tinystories.txt
+# 首次 export 会联网从 HuggingFace 下 roneneldan/TinyStories-8M(模型+tokenizer)。
+torch>=2.0        # 实测 2.13.0+cpu(CPU 版够用,不需 GPU)
+transformers>=4.30 # 实测 5.13.1
+numpy>=1.24       # 实测 2.5.1

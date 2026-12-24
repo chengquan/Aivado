@@ -1,0 +1,299 @@
+{
+ "generator": "formal/secondgen/flexigen_evolution.py; do not edit",
+ "scenarios": [
+  {
+   "id": "E0",
+   "change": "unchanged (harness check)",
+   "edit_lines": {
+    "array": 0,
+    "registry": 0,
+    "job": 0
+   },
+   "expect": "pass",
+   "result": "pass",
+   "as_expected": true,
+   "seconds": 16.7,
+   "cover_errors": [],
+   "other_errors": []
+  },
+  {
+   "id": "E1a.1",
+   "change": "signed/unsigned mode; registry unchanged",
+   "edit_lines": {
+    "array": 93,
+    "registry": 0,
+    "job": 7
+   },
+   "expect": "fail",
+   "result": "fail",
+   "as_expected": true,
+   "seconds": 11.6,
+   "cover_errors": [
+    "FlexiGen 登记表的假设完备性检查没过(3 处): Aivado.SecondGen.FlexiGen.array_correct: 假设 `?dw ≤ ?cw ∨ ?sgn = 0 ∧ ?aw + ?bw ≤ ?cw` 和 Aivado.SecondGen.FlexiGen.accWidth_sound 的第 0 个合取项 `?env \"d_w\" ≤ ?env \"c_w\"` 不是同一个命题 Aivado.SecondGen.FlexiGen.array_correct: 变量 cw 应实例化成 env \"c_w\",实际是 `?cw` Aivado.SecondGen.FlexiGen.array_correct: 变量 dw 应实例化成 env \"d_w\",实际是 `?dw`"
+   ],
+   "other_errors": [
+    "前提生成:分类和定理对不上(1 处): Aivado.SecondGen.FlexiGen.accWidth_sound#0 对不上(交给内核)",
+    "(kernel) application type mismatch array_correct sgn (env \"mu\") (env \"ku\") (env \"nu\") (env \"p\") (env \"ku_lg\") aw bw (env \"c_w\") (env \"d_w\") A B C (shape_sound env (fRegGet hreg 0 (of_decide_eq_true (id (Eq.refl true))) (List.Mem.head []) pShape (Eq.refl (some pShape)))).left (shape_sound env (fRegGet hreg 0 (of_decide_eq_true (id (Eq.refl true))) (List.Mem.head []) pShape (Eq.refl (some pShape))))"
+   ]
+  },
+  {
+   "id": "E1a.2",
+   "change": "signed/unsigned mode; predicate registered as the new hypothesis (job layer still signed-only)",
+   "edit_lines": {
+    "array": 93,
+    "registry": 11,
+    "job": 7
+   },
+   "expect": "fail",
+   "result": "fail",
+   "as_expected": true,
+   "seconds": 11.1,
+   "cover_errors": [
+    "FlexiGen 登记表的假设完备性检查没过(6 处): Aivado.SecondGen.FlexiGen.array_step: 假设 `?dw ≤ ?cw` 和 Aivado.SecondGen.FlexiGen.accWidth_sound 的第 0 个合取项 `?env \"d_w\" ≤ ?env \"c_w\" ∨ ?env \"sgn\" = 0 ∧ ?env \"a_w\" + ?env \"b_w\" ≤ ?env \"c_w\"` 不是同一个命题 Aivado.SecondGen.FlexiGen.array_step: 变量 cw 应实例化成 env \"c_w\",实际是 `?cw` Aivado.SecondGen.FlexiGen.array_step: 变量 dw 应实例化成 env \"d_w\",实际是 `?dw` Aivado.SecondGen.FlexiGen.array_cin"
+   ],
+   "other_errors": [
+    "前提生成:分类和定理对不上(4 处): Aivado.SecondGen.FlexiGen.accWidth_sound#0 对不上(交给内核) Aivado.SecondGen.FlexiGen.accWidth_sound#0 对不上(交给内核) Aivado.SecondGen.FlexiGen.accWidth_sound#0 对不上(交给内核) Aivado.SecondGen.FlexiGen.accWidth_sound#0 对不上(交给内核)",
+    "(kernel) application type mismatch array_step (env \"mu\") (env \"ku\") (env \"nu\") (env \"p\") (env \"ku_lg\") aw bw cw dw (shape_sound env (fRegGet hreg 0 (of_decide_eq_true (id (Eq.refl true))) (List.Mem.head []) pShape (Eq.refl (some pShape)))).left (shape_sound env (fRegGet hreg 0 (of_decide_eq_true (id (Eq.refl true))) (List.Mem.head []) pShape (Eq.refl (some pShape)))).right (accWidth_sound env (fRe",
+    "(kernel) application type mismatch array_step (env \"mu\") (env \"ku\") (env \"nu\") (env \"p\") (env \"ku_lg\") aw bw (env \"c_w\") (env \"d_w\") (shape_sound env (fRegGet hreg 0 (of_decide_eq_true (id (Eq.refl true))) (List.Mem.head []) pShape (Eq.refl (some pShape)))).left (shape_sound env (fRegGet hreg 0 (of_decide_eq_true (id (Eq.refl true))) (List.Mem.head []) pShape (Eq.refl (some pShape)))).right (accWi",
+    "(kernel) application type mismatch array_cin (env \"mu\") (env \"ku\") (env \"nu\") (env \"p\") (env \"ku_lg\") (env \"c_w\") (env \"d_w\") (shape_sound env (fRegGet hreg 0 (of_decide_eq_true (id (Eq.refl true))) (List.Mem.head []) pShape (Eq.refl (some pShape)))).left (shape_sound env (fRegGet hreg 0 (of_decide_eq_true (id (Eq.refl true))) (List.Mem.head []) pShape (Eq.refl (some pShape)))).right (accWidth_sou"
+   ]
+  },
+  {
+   "id": "E1a.2j",
+   "change": "E1a.2 plus a separate generation-time entry (Dw <= Cw) bound to the job-layer theorems",
+   "edit_lines": {
+    "array": 93,
+    "registry": 28,
+    "job": 7
+   },
+   "expect": "pass",
+   "result": "pass",
+   "as_expected": true,
+   "seconds": 9.7,
+   "cover_errors": [],
+   "other_errors": []
+  },
+  {
+   "id": "E1a.3",
+   "change": "signed/unsigned mode; old (stricter) predicate kept, connection lemma restated",
+   "edit_lines": {
+    "array": 93,
+    "registry": 5,
+    "job": 7
+   },
+   "expect": "fail",
+   "result": "fail",
+   "as_expected": true,
+   "seconds": 15.1,
+   "cover_errors": [
+    "FlexiGen 登记表的假设完备性检查没过(6 处): Aivado.SecondGen.FlexiGen.array_step: 假设 `?dw ≤ ?cw` 和 Aivado.SecondGen.FlexiGen.accWidth_sound 的第 0 个合取项 `?env \"d_w\" ≤ ?env \"c_w\" ∨ ?env \"sgn\" = 0 ∧ ?env \"a_w\" + ?env \"b_w\" ≤ ?env \"c_w\"` 不是同一个命题 Aivado.SecondGen.FlexiGen.array_step: 变量 cw 应实例化成 env \"c_w\",实际是 `?cw` Aivado.SecondGen.FlexiGen.array_step: 变量 dw 应实例化成 env \"d_w\",实际是 `?dw` Aivado.SecondGen.FlexiGen.array_cin"
+   ],
+   "other_errors": [
+    "前提生成:分类和定理对不上(4 处): Aivado.SecondGen.FlexiGen.accWidth_sound#0 对不上(交给内核) Aivado.SecondGen.FlexiGen.accWidth_sound#0 对不上(交给内核) Aivado.SecondGen.FlexiGen.accWidth_sound#0 对不上(交给内核) Aivado.SecondGen.FlexiGen.accWidth_sound#0 对不上(交给内核)",
+    "(kernel) application type mismatch array_step (env \"mu\") (env \"ku\") (env \"nu\") (env \"p\") (env \"ku_lg\") aw bw cw dw (shape_sound env (fRegGet hreg 0 (of_decide_eq_true (id (Eq.refl true))) (List.Mem.head []) pShape (Eq.refl (some pShape)))).left (shape_sound env (fRegGet hreg 0 (of_decide_eq_true (id (Eq.refl true))) (List.Mem.head []) pShape (Eq.refl (some pShape)))).right (accWidth_sound env (fRe",
+    "(kernel) application type mismatch array_step (env \"mu\") (env \"ku\") (env \"nu\") (env \"p\") (env \"ku_lg\") aw bw (env \"c_w\") (env \"d_w\") (shape_sound env (fRegGet hreg 0 (of_decide_eq_true (id (Eq.refl true))) (List.Mem.head []) pShape (Eq.refl (some pShape)))).left (shape_sound env (fRegGet hreg 0 (of_decide_eq_true (id (Eq.refl true))) (List.Mem.head []) pShape (Eq.refl (some pShape)))).right (accWi",
+    "(kernel) application type mismatch array_cin (env \"mu\") (env \"ku\") (env \"nu\") (env \"p\") (env \"ku_lg\") (env \"c_w\") (env \"d_w\") (shape_sound env (fRegGet hreg 0 (of_decide_eq_true (id (Eq.refl true))) (List.Mem.head []) pShape (Eq.refl (some pShape)))).left (shape_sound env (fRegGet hreg 0 (of_decide_eq_true (id (Eq.refl true))) (List.Mem.head []) pShape (Eq.refl (some pShape)))).right (accWidth_sou"
+   ]
+  },
+  {
+   "id": "E1b.1",
+   "change": "separate accumulator width; registry unchanged",
+   "edit_lines": {
+    "array": 23,
+    "registry": 0,
+    "job": 0
+   },
+   "expect": "fail",
+   "result": "fail",
+   "as_expected": true,
+   "seconds": 15.2,
+   "cover_errors": [
+    "FlexiGen 登记表的假设完备性检查没过(1 处): Aivado.SecondGen.FlexiGen.array_correct: 6 条假设,表里写了 5 条",
+    "前提生成:分类和定理对不上(2 处): Aivado.SecondGen.FlexiGen.array_correct: 6 条假设,行里 5 条 生成的陈述 / 证明里还有元变量"
+   ],
+   "other_errors": [
+    "(kernel) declaration has metavariables 'Aivado.SecondGen.FlexiGen.Admissible.array_correct'"
+   ]
+  },
+  {
+   "id": "E1b.2",
+   "change": "separate accumulator width; acc_w and predicate registered (job-layer pins still on d_w)",
+   "edit_lines": {
+    "array": 23,
+    "registry": 9,
+    "job": 0
+   },
+   "expect": "fail",
+   "result": "fail",
+   "as_expected": true,
+   "seconds": 12.5,
+   "cover_errors": [
+    "FlexiGen 登记表的假设完备性检查没过(2 处): Aivado.SecondGen.FlexiGen.array_step: 变量 dw 应实例化成 env \"d_w\",实际是 `?env \"acc_w\"` Aivado.SecondGen.FlexiGen.array_cin: 变量 dw 应实例化成 env \"d_w\",实际是 `?env \"acc_w\"`"
+   ],
+   "other_errors": [
+    "前提生成:分类和定理对不上(2 处): Aivado.SecondGen.FlexiGen.accWidth_sound#0 对不上(交给内核) Aivado.SecondGen.FlexiGen.accWidth_sound#0 对不上(交给内核)",
+    "(kernel) application type mismatch array_step (env \"mu\") (env \"ku\") (env \"nu\") (env \"p\") (env \"ku_lg\") aw bw (env \"c_w\") (env \"d_w\") (shape_sound env (fRegGet hreg 0 (of_decide_eq_true (id (Eq.refl true))) (List.Mem.head []) pShape (Eq.refl (some pShape)))).left (shape_sound env (fRegGet hreg 0 (of_decide_eq_true (id (Eq.refl true))) (List.Mem.head []) pShape (Eq.refl (some pShape)))).right (accWi",
+    "(kernel) application type mismatch array_cin (env \"mu\") (env \"ku\") (env \"nu\") (env \"p\") (env \"ku_lg\") (env \"c_w\") (env \"d_w\") (shape_sound env (fRegGet hreg 0 (of_decide_eq_true (id (Eq.refl true))) (List.Mem.head []) pShape (Eq.refl (some pShape)))).left (shape_sound env (fRegGet hreg 0 (of_decide_eq_true (id (Eq.refl true))) (List.Mem.head []) pShape (Eq.refl (some pShape)))).right (accWidth_sou"
+   ]
+  },
+  {
+   "id": "E1b.2j",
+   "change": "E1b.2 plus job-layer pins moved from d_w to acc_w",
+   "edit_lines": {
+    "array": 23,
+    "registry": 11,
+    "job": 0
+   },
+   "expect": "pass",
+   "result": "pass",
+   "as_expected": true,
+   "seconds": 29.8,
+   "cover_errors": [],
+   "other_errors": []
+  },
+  {
+   "id": "E1b.3",
+   "change": "separate accumulator width; one scope row added so the count matches",
+   "edit_lines": {
+    "array": 23,
+    "registry": 1,
+    "job": 0
+   },
+   "expect": "fail",
+   "result": "fail",
+   "as_expected": true,
+   "seconds": 28.3,
+   "cover_errors": [
+    "FlexiGen 登记表的假设完备性检查没过(1 处): Aivado.SecondGen.FlexiGen.array_correct: 变量 dw 应实例化成 env \"d_w\",实际是 `?dw`"
+   ],
+   "other_errors": []
+  },
+  {
+   "id": "E1b.4",
+   "change": "separate accumulator width; both new hypotheses classified as scope",
+   "edit_lines": {
+    "array": 23,
+    "registry": 1,
+    "job": 0
+   },
+   "expect": "fail",
+   "result": "fail",
+   "as_expected": true,
+   "seconds": 23.3,
+   "cover_errors": [
+    "FlexiGen 登记表的假设完备性检查没过(3 处): Aivado.SecondGen.FlexiGen.array_correct: 变量 cw 应实例化成 env \"c_w\",实际是 `?cw` Aivado.SecondGen.FlexiGen.array_correct: 变量 dw 应实例化成 env \"d_w\",实际是 `?dw` 登记项 versacore.acc_width 有谓词,但没有连接引理接到它的定理上"
+   ],
+   "other_errors": []
+  },
+  {
+   "id": "E1c",
+   "change": "new theorem added, not referenced by any registry entry",
+   "edit_lines": {
+    "array": 22,
+    "registry": 0,
+    "job": 0
+   },
+   "expect": "pass",
+   "result": "pass",
+   "as_expected": true,
+   "seconds": 16.4,
+   "cover_errors": [],
+   "other_errors": []
+  },
+  {
+   "id": "E2a",
+   "change": "job theorem: the c_reuse row dropped",
+   "edit_lines": {
+    "array": 0,
+    "registry": 1,
+    "job": 0
+   },
+   "expect": "fail",
+   "result": "fail",
+   "as_expected": true,
+   "seconds": 16.2,
+   "cover_errors": [
+    "FlexiGen 登记表的假设完备性检查没过(1 处): Aivado.SecondGen.FlexiGen.job_correct: 9 条假设,表里写了 8 条",
+    "前提生成:分类和定理对不上(2 处): Aivado.SecondGen.FlexiGen.job_correct: 9 条假设,行里 8 条 生成的陈述 / 证明里还有元变量"
+   ],
+   "other_errors": [
+    "(kernel) declaration has metavariables 'Aivado.SecondGen.FlexiGen.Admissible.job_correct'"
+   ]
+  },
+  {
+   "id": "E2b",
+   "change": "job theorem: the c_reuse runtime premise reclassified as scope",
+   "edit_lines": {
+    "array": 0,
+    "registry": 1,
+    "job": 0
+   },
+   "expect": "pass",
+   "result": "pass",
+   "as_expected": true,
+   "seconds": 14.1,
+   "cover_errors": [],
+   "other_errors": []
+  },
+  {
+   "id": "E2c",
+   "change": "registry entry versacore.zero_point renamed, the job row still cites the old id",
+   "edit_lines": {
+    "array": 0,
+    "registry": 1,
+    "job": 0
+   },
+   "expect": "fail",
+   "result": "fail",
+   "as_expected": true,
+   "seconds": 12.6,
+   "cover_errors": [
+    "FlexiGen 登记表的假设完备性检查没过(1 处): Aivado.SecondGen.FlexiGen.job_correct: 没有登记项 versacore.zero_point"
+   ],
+   "other_errors": []
+  },
+  {
+   "id": "E2d",
+   "change": "runtime entry versacore.c_reuse given a generation-time predicate",
+   "edit_lines": {
+    "array": 0,
+    "registry": 3,
+    "job": 0
+   },
+   "expect": "fail",
+   "result": "fail",
+   "as_expected": true,
+   "seconds": 7.4,
+   "cover_errors": [
+    "FlexiGen 登记表的假设完备性检查没过(2 处): Aivado.SecondGen.FlexiGen.job_correct: versacore.c_reuse 有静态谓词,应该写成连接引理 登记项 versacore.c_reuse 有谓词,但没有连接引理接到它的定理上"
+   ],
+   "other_errors": []
+  },
+  {
+   "id": "E2e",
+   "change": "job theorem gains a hypothesis (0 < T), registry unchanged",
+   "edit_lines": {
+    "array": 0,
+    "registry": 0,
+    "job": 1
+   },
+   "expect": "fail",
+   "result": "fail",
+   "as_expected": true,
+   "seconds": 7.7,
+   "cover_errors": [
+    "FlexiGen 登记表的假设完备性检查没过(1 处): Aivado.SecondGen.FlexiGen.job_correct: 10 条假设,表里写了 9 条",
+    "前提生成:分类和定理对不上(2 处): Aivado.SecondGen.FlexiGen.job_correct: 10 条假设,行里 9 条 生成的陈述 / 证明里还有元变量"
+   ],
+   "other_errors": [
+    "(kernel) declaration has metavariables 'Aivado.SecondGen.FlexiGen.Admissible.job_correct'"
+   ]
+  }
+ ],
+ "flexigen_requires": {
+  "E1a_unsigned_new_premise_rejects": 7959,
+  "E1b_new_premise_rejects": 57987,
+  "flexigen_accepts": 30699,
+  "E1b_note": "counted over (config, acc_w in {8, 16, 32}) pairs"
+ }
+}

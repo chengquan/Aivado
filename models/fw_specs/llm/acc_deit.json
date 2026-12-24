@@ -1,0 +1,54 @@
+{
+  "_doc": "固件规格(transformer):模型描述 + 每个部署清单一个变体。models/gen_llm_firmware.py 读它生成 sdk/baremetal/examples/<source>.c 和各清单的编译宏;字段含义见 docs/自动生成边界.md §3。",
+  "template": "vit_encoder",
+  "source": "acc_deit",
+  "net": "models/nets/deit_small.json",
+  "layout_header": "deit_layout.h",
+  "banner": "DeiT/ViT",
+  "done_tag": "DeiT",
+  "perf_note": "约 306 ms / 张。",
+  "variants": {
+    "deit_small": {
+      "bin": "acc_deit",
+      "label": "DeiT",
+      "golden_top": [258],
+      "golden_logit": "8.76"
+    },
+    "vit_small": {
+      "bin": "acc_deit",
+      "net": "models/nets/vit_small.json",
+      "label": "ViT",
+      "golden_top": [259,258,852,248,261],
+      "note": "同结构、只换权重(vit_small_hw16.bin),同一个 .bin"
+    },
+    "deit_small_t8": {
+      "bin": "acc_deit_t8",
+      "fixed_hw": {"Tout": 8},
+      "layout_header": "deit_layout_t8.h",
+      "golden_top": [258],
+      "note": "研究变体(不交付):Tout 8 的 bit(build_deit_t8_pso.tcl)上跑,论文的 Tout 8 实验用。阵列钉成 Tout 8(DSE 在预算内选的是 16);权重 pack_deit.py TS_TOUT=8 → deit_small_hw.bin,版图 deit_layout_t8.h"
+    },
+    "deit_small_mx": {
+      "bin": "acc_deit_mx",
+      "golden_top": [258, 259, 261, 257, 248],
+      "weight_format": "dse",
+      "note": "每类投影的格式由 DSE 的精度搜索选(层表 precision 段):qkv / proj / fc1 / fc2 全 MXINT8,分类头 FP16;权重包 pack_vit_mx.py deit → deit_small_mx512.bin;bit zcu102_deit_mx_pso.bit"
+    },
+    "vit_small_mx": {
+      "bin": "acc_vit_mx",
+      "golden_top": [258, 259, 852, 261, 257],
+      "net": "models/nets/vit_small.json",
+      "weight_format": "dse",
+      "layout_header": "vit_layout_mx.h",
+      "note": "注意力 MXINT8、FFN(fc1 / fc2)MXFP4(DSE 的精度搜索选的),分类头 FP16;权重包 pack_vit_mx.py vit → vit_small_mx512.bin;版图和 DeiT 的格式不同,所以是另一个 .bin"
+    },
+    "deit_small_mx256": {
+      "bin": "acc_deit_mx256",
+      "golden_top": [258, 259, 261, 257, 248],
+      "weight_format": "dse",
+      "fixed_hw": {"rd": 256},
+      "layout_header": "deit_layout_mx256.h",
+      "note": "研究变体(DSE 排序实验,不交付;docs/rtl-cleanup/2026-12-10-dse-validation.md §8):平台钉 256 位,DSE 的 MX 档是 8 行、读口 256 位(DeiT-S 排第 2)。golden 同 deit_small_mx(读口位宽只改权重流的排法)。bit zcu102_deit_mx256_pso.bit(build_deit_mx256_pso.tcl);权重包 MX_DW=256 python3 models/pack_vit_mx.py deit → deit_small_mx256.bin,版图 deit_layout_mx256.h;行数 4 / 2 / 1 的点用它加 -DMX_CHUNK 编"
+    }
+  }
+}

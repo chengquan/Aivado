@@ -1,0 +1,31 @@
+{
+  "name": "vgg16-cifar100-t32",
+  "port": "COM12",
+  "baud": 1000000,
+  "bit": "fpga/zcu102_psddr/zcu102_cnn_pso_p32w4b512rd512.bit",
+  "bit_build": "powershell -File fpga/zcu102_psddr/run_cnn_ps.ps1 -Cfg p32w4b512rd512 -Plat only   (32×32 INT4,512 KB,卷积 512 装载;同一份清单也给 p32w4b128 那颗用,板级脚本 -Budget 那两步用 --prog 换固件)",
+  "prog": "sdk/baremetal/build/acc_vgg16_pc_t32_w4_hwcnt_n130_b512.bin",
+  "go": "0x80000000",
+  "until": "VGG-PC feat",
+  "cap_sec": 240,
+  "selftest": true,
+  "loads": [
+    {
+      "tag": "blob",
+      "file": "models/vgg16_pc_t32_w4_4k.bin",
+      "addr": "0x81000000",
+      "skippable": true
+    }
+  ],
+  "golden": "VGG-PC feat byte-exact: 130/130 -> PASS(前 130 张图的 512 维卷积特征 == W4A8 模型的整数 golden,权重包里带);测时固件另印 [TCLKRAW tot_cyc=…](÷130 = 每张的拍数)",
+  "expect": [
+    "VGG-PC feat byte-exact: 130/130  ->  PASS"
+  ],
+  "firmware_build": "bash sdk/baremetal/build_qwen.sh acc_vgg16_pc_t32 '-DNRUN=130 -DDATREUSE=1 -DWT_CACHE_BYTES=524288 -DC8_WTDW=4 -DPROF -DHW_CNT -DCYC_PER_MS=100000' acc_vgg16_pc_t32_w4_hwcnt_n130_b512   (WSL;128 KB 那颗用 -DWT_CACHE_BYTES=131072 编的 acc_vgg16_pc_t32_w4_hwcnt_n130_b128.bin,它的 md5 记在 docs/paper-data-2026-12-17/budget-bits-board.md 的 B_vgg16_p32w4b128 那一行)",
+  "firmware_md5": "b8a8424fc1ee32b095b978e6ac6a9d19",
+  "blob_build": "WSL, models/: W4=1 python3 vgg16_pc_ptq.py 10000 (GPTQ INT4 per-channel weights calibrated on 256 CIFAR-100 train images, writes vgg16_pc_w4.npz with wbits=4; prints the integer top-1 on the 10k test set) && CKIMG=124 python3 pack_vgg16_pc_t32.py vgg16_pc_w4.npz vgg16_pc_t32_w4.bin && python3 realign_blob_4k.py vgg16_pc_t32_w4.bin vgg16_pc_t32_w4_4k.bin   (14,328,064 bytes, md5 84aea7e26d14b9227b94b4e065ee2a2e; the INT8 flow through the same scripts still reproduces vgg16_pc_t32_4k.bin byte for byte)",
+  "bit_program": "xsct fpga/zcu102_psddr/board/boot_ps_program.tcl fpga/zcu102_psddr/zcu102_cnn_pso_p32w4b512rd512.bit",
+  "note": "预算切换实验(2026-12-17,DSE 在 LUT 等效预算上限下的选择)的上板清单,不交付。和 vgg16_t32 同一个权重包、同一个模型;只是固件核对 130 张图、按 bit 的缓存切批。",
+  "bit_md5": "",
+  "variant": "budget-cap experiment 2026-12-17 (not delivered): vgg16_t32 + timed INT4 firmware checking all 130 images"
+}

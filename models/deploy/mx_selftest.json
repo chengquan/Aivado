@@ -1,0 +1,26 @@
+{
+  "name": "mx-selftest",
+  "kind": "op-selftest",
+  "port": "COM12",
+  "baud": 1000000,
+  "bit": "fpga/zcu102_psddr/zcu102_llm_mx_pso.bit",
+  "bit_build": "cd fpga/zcu102_psddr && vivado -mode batch -source build_llm_mx_pso.tcl   (几档并行时:powershell -File fpga/zcu102_psddr/run_cnn_ps.ps1 -Cfg llm_mx,bit 出在 llm_mx_pso/ 子目录里)",
+  "bit_program": "xsct fpga/zcu102_psddr/board/boot_ps_program.tcl fpga/zcu102_psddr/zcu102_llm_mx_pso.bit   (FSBL 拉起 PS-DDR,再烧 bit;自测不需要权重。要跑 Qwen MX:xsct fpga/zcu102_psddr/board/load_sd_any.tcl qwenmx(2026-12-06 起权重在 SD 卡上;JTAG 的 load_jtag_any.tcl qwenmx 也行),灌权重并烧同一颗)",
+  "prog": "sdk/baremetal/build/mx/acc_mx_selftest_board.bin",
+  "go": "0x80000000",
+  "until": "MX selftest done",
+  "cap_sec": 120,
+  "selftest": false,
+  "loads": [],
+  "first_time": "MX 算子(GEMM 的 MX 档 ops/mx,窗口 4)自测:4 组随机用例与逐位参考模型比对 + 配置错误。需要带 ACC_MX_OP 的 bit(zcu102_llm_mx.bit);不需要权重。见 docs/MX算子-设计与验证.md。kind=op-selftest:这是算子自测,不是模型,不计入「部署清单 / 不同模型」两个数。",
+  "golden": "[MXTEST] RESULT PASS",
+  "expect": [
+    "[MXTEST] RESULT PASS"
+  ],
+  "firmware_build": "bash sdk/baremetal/build_mx_selftest.sh BOARD   (交付的 MX bit 读口 512 位,脚本对 BOARD 默认 MX_DW=512:权重按 512 位排,MXFP4 用 K = 1152,另查 K = 1088 被拒绝)",
+  "firmware_md5": "58b8a0fca36ebb1488012aa32886797d",
+  "verified": "重建待上板(2026-12-10 统一重建,分支 rebuild-1210,src = tag frozen-1210 的 778e51fb;docs/rtl-cleanup/2026-12-10-rebuild.md §3):post-route WNS +0.101 ns / WHS +0.011 ns,LUT 215,758、FF 119,626、BRAM 362、DSP 1571,bit 的 md5 见 bit_md5 字段;还没上板。 之前的记录:交付 bit 还没上板(交付 bit 等 2026-12-09 的整批重建之后从本分支建(build_llm_mx_pso.tcl 现在是 512 位读口的宏集),建好后填 bit_md5 并上板;同一套宏集的研究版(multi-hp-3 建的)已经板验过,见 docs/多HP口-MX512-2026-12-09.md §4)。上板前在单元台里跑过同一组用例(run_mx_acc.sh selftest,读口 512 位直连和经 axi_rd_2path 拆两路,8 行):4 个用例逐位相同、K = 1088 的 MXFP4 和 K = 0 都被拒绝。",
+  "note": "2026-12-05 起默认交付的是纯 PS 平台这颗(zcu102_llm_mx_pso.bit);混合平台那颗(zcu102_llm_mx.bit)2026-12-09 随混合平台删了。记录:docs/PS-DDR统一-CNN迁移.md。",
+  "bit_md5_note": "交付 bit 等 2026-12-09 的整批重建之后从本分支建(build_llm_mx_pso.tcl 现在是 512 位读口的宏集),建好后填 bit_md5 并上板;同一套宏集的研究版(multi-hp-3 建的)已经板验过,见 docs/多HP口-MX512-2026-12-09.md §4",
+  "bit_md5": "2db582162b6bb96ee12d746201afaf53"
+}

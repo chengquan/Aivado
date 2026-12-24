@@ -1,0 +1,5 @@
+
+# ★模型产物:能用脚本+公开输入重生成的,不签入 git。复现命令见 docs/模型产物-复现而非签入.md
+vgg16_pc.npz
+deit_small_hw16.bin
+vit_small_hw16.bin

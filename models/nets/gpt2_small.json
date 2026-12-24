@@ -1,0 +1,1381 @@
+{
+ "name": "GPT2-Small-FP16",
+ "precision": {
+  "_doc": "数值精度搜索用(models/dse.py「数值精度」段,和 qwen05b.json 同一格式)。classes 把 proj 层按名字分成几类,每类各选一种权重格式;measured 是量过精度的组合,没量过的组合不参与搜索。fp16 = 这一类留在 FP16 GEMM 上(固件按类别选 MX 还是 GEMM)。",
+  "metric": "ppl",
+  "metric_name": "WikiText-2 test 困惑度(前 128 段 × 512 token)",
+  "metric_name_en": "WikiText-2 test perplexity (first 128 segments x 512 tokens)",
+  "reference": 36.777,
+  "reference_note": "FP16(全部参数舍入到 FP16、计算 FP32)",
+  "reference_note_en": "FP16 (every parameter rounded to FP16, FP32 compute)",
+  "source": "docs/每个模型最快精度-2026-12-09.md §3.4(lm_mx_formats_ppl.py / vit_mx_formats_top1.py,权重直接舍入、激活 MXINT8)",
+  "source_en": "fastest-precision-per-model analysis, 2026-12-09, §3.4 (round-to-nearest weights, MXINT8 activations)",
+  "classes": {
+   "qkv": {
+    "match": [
+     "*_qkv"
+    ],
+    "label": "注意力 qkv(c_attn)",
+    "label_en": "attention qkv (c_attn)"
+   },
+   "o": {
+    "match": [
+     "*_o"
+    ],
+    "label": "注意力输出(attn.c_proj)",
+    "label_en": "attention output (attn.c_proj)"
+   },
+   "ffn_up": {
+    "match": [
+     "*_up"
+    ],
+    "label": "FFN up(c_fc)",
+    "label_en": "FFN up (c_fc)"
+   },
+   "ffn_down": {
+    "match": [
+     "*_dn"
+    ],
+    "label": "FFN down(mlp.c_proj)",
+    "label_en": "FFN down (mlp.c_proj)"
+   },
+   "head": {
+    "match": [
+     "lm_head"
+    ],
+    "label": "lm_head",
+    "label_en": "lm_head"
+   }
+  },
+  "measured": [
+   {
+    "formats": {
+     "qkv": "fp16",
+     "o": "fp16",
+     "ffn_up": "fp16",
+     "ffn_down": "fp16",
+     "head": "fp16"
+    },
+    "value": 36.777,
+    "recipe": "none",
+    "note": "交付的 FP16"
+   },
+   {
+    "formats": {
+     "qkv": "mxint8",
+     "o": "mxint8",
+     "ffn_up": "mxint8",
+     "ffn_down": "mxint8",
+     "head": "mxint8"
+    },
+    "value": 40.52,
+    "recipe": "direct",
+    "note": "全 MXINT8(损失几乎全在 lm_head:只量化权重 38.361、只量化激活 39.176)"
+   },
+   {
+    "formats": {
+     "qkv": "mxint8",
+     "o": "mxint8",
+     "ffn_up": "mxint8",
+     "ffn_down": "mxint8",
+     "head": "fp16"
+    },
+    "value": 36.797,
+    "recipe": "direct",
+    "note": "块内全部 MXINT8、lm_head 留 FP16(2026-12-09 选定;生成逐步对照 19 / 20,只翻 FP16 自己差 0.010 的那一步)"
+   },
+   {
+    "formats": {
+     "qkv": "fp16",
+     "o": "mxint8",
+     "ffn_up": "mxint8",
+     "ffn_down": "mxint8",
+     "head": "mxint8"
+    },
+    "value": 40.493,
+    "recipe": "direct",
+    "note": "留 c_attn(qkv)FP16"
+   },
+   {
+    "formats": {
+     "qkv": "mxint8",
+     "o": "fp16",
+     "ffn_up": "mxint8",
+     "ffn_down": "mxint8",
+     "head": "mxint8"
+    },
+    "value": 40.519,
+    "recipe": "direct",
+    "note": "留 attn.c_proj FP16"
+   },
+   {
+    "formats": {
+     "qkv": "mxint8",
+     "o": "mxint8",
+     "ffn_up": "fp16",
+     "ffn_down": "mxint8",
+     "head": "mxint8"
+    },
+    "value": 40.471,
+    "recipe": "direct",
+    "note": "留 c_fc FP16"
+   },
+   {
+    "formats": {
+     "qkv": "mxint8",
+     "o": "mxint8",
+     "ffn_up": "mxint8",
+     "ffn_down": "fp16",
+     "head": "mxint8"
+    },
+    "value": 40.544,
+    "recipe": "direct",
+    "note": "留 mlp.c_proj FP16"
+   },
+   {
+    "formats": {
+     "qkv": "mxint8",
+     "o": "mxint8",
+     "ffn_up": "mxfp6_e2m3",
+     "ffn_down": "mxint8",
+     "head": "mxint8"
+    },
+    "value": 40.498,
+    "recipe": "direct",
+    "note": "FFN up MXFP6 E2M3,其余(含 lm_head)MXINT8"
+   },
+   {
+    "formats": {
+     "qkv": "mxint8",
+     "o": "mxint8",
+     "ffn_up": "mxfp4",
+     "ffn_down": "mxint8",
+     "head": "mxint8"
+    },
+    "value": 40.768,
+    "recipe": "direct",
+    "note": "FFN up MXFP4,其余(含 lm_head)MXINT8"
+   },
+   {
+    "formats": {
+     "qkv": "mxint8",
+     "o": "mxint8",
+     "ffn_up": "nvfp4",
+     "ffn_down": "mxint8",
+     "head": "mxint8"
+    },
+    "value": 41.251,
+    "recipe": "direct",
+    "note": "FFN up NVFP4,其余(含 lm_head)MXINT8"
+   },
+   {
+    "formats": {
+     "qkv": "mxfp6_e2m3",
+     "o": "mxfp6_e2m3",
+     "ffn_up": "mxfp6_e2m3",
+     "ffn_down": "mxfp6_e2m3",
+     "head": "mxfp6_e2m3"
+    },
+    "value": 40.304,
+    "recipe": "direct",
+    "note": "全 MXFP6 E2M3"
+   },
+   {
+    "formats": {
+     "qkv": "mxint8",
+     "o": "mxint8",
+     "ffn_up": "mxfp4",
+     "ffn_down": "mxint8",
+     "head": "fp16"
+    },
+    "value": 37.404,
+    "recipe": "direct",
+    "note": "FFN up MXFP4 + lm_head FP16(+1.70%,超线;生成逐步 18 / 20)"
+   }
+  ]
+ },
+ "layers": [
+  {
+   "name": "b0_ln1",
+   "type": "ln",
+   "token": 64,
+   "chin": 768
+  },
+  {
+   "name": "b0_qkv",
+   "type": "proj",
+   "token": 64,
+   "cin": 768,
+   "cout": 2304
+  },
+  {
+   "name": "b0_qk",
+   "type": "mvm",
+   "variant": "f2w",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 12,
+   "head_dim": 64
+  },
+  {
+   "name": "b0_sm",
+   "type": "softmax",
+   "token": 64,
+   "heads": 12
+  },
+  {
+   "name": "b0_av",
+   "type": "mvm",
+   "variant": "trp",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 12,
+   "head_dim": 64,
+   "calls_per_head": 4
+  },
+  {
+   "name": "b0_o",
+   "type": "proj",
+   "token": 64,
+   "cin": 768,
+   "cout": 768
+  },
+  {
+   "name": "b0_res1",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 768,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b0_ln2",
+   "type": "ln",
+   "token": 64,
+   "chin": 768
+  },
+  {
+   "name": "b0_up",
+   "type": "proj",
+   "token": 64,
+   "cin": 768,
+   "cout": 3072
+  },
+  {
+   "name": "b0_gelu",
+   "type": "elementwise",
+   "cin": 3072,
+   "h": 64,
+   "w": 1,
+   "streams": 2
+  },
+  {
+   "name": "b0_dn",
+   "type": "proj",
+   "token": 64,
+   "cin": 3072,
+   "cout": 768
+  },
+  {
+   "name": "b0_res2",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 768,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b1_ln1",
+   "type": "ln",
+   "token": 64,
+   "chin": 768
+  },
+  {
+   "name": "b1_qkv",
+   "type": "proj",
+   "token": 64,
+   "cin": 768,
+   "cout": 2304
+  },
+  {
+   "name": "b1_qk",
+   "type": "mvm",
+   "variant": "f2w",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 12,
+   "head_dim": 64
+  },
+  {
+   "name": "b1_sm",
+   "type": "softmax",
+   "token": 64,
+   "heads": 12
+  },
+  {
+   "name": "b1_av",
+   "type": "mvm",
+   "variant": "trp",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 12,
+   "head_dim": 64,
+   "calls_per_head": 4
+  },
+  {
+   "name": "b1_o",
+   "type": "proj",
+   "token": 64,
+   "cin": 768,
+   "cout": 768
+  },
+  {
+   "name": "b1_res1",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 768,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b1_ln2",
+   "type": "ln",
+   "token": 64,
+   "chin": 768
+  },
+  {
+   "name": "b1_up",
+   "type": "proj",
+   "token": 64,
+   "cin": 768,
+   "cout": 3072
+  },
+  {
+   "name": "b1_gelu",
+   "type": "elementwise",
+   "cin": 3072,
+   "h": 64,
+   "w": 1,
+   "streams": 2
+  },
+  {
+   "name": "b1_dn",
+   "type": "proj",
+   "token": 64,
+   "cin": 3072,
+   "cout": 768
+  },
+  {
+   "name": "b1_res2",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 768,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b2_ln1",
+   "type": "ln",
+   "token": 64,
+   "chin": 768
+  },
+  {
+   "name": "b2_qkv",
+   "type": "proj",
+   "token": 64,
+   "cin": 768,
+   "cout": 2304
+  },
+  {
+   "name": "b2_qk",
+   "type": "mvm",
+   "variant": "f2w",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 12,
+   "head_dim": 64
+  },
+  {
+   "name": "b2_sm",
+   "type": "softmax",
+   "token": 64,
+   "heads": 12
+  },
+  {
+   "name": "b2_av",
+   "type": "mvm",
+   "variant": "trp",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 12,
+   "head_dim": 64,
+   "calls_per_head": 4
+  },
+  {
+   "name": "b2_o",
+   "type": "proj",
+   "token": 64,
+   "cin": 768,
+   "cout": 768
+  },
+  {
+   "name": "b2_res1",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 768,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b2_ln2",
+   "type": "ln",
+   "token": 64,
+   "chin": 768
+  },
+  {
+   "name": "b2_up",
+   "type": "proj",
+   "token": 64,
+   "cin": 768,
+   "cout": 3072
+  },
+  {
+   "name": "b2_gelu",
+   "type": "elementwise",
+   "cin": 3072,
+   "h": 64,
+   "w": 1,
+   "streams": 2
+  },
+  {
+   "name": "b2_dn",
+   "type": "proj",
+   "token": 64,
+   "cin": 3072,
+   "cout": 768
+  },
+  {
+   "name": "b2_res2",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 768,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b3_ln1",
+   "type": "ln",
+   "token": 64,
+   "chin": 768
+  },
+  {
+   "name": "b3_qkv",
+   "type": "proj",
+   "token": 64,
+   "cin": 768,
+   "cout": 2304
+  },
+  {
+   "name": "b3_qk",
+   "type": "mvm",
+   "variant": "f2w",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 12,
+   "head_dim": 64
+  },
+  {
+   "name": "b3_sm",
+   "type": "softmax",
+   "token": 64,
+   "heads": 12
+  },
+  {
+   "name": "b3_av",
+   "type": "mvm",
+   "variant": "trp",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 12,
+   "head_dim": 64,
+   "calls_per_head": 4
+  },
+  {
+   "name": "b3_o",
+   "type": "proj",
+   "token": 64,
+   "cin": 768,
+   "cout": 768
+  },
+  {
+   "name": "b3_res1",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 768,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b3_ln2",
+   "type": "ln",
+   "token": 64,
+   "chin": 768
+  },
+  {
+   "name": "b3_up",
+   "type": "proj",
+   "token": 64,
+   "cin": 768,
+   "cout": 3072
+  },
+  {
+   "name": "b3_gelu",
+   "type": "elementwise",
+   "cin": 3072,
+   "h": 64,
+   "w": 1,
+   "streams": 2
+  },
+  {
+   "name": "b3_dn",
+   "type": "proj",
+   "token": 64,
+   "cin": 3072,
+   "cout": 768
+  },
+  {
+   "name": "b3_res2",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 768,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b4_ln1",
+   "type": "ln",
+   "token": 64,
+   "chin": 768
+  },
+  {
+   "name": "b4_qkv",
+   "type": "proj",
+   "token": 64,
+   "cin": 768,
+   "cout": 2304
+  },
+  {
+   "name": "b4_qk",
+   "type": "mvm",
+   "variant": "f2w",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 12,
+   "head_dim": 64
+  },
+  {
+   "name": "b4_sm",
+   "type": "softmax",
+   "token": 64,
+   "heads": 12
+  },
+  {
+   "name": "b4_av",
+   "type": "mvm",
+   "variant": "trp",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 12,
+   "head_dim": 64,
+   "calls_per_head": 4
+  },
+  {
+   "name": "b4_o",
+   "type": "proj",
+   "token": 64,
+   "cin": 768,
+   "cout": 768
+  },
+  {
+   "name": "b4_res1",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 768,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b4_ln2",
+   "type": "ln",
+   "token": 64,
+   "chin": 768
+  },
+  {
+   "name": "b4_up",
+   "type": "proj",
+   "token": 64,
+   "cin": 768,
+   "cout": 3072
+  },
+  {
+   "name": "b4_gelu",
+   "type": "elementwise",
+   "cin": 3072,
+   "h": 64,
+   "w": 1,
+   "streams": 2
+  },
+  {
+   "name": "b4_dn",
+   "type": "proj",
+   "token": 64,
+   "cin": 3072,
+   "cout": 768
+  },
+  {
+   "name": "b4_res2",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 768,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b5_ln1",
+   "type": "ln",
+   "token": 64,
+   "chin": 768
+  },
+  {
+   "name": "b5_qkv",
+   "type": "proj",
+   "token": 64,
+   "cin": 768,
+   "cout": 2304
+  },
+  {
+   "name": "b5_qk",
+   "type": "mvm",
+   "variant": "f2w",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 12,
+   "head_dim": 64
+  },
+  {
+   "name": "b5_sm",
+   "type": "softmax",
+   "token": 64,
+   "heads": 12
+  },
+  {
+   "name": "b5_av",
+   "type": "mvm",
+   "variant": "trp",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 12,
+   "head_dim": 64,
+   "calls_per_head": 4
+  },
+  {
+   "name": "b5_o",
+   "type": "proj",
+   "token": 64,
+   "cin": 768,
+   "cout": 768
+  },
+  {
+   "name": "b5_res1",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 768,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b5_ln2",
+   "type": "ln",
+   "token": 64,
+   "chin": 768
+  },
+  {
+   "name": "b5_up",
+   "type": "proj",
+   "token": 64,
+   "cin": 768,
+   "cout": 3072
+  },
+  {
+   "name": "b5_gelu",
+   "type": "elementwise",
+   "cin": 3072,
+   "h": 64,
+   "w": 1,
+   "streams": 2
+  },
+  {
+   "name": "b5_dn",
+   "type": "proj",
+   "token": 64,
+   "cin": 3072,
+   "cout": 768
+  },
+  {
+   "name": "b5_res2",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 768,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b6_ln1",
+   "type": "ln",
+   "token": 64,
+   "chin": 768
+  },
+  {
+   "name": "b6_qkv",
+   "type": "proj",
+   "token": 64,
+   "cin": 768,
+   "cout": 2304
+  },
+  {
+   "name": "b6_qk",
+   "type": "mvm",
+   "variant": "f2w",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 12,
+   "head_dim": 64
+  },
+  {
+   "name": "b6_sm",
+   "type": "softmax",
+   "token": 64,
+   "heads": 12
+  },
+  {
+   "name": "b6_av",
+   "type": "mvm",
+   "variant": "trp",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 12,
+   "head_dim": 64,
+   "calls_per_head": 4
+  },
+  {
+   "name": "b6_o",
+   "type": "proj",
+   "token": 64,
+   "cin": 768,
+   "cout": 768
+  },
+  {
+   "name": "b6_res1",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 768,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b6_ln2",
+   "type": "ln",
+   "token": 64,
+   "chin": 768
+  },
+  {
+   "name": "b6_up",
+   "type": "proj",
+   "token": 64,
+   "cin": 768,
+   "cout": 3072
+  },
+  {
+   "name": "b6_gelu",
+   "type": "elementwise",
+   "cin": 3072,
+   "h": 64,
+   "w": 1,
+   "streams": 2
+  },
+  {
+   "name": "b6_dn",
+   "type": "proj",
+   "token": 64,
+   "cin": 3072,
+   "cout": 768
+  },
+  {
+   "name": "b6_res2",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 768,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b7_ln1",
+   "type": "ln",
+   "token": 64,
+   "chin": 768
+  },
+  {
+   "name": "b7_qkv",
+   "type": "proj",
+   "token": 64,
+   "cin": 768,
+   "cout": 2304
+  },
+  {
+   "name": "b7_qk",
+   "type": "mvm",
+   "variant": "f2w",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 12,
+   "head_dim": 64
+  },
+  {
+   "name": "b7_sm",
+   "type": "softmax",
+   "token": 64,
+   "heads": 12
+  },
+  {
+   "name": "b7_av",
+   "type": "mvm",
+   "variant": "trp",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 12,
+   "head_dim": 64,
+   "calls_per_head": 4
+  },
+  {
+   "name": "b7_o",
+   "type": "proj",
+   "token": 64,
+   "cin": 768,
+   "cout": 768
+  },
+  {
+   "name": "b7_res1",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 768,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b7_ln2",
+   "type": "ln",
+   "token": 64,
+   "chin": 768
+  },
+  {
+   "name": "b7_up",
+   "type": "proj",
+   "token": 64,
+   "cin": 768,
+   "cout": 3072
+  },
+  {
+   "name": "b7_gelu",
+   "type": "elementwise",
+   "cin": 3072,
+   "h": 64,
+   "w": 1,
+   "streams": 2
+  },
+  {
+   "name": "b7_dn",
+   "type": "proj",
+   "token": 64,
+   "cin": 3072,
+   "cout": 768
+  },
+  {
+   "name": "b7_res2",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 768,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b8_ln1",
+   "type": "ln",
+   "token": 64,
+   "chin": 768
+  },
+  {
+   "name": "b8_qkv",
+   "type": "proj",
+   "token": 64,
+   "cin": 768,
+   "cout": 2304
+  },
+  {
+   "name": "b8_qk",
+   "type": "mvm",
+   "variant": "f2w",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 12,
+   "head_dim": 64
+  },
+  {
+   "name": "b8_sm",
+   "type": "softmax",
+   "token": 64,
+   "heads": 12
+  },
+  {
+   "name": "b8_av",
+   "type": "mvm",
+   "variant": "trp",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 12,
+   "head_dim": 64,
+   "calls_per_head": 4
+  },
+  {
+   "name": "b8_o",
+   "type": "proj",
+   "token": 64,
+   "cin": 768,
+   "cout": 768
+  },
+  {
+   "name": "b8_res1",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 768,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b8_ln2",
+   "type": "ln",
+   "token": 64,
+   "chin": 768
+  },
+  {
+   "name": "b8_up",
+   "type": "proj",
+   "token": 64,
+   "cin": 768,
+   "cout": 3072
+  },
+  {
+   "name": "b8_gelu",
+   "type": "elementwise",
+   "cin": 3072,
+   "h": 64,
+   "w": 1,
+   "streams": 2
+  },
+  {
+   "name": "b8_dn",
+   "type": "proj",
+   "token": 64,
+   "cin": 3072,
+   "cout": 768
+  },
+  {
+   "name": "b8_res2",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 768,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b9_ln1",
+   "type": "ln",
+   "token": 64,
+   "chin": 768
+  },
+  {
+   "name": "b9_qkv",
+   "type": "proj",
+   "token": 64,
+   "cin": 768,
+   "cout": 2304
+  },
+  {
+   "name": "b9_qk",
+   "type": "mvm",
+   "variant": "f2w",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 12,
+   "head_dim": 64
+  },
+  {
+   "name": "b9_sm",
+   "type": "softmax",
+   "token": 64,
+   "heads": 12
+  },
+  {
+   "name": "b9_av",
+   "type": "mvm",
+   "variant": "trp",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 12,
+   "head_dim": 64,
+   "calls_per_head": 4
+  },
+  {
+   "name": "b9_o",
+   "type": "proj",
+   "token": 64,
+   "cin": 768,
+   "cout": 768
+  },
+  {
+   "name": "b9_res1",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 768,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b9_ln2",
+   "type": "ln",
+   "token": 64,
+   "chin": 768
+  },
+  {
+   "name": "b9_up",
+   "type": "proj",
+   "token": 64,
+   "cin": 768,
+   "cout": 3072
+  },
+  {
+   "name": "b9_gelu",
+   "type": "elementwise",
+   "cin": 3072,
+   "h": 64,
+   "w": 1,
+   "streams": 2
+  },
+  {
+   "name": "b9_dn",
+   "type": "proj",
+   "token": 64,
+   "cin": 3072,
+   "cout": 768
+  },
+  {
+   "name": "b9_res2",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 768,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b10_ln1",
+   "type": "ln",
+   "token": 64,
+   "chin": 768
+  },
+  {
+   "name": "b10_qkv",
+   "type": "proj",
+   "token": 64,
+   "cin": 768,
+   "cout": 2304
+  },
+  {
+   "name": "b10_qk",
+   "type": "mvm",
+   "variant": "f2w",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 12,
+   "head_dim": 64
+  },
+  {
+   "name": "b10_sm",
+   "type": "softmax",
+   "token": 64,
+   "heads": 12
+  },
+  {
+   "name": "b10_av",
+   "type": "mvm",
+   "variant": "trp",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 12,
+   "head_dim": 64,
+   "calls_per_head": 4
+  },
+  {
+   "name": "b10_o",
+   "type": "proj",
+   "token": 64,
+   "cin": 768,
+   "cout": 768
+  },
+  {
+   "name": "b10_res1",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 768,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b10_ln2",
+   "type": "ln",
+   "token": 64,
+   "chin": 768
+  },
+  {
+   "name": "b10_up",
+   "type": "proj",
+   "token": 64,
+   "cin": 768,
+   "cout": 3072
+  },
+  {
+   "name": "b10_gelu",
+   "type": "elementwise",
+   "cin": 3072,
+   "h": 64,
+   "w": 1,
+   "streams": 2
+  },
+  {
+   "name": "b10_dn",
+   "type": "proj",
+   "token": 64,
+   "cin": 3072,
+   "cout": 768
+  },
+  {
+   "name": "b10_res2",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 768,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b11_ln1",
+   "type": "ln",
+   "token": 64,
+   "chin": 768
+  },
+  {
+   "name": "b11_qkv",
+   "type": "proj",
+   "token": 64,
+   "cin": 768,
+   "cout": 2304
+  },
+  {
+   "name": "b11_qk",
+   "type": "mvm",
+   "variant": "f2w",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 12,
+   "head_dim": 64
+  },
+  {
+   "name": "b11_sm",
+   "type": "softmax",
+   "token": 64,
+   "heads": 12
+  },
+  {
+   "name": "b11_av",
+   "type": "mvm",
+   "variant": "trp",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 12,
+   "head_dim": 64,
+   "calls_per_head": 4
+  },
+  {
+   "name": "b11_o",
+   "type": "proj",
+   "token": 64,
+   "cin": 768,
+   "cout": 768
+  },
+  {
+   "name": "b11_res1",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 768,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b11_ln2",
+   "type": "ln",
+   "token": 64,
+   "chin": 768
+  },
+  {
+   "name": "b11_up",
+   "type": "proj",
+   "token": 64,
+   "cin": 768,
+   "cout": 3072
+  },
+  {
+   "name": "b11_gelu",
+   "type": "elementwise",
+   "cin": 3072,
+   "h": 64,
+   "w": 1,
+   "streams": 2
+  },
+  {
+   "name": "b11_dn",
+   "type": "proj",
+   "token": 64,
+   "cin": 3072,
+   "cout": 768
+  },
+  {
+   "name": "b11_res2",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 768,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "ln_f",
+   "type": "ln",
+   "token": 1,
+   "chin": 768
+  },
+  {
+   "name": "lm_head",
+   "type": "proj",
+   "token": 1,
+   "cin": 768,
+   "cout": 50272,
+   "_note": "词表 50257 补齐到 Tout 16 的倍数(固件 HEAD_COUT),与 verify_calib 的 gpt2 表相同"
+  }
+ ],
+ "source": {
+  "calibration_note": "2026-09-22:attention 补 heads/head_dim 并改成真实 token×token 维度;softmax 补 heads;FFN 激活标 streams=2;补 24 笔残差加(elementwise 双目)。见 docs/DSE-逐算子标定.md",
+  "tok_note": "2026-12-04:加了 ln_f、lm_head(token = 1)、CPU 每 token 常数;AV 标 calls_per_head = 4(固件解码时每个头按 Tout 分 4 次 mvm_tile);docs/DSE-逐算子标定.md §5.4.7"
+ },
+ "cpu_per_token": {
+  "_doc": "同 qwen05b.json 的 cpu_per_token。B5 起解码注意力里没有 CPU 搬运了,只剩 cache 刷写(-DTOKCYC 的 lc_cwb 单独量出来,算在这里)。",
+  "fp16": {
+   "cycles": 2449096,
+   "what": "argmax 88,234(HW_ARGMAX)+ bias 通道填充 26,248 + LayerNorm 前后 4,577(ln 整次 − ln 等待)+ 注意力里的 cache 刷写 315,603(-DTOKCYC 的 lc_cwb)+ 其它 2,014,434(嵌入 0)",
+   "what_en": "argmax 88,234 (HW_ARGMAX) + bias channel fill 26,248 + around LayerNorm 4,577 (ln whole call − ln poll) + cache flushes inside attention 315,603 (-DTOKCYC lc_cwb) + other 2,014,434 (embedding 0)",
+   "source": "B5 最终 head 重建的纯 PS bit zcu102_gpt2_pso.bit + 交付固件加 -DPROF -DTOKCYC,pos 5,formal/board/data-2026-12-06/b5cnn/dse_gpt2_prof_tokcyc.txt(其它 = 总数 − 各计数器;2026-12-06 换成 B5 之后的数,之前是 2,173,410)"
+  },
+  "mx": {
+   "cycles": 2452416,
+   "derived": true,
+   "what": "MX 固件没量过,由 fp16 那一条按两份固件解码路径的差推出:2,449,096 − set_bias_ch 26,248 − 它后面的 cache_wb 48 × 616 + bias_add 前后的 cache_wb 96 × 616(Tt = 1 时偏置不用铺,直接当逐元素的第二操作数)",
+   "what_en": "not measured for the MX firmware; derived from the fp16 entry by the difference of the two decode paths: 2,449,096 - set_bias_ch 26,248 - the 48 cache_wb after it x 616 + the 96 cache_wb around bias_add x 616 (at Tt = 1 the bias is used directly as the element-wise operand)",
+   "source": "推算,acc_gpt2.c block_decode 的 MXW 分支;cache_wb 单价见 dse.CAL_CPU_UNIT(2026-12-17)"
+  }
+ },
+ "cpu_prefill": {
+  "_doc": "预填充(首 token)时 CPU 上的活:dse.cpu_prefill 按固件把这里的计数乘上 dse.CAL_CPU_UNIT 的单价,加进 table / prefill 的预测(语言模型的层表走一遍 = 一次 64 个 token 的预填充;选型的目标值带不带它看 dse.CPU_PREFILL_IN_OBJECTIVE)。计数是从固件源码 sdk/baremetal/examples/acc_gpt2.c 数出来的(L = 12、D = 768、NH = 12、HD = 64,交付宏 -DKV_CACHE -DKV_KT -DMULTITILE -DHW_RESID -DTOUT16,-DPROMPT64 只换提示词),不是拟合的;单价是 -DPROF 板上计数器量的(出处见 dse.CAL_CPU_UNIT)。2026-12-17 加:之前 DSE 的预填充只有加速器,63 个 token 的首 token 偏快 6–20 倍、MX 排在 FP16 前面(台账 §3)。",
+  "fp16": {
+   "per_token": {
+    "hmove": 27648,
+    "sfadd": 768,
+    "bias_ch": 48
+   },
+   "per_call": {
+    "wb": 892,
+    "hmove": 768
+   },
+   "what": "每个提示 token:attention() 里 arrange_kT 把 K 排成 K^T(12 层 × 12 头 × 64 = 9,216 个元素),g_kv_prefill 时把 K / V 写进缓存(12 层 × 768,每个两读两写 = 2 个 hmove,共 18,432)→ hmove 27,648;token_pos_embed 软浮点加 768 个(sfadd);set_bias_ch 每层 4 次 = 48(bias_ch)。每次预填充:cache_wb 892 次(-DPROF 的 cwb 计数,T = 5 和 63 都是 892)、取最后一个 token 768 个 hmove",
+   "what_en": "per prompt token: arrange_kT builds K^T inside attention() (12 layers x 12 heads x 64 = 9,216 elements) and the g_kv_prefill stash writes K / V into the cache (12 x 768, two reads + two writes each = 2 hmoves, 18,432) -> 27,648 hmoves; token_pos_embed soft-float add, 768 (sfadd); set_bias_ch 4 per layer = 48 (bias_ch). Per prefill: 892 cache_wb calls (the -DPROF cwb count, 892 at T = 5 and T = 63), gathering the last token 768 hmoves",
+   "source": "acc_gpt2.c block() / attention() / token_pos_embed / forward_next;计数核对:formal/board/data-2026-12-06/calib/gpt2_prof_pf64_gpt2_pso.txt(T = 63)、gpt2_prof_gpt2_pso.txt(T = 5)的 arrKT / embed / bias / cwb 计数器"
+  },
+  "mx": {
+   "per_token": {
+    "hmove": 27648,
+    "sfadd": 768,
+    "elem_call": 48,
+    "elem_grp": 5184
+   },
+   "per_call": {
+    "wb": 940,
+    "hmove": 768
+   },
+   "what": "每个提示 token:attention() 里 arrange_kT 把 K 排成 K^T(12 层 × 12 头 × 64 = 9,216 个元素),g_kv_prefill 把 K / V 写进缓存(12 × 768,每个两读两写 = 2 个 hmove,共 18,432)→ hmove 27,648;token_pos_embed 软浮点加 768(sfadd);没有 set_bias_ch:2026-12-17 起 proj()(Tt > 1)让 MX 算子把输出按 token 主序写进 A_PART,逐元素引擎每个 token 加一次平铺偏置并写回特征图(hw_elem_add_tok):每 token 每层 4 次 × 12 = 48 次(elem_call),每次 ⌈C/16⌉ 个 1 拍通道片,(144 + 48 + 192 + 48) × 12 = 5,184 片(elem_grp);CPU 不再铺偏置。每次预填充:cache_wb 940 次(每层比 FP16 少 4、MX 投影前后多 8),最后一个 token 768 个 hmove。",
+   "what_en": "per prompt token: arrange_kT builds K^T inside attention() (12 layers x 12 heads x 64 = 9,216 elements) and the g_kv_prefill stash writes K / V into the cache (12 x 768, two reads + two writes each = 2 hmoves, 18,432) -> 27,648 hmoves; token_pos_embed soft-float add, 768 (sfadd); no set_bias_ch: since 2026-12-17 proj() (Tt > 1) has the MX operator write its output token-major into A_PART and the element-wise engine adds the flat bias once per token, writing back into the feature map (hw_elem_add_tok): 4 calls per token per layer x 12 = 48 calls (elem_call), each over ceil(C/16) one-beat channel slices, (144 + 48 + 192 + 48) x 12 = 5,184 slices per token (elem_grp); the CPU no longer tiles the bias. Per prefill: 940 cache_wb calls (4 fewer per layer than FP16, 8 more around the MX projections), 768 hmoves for the last token.",
+   "source": "acc_gpt2.c proj() / hw_elem_add_tok(-DMXW,2026-12-17 起);elem_call / elem_grp 的单价 = dse.CAL_ELEM_CALL、CAL_ELEM_BEAT + CAL_ELEM_LINE(ELEMBENCH 标定,和这份固件无关)"
+  }
+ }
+}

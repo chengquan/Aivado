@@ -1,0 +1,109 @@
+{
+ "__doc__": [
+  "融合算子 convdw_shell 的 CSR 契约:pointwise conv 的输出【不落 DRAM】,直接流给 depthwise。",
+  "一次调用 = 一个输出通道组(conv 的 CHOUT 恒为 C8_POUT,dw 的 NG 恒为 1)。",
+  "  为什么不是一次调用算完整层:conv 的输出顺序是【像素块主序、输出组次序】——",
+  "  它把一块像素(实测 32 个)对所有输出组都算完,再换下一块像素;而 dw 是【组主序】,",
+  "  一组的行要连续到达。两边对不上。用 NG=2 的级联 tb 量到过这个形状:",
+  "      group0 行0-2 对 / 行3-7 错,group1 行0-4 错 / 行5-7 对",
+  "  = dw 的第 0 组缓冲收到的是 g0r0-3 接 g1r0-3。第一版 tb 只测了 NG=1,而真实模型的",
+  "  融合对里 NG=3..30 —— 也就是说'验过的配置'恰好是模型里不存在的那个。",
+  "  ⚠ 这条如果没在仿真里抓到,上板的表现会是'大部分像素对、一部分错'的数值 bug,",
+  "     而不是挂死 —— 最难查的那一类。",
+  "conv 的输入只读一遍:reg25[1] = dma_dat_reuse。组 0 正常读激活,组 1..NG-1 置位复用",
+  "  缓冲里已有的那份(04_CONV_INT8/convi8_reg.v:732 `if(dma_dat_done|dma_dat_reuse)`)。",
+  "  少了它,输入会被重复读 NG 遍,把融合省下的流量又赔回去一部分。",
+  "两个窗口:conv 的寄存器在算子自己的窗口(win=c),dw 的寄存器在同一个算子内部的",
+  "  Elementwise 子窗口(win=d,固件把 WIN_DW 指到 窗口1基址 + (128<<2))。",
+  "  整组的 done 在【dw 的 reg1】不是 conv 的 —— conv 早早就把最后一个像素推给 dw 了,",
+  "  这时 dw 还在算最后几行(poll_win=d)。",
+  "启动顺序:先配 dw、启动 dw,再启动 conv(dw start 是 csr 表的最后一项,conv start 走",
+  "  start 字段)。dw 一启动先经 MCIF 取权重+参数才 cfg_ready,在那之前 s_rdy=0 把 conv 的",
+  "  pack 级反压住 —— 谁先谁后都不会错,但 dw 先启动省掉那段等待。",
+  "CHOUT 不是参数而是派生常量 C8_POUT:让'一次调用一个输出组'在结构上无法写错。",
+  "  dw 的 Win 同理派生自 conv 的 WOUT,两边对不上这种错从接口上就不可能发生。"
+ ],
+ "ops": [
+  {
+   "name": "run_ci8_dw_fused",
+   "ret": "void",
+   "op": "convi8",
+   "poll_op": "dw",
+   "profile": "conv_pc",
+   "prof": "p_conv",
+   "prologue": [
+    "g_nb++;"
+   ],
+   "poll_err": true,
+   "timeout": "200000000",
+   "on_timeout": "uart_puts(\"[fuse TIMEOUT] dw STATUS=\"); print_hex(DW_RD(STATUS)); uart_puts(\" conv STATUS=\"); print_hex(CONVI8_RD(STATUS)); uart_puts(\"\\n\"); for(;;){}",
+   "args": "uint32_t in_base,uint32_t wt_base,int CHIN,int Hin,int Win,int Hstride,int Kx,int Ky,int Sx,int Sy,int Px,int Py,int relu,uint32_t param_base,int dat_reuse,int first,uint32_t dw_out,uint32_t dw_wt,uint32_t dw_par,int dw_Hout,int dw_S,int dw_Px,int dw_Py,int dw_Hin,int dw_relu",
+   "derived": [
+    "int CHIN_PAD=((CHIN+C8_TIN-1)/C8_TIN)*C8_TIN;",
+    "int WT_CHIN_DT_TIN=((CHIN+C8_TIN-1)/C8_TIN), WT_BITS=Kx*Ky*C8_POUT*(WT_CHIN_DT_TIN*C8_TIN)*C8_WTDW;",
+    "int HOUT=(Hin+2*Py-Ky)/Sy+1, WOUT=(Win+2*Px-Kx)/Sx+1;",
+    "int DW_WOUT=(WOUT+2*dw_Px-3)/dw_S+1;   /* dw 恒 3x3 */"
+   ],
+   "csr": [
+    ["WT_BASE", "wt_base"],
+    ["REUSE", "(dat_reuse?0x2u:0u)"],
+    ["BN_BASE", "param_base"],
+    ["OUT_BASE", "dw_out", "dw"],
+    ["WT_BASE", "dw_wt", "dw"],
+    ["PARAM_BASE", "dw_par", "dw"],
+    ["START", "DW", "dw"],
+    ["LAUNCH", "0x11Fu"]
+   ],
+   "start": [
+    "CONV"
+   ],
+   "doc": "fused pointwise-conv -> depthwise, one output channel group per call. conv output is streamed to dw on-chip (never written to DRAM) and dw's input is never read back. CHOUT is fixed at C8_POUT and dw NG at 1 because conv emits pixel-tile-major/group-minor while dw consumes group-major -- see __doc__. Set dat_reuse on every call but the first of a group loop so the conv reads its input activations once.",
+   "cache_guard": "!g_cache_hoisted",
+   "csr_first_only": [
+    ["CHIN", "CHIN_PAD"],
+    ["WIN", "Win"],
+    ["HIN", "Hin"],
+    ["WOUT", "WOUT"],
+    ["HOUT", "HOUT"],
+    ["CHOUT", "C8_POUT"],
+    ["EFFECT_PIXEL", "WOUT*HOUT"],
+    ["IN_BASE", "in_base"],
+    ["WT_SIZE_BITS", "WT_BITS"],
+    ["OUT_BASE", "0"],
+    ["CHOUT_SPLIT_MINUS1", "0"],
+    ["ACT", "CI_REG16(relu,0)|CI_PCBIT"],
+    ["PAD", "ACC_FLD(CONVI8_PY, Py) | ACC_FLD(CONVI8_PX, Px)"],
+    ["STRIDE", "ACC_FLD(CONVI8_SX, Sx) | ACC_FLD(CONVI8_SY, Sy)"],
+    ["KERNEL", "ACC_FLD(CONVI8_KX, Kx) | ACC_FLD(CONVI8_KY, Ky)"],
+    ["RESADD_BASE", "0"],
+    ["POST_RELU", "0"],
+    ["IN_SURFACE_STRIDE", "C8_PIN*Win*Hstride"],
+    ["IN_LINE_STRIDE", "C8_PIN*Win"],
+    ["OUT_SURFACE_STRIDE", "C8_POUT*WOUT*HOUT"],
+    ["OUT_LINE_STRIDE", "C8_POUT*WOUT"],
+    ["IN_BASE", "0", "dw"],
+    ["WIN", "WOUT", "dw"],
+    ["WOUT", "DW_WOUT", "dw"],
+    ["HOUT", "dw_Hout", "dw"],
+    ["STRIDE_PAD", "(dw_Py<<20)|(dw_Px<<16)|(dw_S<<8)|dw_S", "dw"],
+    ["ACT", "dw_relu", "dw"],
+    ["IN_LINE_STRIDE", "WOUT*C8_POUT", "dw"],
+    ["OUT_LINE_STRIDE", "DW_WOUT*C8_POUT", "dw"],
+    ["NG", "1", "dw"],
+    ["IG_STRIDE", "0", "dw"],
+    ["OG_STRIDE", "0", "dw"],
+    ["WG_STRIDE", "0", "dw"],
+    ["PG_STRIDE", "0", "dw"],
+    ["HIN", "dw_Hin", "dw"],
+    ["ROUTE", "1", "dw"]
+   ],
+   "first_cond": "first",
+   "__doc_csrtrim__": [
+    "csr_first_only:同一层各组之间不变的 43 个寄存器只在首组写(first=1)。",
+    "  后续组只写 7 个变化的 + dw start + conv start = 9 次,而不是 51 次。",
+    "  一层 NG 次调用里有 NG-1 次能省下 43 次 posted write。",
+    "  ⚠ 与判负的 CSR_SHADOW 不同:那个每次写都比较(反而慢 1.8ms),这个是静态两条路径。"
+   ]
+  }
+ ]
+}

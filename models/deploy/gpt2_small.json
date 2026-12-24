@@ -1,0 +1,51 @@
+{
+  "name": "gpt2-small-124m",
+  "port": "COM12",
+  "baud": 1000000,
+  "bit": "fpga/zcu102_psddr/zcu102_gpt2_pso.bit",
+  "bit_md5": "6fbdb6c081405b25272ea4b588635fab",
+  "bit_build": "cd fpga/zcu102_psddr && vivado -mode batch -source build_gpt2_pso.tcl   (几档并行时:powershell -File fpga/zcu102_psddr/run_cnn_ps.ps1 -Cfg gpt2,bit 出在 gpt2_pso/ 子目录里)",
+  "prog": "sdk/baremetal/build/acc_gpt2.bin",
+  "go": "0x80000000",
+  "until": "GPT2 done",
+  "cap_sec": 120,
+  "selftest": false,
+  "loads": [
+    {
+      "tag": "weights",
+      "file": "models/gpt2_hw16.bin",
+      "addr": "0xC0000000",
+      "skippable": true
+    }
+  ],
+  "golden": "20-tok byte-exact: 407,262,976,355,262,3616,286,1918,13,198,198,464,3616,286,1204,318,407,262,976,355 (prompt 'The meaning of life is')",
+  "expect": [
+    "gen id=407",
+    "gen id=262",
+    "gen id=976",
+    "gen id=355",
+    "gen id=262",
+    "gen id=3616",
+    "gen id=286",
+    "gen id=1918",
+    "gen id=13",
+    "gen id=198",
+    "gen id=198",
+    "gen id=464",
+    "gen id=3616",
+    "gen id=286",
+    "gen id=1204",
+    "gen id=318",
+    "gen id=407",
+    "gen id=262",
+    "gen id=976",
+    "gen id=355"
+  ],
+  "firmware_build": "python3 models/gen_llm_firmware.py models/fw_specs/llm/acc_gpt2.json && bash sdk/baremetal/build_qwen.sh acc_gpt2 '-DBOARD -DNO_SETTLE -DMULTITILE -DKV_CACHE -DTOUT16 -DUART_BIT_DIV=99 -DHW_RESID -DRED_MAX=512 -DKV_KT -DHW_ARGMAX -DHW_ELEM_GELU_NEW'   (★md5 看本清单的 firmware_md5 字段；此处曾写着 e48dd474，那是 2026-09-01 那版的值，已与现在交付的不同——历史值留在 docs/firmware-codegen.md 里，清单里不再存第二份)",
+  "firmware_md5": "571b13c0020443f77921917b68c992a8",
+  "firmware_md5_note": "★md5 = 用本清单 firmware_build 那条命令、在 2026-09-22 的工具链(WSL + xPack riscv-none-elf-gcc 14.2.0-3)下重编出来的值,每一个都当天在板上验过(见 verified)。⚠ 换工具链或改 sdk/baremetal/link.ld 都会改变 md5(2026-09-22 就因为 ISA28 往公用 link.ld 加了 .text 8B 对齐,让 deit/gpt2 等的 md5 集体漂移,见踩坑总账 §9.28)。 2026-12-06(B5 CNN 一侧):去掉 prefill_pad(预填充和解码都不再由 CPU 填补列),固件换成 firmware_md5 那一份(上一版的 md5 在 docs/rtl-cleanup/2026-12-06-B5-CNN.md §7),当天在重建的 gpt2_pso 上 20 / 20(见 verified)。",
+  "bit_program": "xsct fpga/zcu102_psddr/board/load_sd_any.tcl gpt2   (同时灌权重 + 烧匹配的 bit,自动比对 sum32)",
+  "verified": "2026-12-18 板验(2026-12-10 批重建的 bit gpt2_pso,post-route WNS +0.223 ns,md5 = bit_md5 字段;firmware_md5 那份固件;rebuild 工作树的 run_all_manifests.ps1 跑,日志 formal/board/data-2026-12-18/paper7/board_gpt2_small.txt):20 个 token 与 golden 相同(verdict PASS);主机墙钟 0.124 s/token,片上 TTFT 23,769,927 拍 = 237.7 ms。片上每 token 解码拍数是 12-17 用同一份源码加 -DTOKCYC 量的:12,609,086 拍 = 126.1 ms(论文表 V 的数;formal/board/data-2026-12-17/supp/board_S_gpt2_fp16_tokcyc.txt)。bit_md5 这次从 12-07 那颗换成重建的这颗。 之前的记录:2026-12-07 板验(从 6f5128f4 重建的 bit:CPU 缓存维护两处修复 + C3 / C4 / C5,post-route WNS +0.064 ns;firmware_md5 那份固件;fpga/zcu102_psddr/board/run_all_manifests.ps1 跑,日志 formal/board/data-2026-12-07/cachefix/,记录 docs/rtl-cleanup/2026-12-07-cache-fix.md):20 token 与 golden 相同,0.125 s/token,首 token 0.251 s(verdict PASS)。下面是上一颗 bit(B5-CNN 时从 0a148c5f 建的那颗,已归档,不在仓库里)的板验:2026-12-06 refactor-b5 的 CNN 一侧板验(B5b 两套卷积合成一个参数化骨架、B5c 公共读写 DMA、B5e 池化换公共 MCIF、GPT-2 去掉 prefill_pad;从最终 head 0a148c5f 重建的纯 PS bit zcu102_gpt2_pso.bit,post-route WNS +0.324 ns;firmware_md5 那份固件):SD 拷贝 sum32 c7ede98f,20 个 token 全对;0.125 s/token,首 token 0.258 s(B5 0.268)(verdict PASS)。",
+  "first_time": "Weights (gpt2_hw16.bin, 328MB) load ONCE and then persist across bit/ELF swaps -- afterwards always deploy with --skip-weights. Preferred: SD fast-load, `xsct fpga/zcu102_psddr/board/load_sd_any.tcl gpt2` (~1 min); it also programs the matching bit. It checks the copier's full-byte sum32 against c7ede98f (== `python fpga/zcu102_psddr/board/blob_sum.py models/gpt2_hw16.bin`) and refuses to program the bit on a mismatch. Equivalent but slower: full JTAG, `xsct fpga/zcu102_psddr/board/load_jtag_any.tcl gpt2` (~26 min). Both paths were board-verified to the same golden on 2026-09-06.",
+  "note": "2026-12-05 起默认交付的是**纯 PS 平台**这颗(zcu102_gpt2_pso.bit):板上不用 PL DDR4,SoC 的全部 DRAM 地址都经 S_AXI_HP0 进 PS-DDR(0x8000_0000.. → PS 0x4000_0000..,0xC000_0000.. → PS 0x0..)。固件、权重、SD 拷贝程序都不变(权重仍在 PS 0x0);混合平台那颗(zcu102_gpt2_soc100.bit)2026-12-09 随混合平台删了。记录:docs/PS-DDR统一-CNN迁移.md。以下是之前写的说明:  2026-12-03:GPT-2 不再和 Qwen 共用 LLM bit —— elem 的查表一颗 bit 只有一张(LLM bit 是 SiLU,Qwen 要用),GPT-2 的 bit = LLM 配置 + ELEM_GELU + ELEM_GELU_NEW(查 gelu_new_lut.hex)。二次多项式的硬件 GELU 不能代替:FP32 参考 8 个提示词里 5 个会改变生成结果。见 docs/性能优化与问题定位-台账.md。 2026-09-06: canonical bit is now the from-src multi-outstanding build (build_llm_from_src_mo.tcl); matches the legacy r3 bit tick-for-tick (0.181 s/tok). Without the MULTI_OUTSTANDING macros a from-src bit runs ~13% slower.  2026-10-01: the delivered LLM bit switched to zcu102_llm_soc100_clean.bit -- same 100.04 MHz, same defines (GELU_PIPE7 included), but slow-corner WNS +0.065 ns with 0 failing endpoints instead of -1.391 ns / 1664. Board A/B in one session (same firmware and weights, only the bit differs): GPT-2 20 tokens byte-identical, 0.181 vs 0.182 s/tok. The difference is implementation strategy (the recipe the repo's CNN builds already used) plus one Pblock that confines the HP256 chain -- not one line of RTL. Cost: CLB registers +12.3%. See docs/踩坑总账-开发教训汇总.md section 9.60. NOTE the old bit_build command here was missing GELU_PIPE7=1, which silently reproduced a different, never-board-verified bit; the new recipe refuses to run without it."
+}

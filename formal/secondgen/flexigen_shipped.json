@@ -1,0 +1,362 @@
+[
+ {
+  "cfg": "snax_versacore_dse_cluster.hjson",
+  "group": 0,
+  "types": [
+   "Float",
+   "Float"
+  ],
+  "shape": [
+   16,
+   8,
+   8
+  ],
+  "p": 1024,
+  "c_w": 32,
+  "d_w": 32,
+  "s_cd": 4096,
+  "d_arr": 4096,
+  "flexigen_ok": true,
+  "registry": []
+ },
+ {
+  "cfg": "snax_versacore_dse_cluster.hjson",
+  "group": 0,
+  "types": [
+   "Float",
+   "Float"
+  ],
+  "shape": [
+   1,
+   32,
+   32
+  ],
+  "p": 1024,
+  "c_w": 32,
+  "d_w": 32,
+  "s_cd": 4096,
+  "d_arr": 4096,
+  "flexigen_ok": true,
+  "registry": []
+ },
+ {
+  "cfg": "snax_versacore_encoder_cluster.hjson",
+  "group": 0,
+  "types": [
+   "SInt",
+   "SInt"
+  ],
+  "shape": [
+   8,
+   8,
+   8
+  ],
+  "p": 512,
+  "c_w": 32,
+  "d_w": 32,
+  "s_cd": 512,
+  "d_arr": 2048,
+  "flexigen_ok": true,
+  "registry": []
+ },
+ {
+  "cfg": "snax_versacore_encoder_cluster.hjson",
+  "group": 0,
+  "types": [
+   "SInt",
+   "SInt"
+  ],
+  "shape": [
+   4,
+   8,
+   16
+  ],
+  "p": 512,
+  "c_w": 32,
+  "d_w": 32,
+  "s_cd": 512,
+  "d_arr": 2048,
+  "flexigen_ok": true,
+  "registry": []
+ },
+ {
+  "cfg": "snax_versacore_kws_cluster.hjson",
+  "group": 0,
+  "types": [
+   "SInt",
+   "SInt"
+  ],
+  "shape": [
+   16,
+   8,
+   8
+  ],
+  "p": 1024,
+  "c_w": 32,
+  "d_w": 32,
+  "s_cd": 512,
+  "d_arr": 4096,
+  "flexigen_ok": true,
+  "registry": []
+ },
+ {
+  "cfg": "snax_versacore_mlp_cluster.hjson",
+  "group": 0,
+  "types": [
+   "SInt",
+   "SInt"
+  ],
+  "shape": [
+   16,
+   16,
+   1
+  ],
+  "p": 256,
+  "c_w": 32,
+  "d_w": 32,
+  "s_cd": 64,
+  "d_arr": 512,
+  "flexigen_ok": true,
+  "registry": []
+ },
+ {
+  "cfg": "snax_versacore_to_256KB_cluster.hjson",
+  "group": 0,
+  "types": [
+   "SInt",
+   "SInt"
+  ],
+  "shape": [
+   32,
+   2,
+   32
+  ],
+  "p": 2048,
+  "c_w": 32,
+  "d_w": 32,
+  "s_cd": 1024,
+  "d_arr": 32768,
+  "flexigen_ok": true,
+  "registry": []
+ },
+ {
+  "cfg": "snax_versacore_to_256KB_cluster.hjson",
+  "group": 0,
+  "types": [
+   "SInt",
+   "SInt"
+  ],
+  "shape": [
+   1,
+   16,
+   32
+  ],
+  "p": 2048,
+  "c_w": 32,
+  "d_w": 32,
+  "s_cd": 1024,
+  "d_arr": 32768,
+  "flexigen_ok": true,
+  "registry": []
+ },
+ {
+  "cfg": "snax_versacore_to_256KB_cluster.hjson",
+  "group": 0,
+  "types": [
+   "SInt",
+   "SInt"
+  ],
+  "shape": [
+   16,
+   8,
+   16
+  ],
+  "p": 2048,
+  "c_w": 32,
+  "d_w": 32,
+  "s_cd": 1024,
+  "d_arr": 32768,
+  "flexigen_ok": true,
+  "registry": []
+ },
+ {
+  "cfg": "snax_versacore_to_256KB_simd_cluster.hjson",
+  "group": 0,
+  "types": [
+   "SInt",
+   "SInt"
+  ],
+  "shape": [
+   32,
+   2,
+   32
+  ],
+  "p": 2048,
+  "c_w": 32,
+  "d_w": 32,
+  "s_cd": 1024,
+  "d_arr": 32768,
+  "flexigen_ok": true,
+  "registry": []
+ },
+ {
+  "cfg": "snax_versacore_to_256KB_simd_cluster.hjson",
+  "group": 0,
+  "types": [
+   "SInt",
+   "SInt"
+  ],
+  "shape": [
+   1,
+   16,
+   32
+  ],
+  "p": 2048,
+  "c_w": 32,
+  "d_w": 32,
+  "s_cd": 1024,
+  "d_arr": 32768,
+  "flexigen_ok": true,
+  "registry": []
+ },
+ {
+  "cfg": "snax_versacore_to_256KB_simd_cluster.hjson",
+  "group": 0,
+  "types": [
+   "SInt",
+   "SInt"
+  ],
+  "shape": [
+   16,
+   8,
+   16
+  ],
+  "p": 2048,
+  "c_w": 32,
+  "d_w": 32,
+  "s_cd": 1024,
+  "d_arr": 32768,
+  "flexigen_ok": true,
+  "registry": []
+ },
+ {
+  "cfg": "snax_versacore_to_cluster.hjson",
+  "group": 0,
+  "types": [
+   "SInt",
+   "SInt"
+  ],
+  "shape": [
+   32,
+   2,
+   32
+  ],
+  "p": 2048,
+  "c_w": 32,
+  "d_w": 32,
+  "s_cd": 1024,
+  "d_arr": 32768,
+  "flexigen_ok": true,
+  "registry": []
+ },
+ {
+  "cfg": "snax_versacore_to_cluster.hjson",
+  "group": 0,
+  "types": [
+   "SInt",
+   "SInt"
+  ],
+  "shape": [
+   1,
+   16,
+   32
+  ],
+  "p": 2048,
+  "c_w": 32,
+  "d_w": 32,
+  "s_cd": 1024,
+  "d_arr": 32768,
+  "flexigen_ok": true,
+  "registry": []
+ },
+ {
+  "cfg": "snax_versacore_to_cluster.hjson",
+  "group": 0,
+  "types": [
+   "SInt",
+   "SInt"
+  ],
+  "shape": [
+   16,
+   8,
+   16
+  ],
+  "p": 2048,
+  "c_w": 32,
+  "d_w": 32,
+  "s_cd": 1024,
+  "d_arr": 32768,
+  "flexigen_ok": true,
+  "registry": []
+ },
+ {
+  "cfg": "snax_versacore_to_simd_cluster.hjson",
+  "group": 0,
+  "types": [
+   "SInt",
+   "SInt"
+  ],
+  "shape": [
+   32,
+   2,
+   32
+  ],
+  "p": 2048,
+  "c_w": 32,
+  "d_w": 32,
+  "s_cd": 1024,
+  "d_arr": 32768,
+  "flexigen_ok": true,
+  "registry": []
+ },
+ {
+  "cfg": "snax_versacore_to_simd_cluster.hjson",
+  "group": 0,
+  "types": [
+   "SInt",
+   "SInt"
+  ],
+  "shape": [
+   1,
+   16,
+   32
+  ],
+  "p": 2048,
+  "c_w": 32,
+  "d_w": 32,
+  "s_cd": 1024,
+  "d_arr": 32768,
+  "flexigen_ok": true,
+  "registry": []
+ },
+ {
+  "cfg": "snax_versacore_to_simd_cluster.hjson",
+  "group": 0,
+  "types": [
+   "SInt",
+   "SInt"
+  ],
+  "shape": [
+   16,
+   8,
+   16
+  ],
+  "p": 2048,
+  "c_w": 32,
+  "d_w": 32,
+  "s_cd": 1024,
+  "d_arr": 32768,
+  "flexigen_ok": true,
+  "registry": []
+ }
+]

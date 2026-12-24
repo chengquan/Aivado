@@ -1,0 +1,613 @@
+{
+ "name": "ResNet-50-ImageNet-INT8",
+ "layers": [
+  {
+   "name": "stem",
+   "type": "conv",
+   "cin": 3,
+   "cout": 64,
+   "h": 224,
+   "w": 224,
+   "ky": 7,
+   "kx": 7,
+   "stride": 2, "im2col": true},
+  {
+   "name": "maxpool",
+   "type": "pool",
+   "cin": 64,
+   "cout": 64,
+   "h": 112,
+   "w": 112,
+   "ky": 3,
+   "kx": 3,
+   "stride": 2
+  },
+  {
+   "name": "l1b0_c1",
+   "type": "conv",
+   "cin": 64,
+   "cout": 64,
+   "h": 56,
+   "w": 56,
+   "ky": 1,
+   "kx": 1
+  },
+  {
+   "name": "l1b0_c2",
+   "type": "conv",
+   "cin": 64,
+   "cout": 64,
+   "h": 56,
+   "w": 56,
+   "ky": 3,
+   "kx": 3
+  },
+  {
+   "name": "l1b0_ds",
+   "type": "conv",
+   "cin": 64,
+   "cout": 256,
+   "h": 56,
+   "w": 56,
+   "ky": 1,
+   "kx": 1
+  },
+  {
+   "name": "l1b0_c3",
+   "type": "convres",
+   "cin": 64,
+   "cout": 256,
+   "h": 56,
+   "w": 56,
+   "ky": 1,
+   "kx": 1
+  },
+  {
+   "name": "l1b1_c1",
+   "type": "conv",
+   "cin": 256,
+   "cout": 64,
+   "h": 56,
+   "w": 56,
+   "ky": 1,
+   "kx": 1
+  },
+  {
+   "name": "l1b1_c2",
+   "type": "conv",
+   "cin": 64,
+   "cout": 64,
+   "h": 56,
+   "w": 56,
+   "ky": 3,
+   "kx": 3
+  },
+  {
+   "name": "l1b1_c3",
+   "type": "convres",
+   "cin": 64,
+   "cout": 256,
+   "h": 56,
+   "w": 56,
+   "ky": 1,
+   "kx": 1
+  },
+  {
+   "name": "l1b2_c1",
+   "type": "conv",
+   "cin": 256,
+   "cout": 64,
+   "h": 56,
+   "w": 56,
+   "ky": 1,
+   "kx": 1
+  },
+  {
+   "name": "l1b2_c2",
+   "type": "conv",
+   "cin": 64,
+   "cout": 64,
+   "h": 56,
+   "w": 56,
+   "ky": 3,
+   "kx": 3
+  },
+  {
+   "name": "l1b2_c3",
+   "type": "convres",
+   "cin": 64,
+   "cout": 256,
+   "h": 56,
+   "w": 56,
+   "ky": 1,
+   "kx": 1
+  },
+  {
+   "name": "l2b0_c1",
+   "type": "conv",
+   "cin": 256,
+   "cout": 128,
+   "h": 56,
+   "w": 56,
+   "ky": 1,
+   "kx": 1
+  },
+  {
+   "name": "l2b0_c2",
+   "type": "conv",
+   "cin": 128,
+   "cout": 128,
+   "h": 56,
+   "w": 56,
+   "ky": 3,
+   "kx": 3,
+   "stride": 2
+  },
+  {
+   "name": "l2b0_ds",
+   "type": "conv",
+   "cin": 256,
+   "cout": 512,
+   "h": 56,
+   "w": 56,
+   "ky": 1,
+   "kx": 1,
+   "stride": 2
+  },
+  {
+   "name": "l2b0_c3",
+   "type": "convres",
+   "cin": 128,
+   "cout": 512,
+   "h": 28,
+   "w": 28,
+   "ky": 1,
+   "kx": 1
+  },
+  {
+   "name": "l2b1_c1",
+   "type": "conv",
+   "cin": 512,
+   "cout": 128,
+   "h": 28,
+   "w": 28,
+   "ky": 1,
+   "kx": 1
+  },
+  {
+   "name": "l2b1_c2",
+   "type": "conv",
+   "cin": 128,
+   "cout": 128,
+   "h": 28,
+   "w": 28,
+   "ky": 3,
+   "kx": 3
+  },
+  {
+   "name": "l2b1_c3",
+   "type": "convres",
+   "cin": 128,
+   "cout": 512,
+   "h": 28,
+   "w": 28,
+   "ky": 1,
+   "kx": 1
+  },
+  {
+   "name": "l2b2_c1",
+   "type": "conv",
+   "cin": 512,
+   "cout": 128,
+   "h": 28,
+   "w": 28,
+   "ky": 1,
+   "kx": 1
+  },
+  {
+   "name": "l2b2_c2",
+   "type": "conv",
+   "cin": 128,
+   "cout": 128,
+   "h": 28,
+   "w": 28,
+   "ky": 3,
+   "kx": 3
+  },
+  {
+   "name": "l2b2_c3",
+   "type": "convres",
+   "cin": 128,
+   "cout": 512,
+   "h": 28,
+   "w": 28,
+   "ky": 1,
+   "kx": 1
+  },
+  {
+   "name": "l2b3_c1",
+   "type": "conv",
+   "cin": 512,
+   "cout": 128,
+   "h": 28,
+   "w": 28,
+   "ky": 1,
+   "kx": 1
+  },
+  {
+   "name": "l2b3_c2",
+   "type": "conv",
+   "cin": 128,
+   "cout": 128,
+   "h": 28,
+   "w": 28,
+   "ky": 3,
+   "kx": 3
+  },
+  {
+   "name": "l2b3_c3",
+   "type": "convres",
+   "cin": 128,
+   "cout": 512,
+   "h": 28,
+   "w": 28,
+   "ky": 1,
+   "kx": 1
+  },
+  {
+   "name": "l3b0_c1",
+   "type": "conv",
+   "cin": 512,
+   "cout": 256,
+   "h": 28,
+   "w": 28,
+   "ky": 1,
+   "kx": 1
+  },
+  {
+   "name": "l3b0_c2",
+   "type": "conv",
+   "cin": 256,
+   "cout": 256,
+   "h": 28,
+   "w": 28,
+   "ky": 3,
+   "kx": 3,
+   "stride": 2
+  },
+  {
+   "name": "l3b0_ds",
+   "type": "conv",
+   "cin": 512,
+   "cout": 1024,
+   "h": 28,
+   "w": 28,
+   "ky": 1,
+   "kx": 1,
+   "stride": 2
+  },
+  {
+   "name": "l3b0_c3",
+   "type": "convres",
+   "cin": 256,
+   "cout": 1024,
+   "h": 14,
+   "w": 14,
+   "ky": 1,
+   "kx": 1
+  },
+  {
+   "name": "l3b1_c1",
+   "type": "conv",
+   "cin": 1024,
+   "cout": 256,
+   "h": 14,
+   "w": 14,
+   "ky": 1,
+   "kx": 1
+  },
+  {
+   "name": "l3b1_c2",
+   "type": "conv",
+   "cin": 256,
+   "cout": 256,
+   "h": 14,
+   "w": 14,
+   "ky": 3,
+   "kx": 3
+  },
+  {
+   "name": "l3b1_c3",
+   "type": "convres",
+   "cin": 256,
+   "cout": 1024,
+   "h": 14,
+   "w": 14,
+   "ky": 1,
+   "kx": 1
+  },
+  {
+   "name": "l3b2_c1",
+   "type": "conv",
+   "cin": 1024,
+   "cout": 256,
+   "h": 14,
+   "w": 14,
+   "ky": 1,
+   "kx": 1
+  },
+  {
+   "name": "l3b2_c2",
+   "type": "conv",
+   "cin": 256,
+   "cout": 256,
+   "h": 14,
+   "w": 14,
+   "ky": 3,
+   "kx": 3
+  },
+  {
+   "name": "l3b2_c3",
+   "type": "convres",
+   "cin": 256,
+   "cout": 1024,
+   "h": 14,
+   "w": 14,
+   "ky": 1,
+   "kx": 1
+  },
+  {
+   "name": "l3b3_c1",
+   "type": "conv",
+   "cin": 1024,
+   "cout": 256,
+   "h": 14,
+   "w": 14,
+   "ky": 1,
+   "kx": 1
+  },
+  {
+   "name": "l3b3_c2",
+   "type": "conv",
+   "cin": 256,
+   "cout": 256,
+   "h": 14,
+   "w": 14,
+   "ky": 3,
+   "kx": 3
+  },
+  {
+   "name": "l3b3_c3",
+   "type": "convres",
+   "cin": 256,
+   "cout": 1024,
+   "h": 14,
+   "w": 14,
+   "ky": 1,
+   "kx": 1
+  },
+  {
+   "name": "l3b4_c1",
+   "type": "conv",
+   "cin": 1024,
+   "cout": 256,
+   "h": 14,
+   "w": 14,
+   "ky": 1,
+   "kx": 1
+  },
+  {
+   "name": "l3b4_c2",
+   "type": "conv",
+   "cin": 256,
+   "cout": 256,
+   "h": 14,
+   "w": 14,
+   "ky": 3,
+   "kx": 3
+  },
+  {
+   "name": "l3b4_c3",
+   "type": "convres",
+   "cin": 256,
+   "cout": 1024,
+   "h": 14,
+   "w": 14,
+   "ky": 1,
+   "kx": 1
+  },
+  {
+   "name": "l3b5_c1",
+   "type": "conv",
+   "cin": 1024,
+   "cout": 256,
+   "h": 14,
+   "w": 14,
+   "ky": 1,
+   "kx": 1
+  },
+  {
+   "name": "l3b5_c2",
+   "type": "conv",
+   "cin": 256,
+   "cout": 256,
+   "h": 14,
+   "w": 14,
+   "ky": 3,
+   "kx": 3
+  },
+  {
+   "name": "l3b5_c3",
+   "type": "convres",
+   "cin": 256,
+   "cout": 1024,
+   "h": 14,
+   "w": 14,
+   "ky": 1,
+   "kx": 1
+  },
+  {
+   "name": "l4b0_c1",
+   "type": "conv",
+   "cin": 1024,
+   "cout": 512,
+   "h": 14,
+   "w": 14,
+   "ky": 1,
+   "kx": 1
+  },
+  {
+   "name": "l4b0_c2",
+   "type": "conv",
+   "cin": 512,
+   "cout": 512,
+   "h": 14,
+   "w": 14,
+   "ky": 3,
+   "kx": 3,
+   "stride": 2
+  },
+  {
+   "name": "l4b0_ds",
+   "type": "conv",
+   "cin": 1024,
+   "cout": 2048,
+   "h": 14,
+   "w": 14,
+   "ky": 1,
+   "kx": 1,
+   "stride": 2
+  },
+  {
+   "name": "l4b0_c3",
+   "type": "convres",
+   "cin": 512,
+   "cout": 2048,
+   "h": 7,
+   "w": 7,
+   "ky": 1,
+   "kx": 1
+  },
+  {
+   "name": "l4b1_c1",
+   "type": "conv",
+   "cin": 2048,
+   "cout": 512,
+   "h": 7,
+   "w": 7,
+   "ky": 1,
+   "kx": 1
+  },
+  {
+   "name": "l4b1_c2",
+   "type": "conv",
+   "cin": 512,
+   "cout": 512,
+   "h": 7,
+   "w": 7,
+   "ky": 3,
+   "kx": 3
+  },
+  {
+   "name": "l4b1_c3",
+   "type": "convres",
+   "cin": 512,
+   "cout": 2048,
+   "h": 7,
+   "w": 7,
+   "ky": 1,
+   "kx": 1
+  },
+  {
+   "name": "l4b2_c1",
+   "type": "conv",
+   "cin": 2048,
+   "cout": 512,
+   "h": 7,
+   "w": 7,
+   "ky": 1,
+   "kx": 1
+  },
+  {
+   "name": "l4b2_c2",
+   "type": "conv",
+   "cin": 512,
+   "cout": 512,
+   "h": 7,
+   "w": 7,
+   "ky": 3,
+   "kx": 3
+  },
+  {
+   "name": "l4b2_c3",
+   "type": "convres",
+   "cin": 512,
+   "cout": 2048,
+   "h": 7,
+   "w": 7,
+   "ky": 1,
+   "kx": 1
+  },
+  {
+   "name": "gap",
+   "type": "pool",
+   "cin": 2048,
+   "cout": 2048,
+   "h": 7,
+   "w": 7,
+   "ky": 7,
+   "kx": 7
+  },
+  {
+   "name": "fc",
+   "type": "fc",
+   "cin": 2048,
+   "cout": 1000
+  }
+ ],
+ "precision": {
+  "_doc": "数值精度搜索用(models/dse.py「数值精度」段)。CNN 只有一类:全部 INT8 卷积 / 全连接层用同一种权重格式(一颗 bit 只编进一种卷积权重格式:CONV_WT_FMT_SET 是构建期选项,没有运行期切换)。measured 是量过 top-1 的格式;数是照硬件逐位算的整数 golden 在整个测试集上的 top-1,和阵列大小无关(64×32 / 32×32 交付同一套逐通道量化,只是排法不同)。INT4 的数 2026-12-09 又从打包好的 64×32 blob 解码回来重算过一遍(models/w4_blob_top1.py,docs/rtl-cleanup/2026-12-09-cnn-w4.md §3)。",
+  "metric": "top1",
+  "metric_name": "Imagenette 验证集 3,925 张 top-1(ImageNet 1000 类的头,全部层在硬件上)",
+  "metric_name_en": "Imagenette val top-1, 3,925 images (ImageNet 1000-class head, every layer on the hardware)",
+  "reference": 83.9,
+  "reference_note": "交付的 INT8 逐通道流程的整数参考(resnet50_ref.py);FP32 84.53",
+  "reference_note_en": "integer reference of the delivered INT8 per-channel flow (resnet50_ref.py); FP32 84.53",
+  "source": "docs/rtl-cleanup/2026-12-09-conv-WT_SCALE-W4A8.md §5;docs/rtl-cleanup/2026-12-09-cnn-w4.md §3",
+  "source_en": "W4A8 record (docs/rtl-cleanup, 2026-12-09, §5); CNN W4 delivery record §3",
+  "classes": {
+   "conv": {
+    "match": [
+     "*"
+    ],
+    "types": [
+     "conv",
+     "fc",
+     "convres"
+    ],
+    "label": "全部卷积 / 全连接层",
+    "label_en": "all conv / FC layers"
+   }
+  },
+  "measured": [
+   {
+    "formats": {
+     "conv": "int8"
+    },
+    "value": 83.9,
+    "recipe": "none",
+    "note": "INT8 逐通道直接舍入(2026-12-09 之前交付的)",
+    "board": "43.85 ms/张(64×32 + 1 MB,2026-12-06 板测)",
+    "board_en": "43.85 ms/img (64×32 + 1 MB, board run 2026-12-06)"
+   },
+   {
+    "formats": {
+     "conv": "int4w"
+    },
+    "value": 84.99,
+    "recipe": "gptq",
+    "note": "INT4 权重 GPTQ(卷积和 FC),激活 INT8;+1.09(INT8 交付流是直接舍入,GPTQ 补偿了舍入误差;只说明在容许内);从打包好的 blob 解码重算同值"
+   }
+  ]
+ }
+}

@@ -1,0 +1,3991 @@
+{
+ "name": "Qwen2.5-0.5B-FP16",
+ "objective": "request",
+ "objective_note": "精度、阵列和 MX 阵列行数按【一次请求】(提示词 prefill + 生成若干 token,长度缺省取层表的 64 / 64,命令行 --prompt-len / --gen-len 改)的时间选:板上跑的是自回归解码,按层表的 64-token 整段去比会把 MX 算慢(1 行时每个 token 都重读一遍权重)。2026-12-08 之前按【解码每个 token】选:解码时 MX 阵列几行都一样快,于是总选面积最小的 1 行,首词(prefill)不进目标;MX 有了多行阵列(MX_ROWS)之后改成一次请求,DSE 选 8 行(和交付的 bit 一样),精度方案不变(全 MXINT8)。层表本身(64-token 整段)和解码每 token 照旧报一遍。",
+ "precision": {
+  "_doc": "数值精度搜索用(models/dse.py「数值精度」段)。classes 把 proj 层按名字分成几类,每类各选一种权重格式;measured 是量过精度的组合(没写的类 = MXINT8 以外照表里写),没量过的组合不参与搜索。",
+  "metric": "ppl",
+  "metric_name": "WikiText-2 test 困惑度(前 128 段 × 512 token)",
+  "metric_name_en": "WikiText-2 test perplexity (first 128 segments x 512 tokens)",
+  "reference": 19.0,
+  "reference_note": "FP32 参考;FP16 推理本身没单独量,按与 FP32 相同算",
+  "reference_note_en": "FP32 reference; FP16 inference itself was not measured separately and is taken as equal to FP32",
+  "source": "docs/archive/MX-4位权重实验-2026-11-24.md §3",
+  "source_en": "MX 4-bit weight experiment report (docs, 2026-11-24, §3)",
+  "classes": {
+   "attn": {
+    "match": [
+     "*_q",
+     "*_k",
+     "*_v",
+     "*_o"
+    ],
+    "label": "注意力投影 q/k/v/o",
+    "label_en": "attention projections q/k/v/o"
+   },
+   "ffn_gu": {
+    "match": [
+     "*_gate",
+     "*_up"
+    ],
+    "label": "FFN gate/up",
+    "label_en": "FFN gate/up"
+   },
+   "ffn_down": {
+    "match": [
+     "*_dn",
+     "*_down"
+    ],
+    "label": "FFN down",
+    "label_en": "FFN down"
+   },
+   "head": {
+    "match": [
+     "lm_head"
+    ],
+    "label": "lm_head",
+    "label_en": "lm_head"
+   }
+  },
+  "measured": [
+   {
+    "formats": {
+     "attn": "fp16",
+     "ffn_gu": "fp16",
+     "ffn_down": "fp16",
+     "head": "fp16"
+    },
+    "value": 19.0,
+    "recipe": "none",
+    "note": "交付的 FP16(取 FP32 参考值)"
+   },
+   {
+    "formats": {
+     "attn": "mxint8",
+     "ffn_gu": "mxint8",
+     "ffn_down": "mxint8",
+     "head": "mxint8"
+    },
+    "value": 19.14,
+    "recipe": "direct",
+    "weight_mib": 485.8,
+    "note": "全 MXINT8(板上 0.181 s/token)",
+    "board": "0.181 s/token 墙钟(zcu102_llm_mx.bit,docs/MX算子-设计与验证.md);测时版每 token 1,919 万拍,其中层表覆盖的部分 1,284 万拍(128.4 ms,和上面的「解码」比),层表外的 lm_head 441 万拍、CPU(RoPE / argmax / 嵌入 / KV 写回)195 万拍;逐项对账见 python models/verify_calib.py 末尾",
+    "board_en": "0.181 s/token wall clock (zcu102_llm_mx.bit; MX operator design and verification report, 2026-11-23); the profiling build takes 19.19 M cycles per token, of which the part the layer table covers is 12.84 M (128.4 ms, compare with 'decode' above) and the lm_head (4.41 M) and CPU work (RoPE / argmax / embedding / KV write-back, 1.95 M) are outside the layer table; itemized in the last section of python models/verify_calib.py"
+   },
+   {
+    "formats": {
+     "attn": "mxint8",
+     "ffn_gu": "mxfp4",
+     "ffn_down": "mxint8",
+     "head": "mxint8"
+    },
+    "value": 20.74,
+    "recipe": "direct",
+    "weight_mib": 386.0,
+    "note": "gate/up MXFP4 直接舍入"
+   },
+   {
+    "formats": {
+     "attn": "mxint8",
+     "ffn_gu": "mxfp4",
+     "ffn_down": "mxint8",
+     "head": "mxint8"
+    },
+    "value": 19.63,
+    "recipe": "gptq",
+    "weight_mib": 386.0,
+    "note": "gate/up MXFP4 + GPTQ(板上 0.154 s/token)",
+    "board": "0.154 s/token(docs/archive/MX-4位权重实验-2026-11-24.md §6)",
+    "board_en": "0.154 s/token (MX 4-bit weight experiment report, 2026-11-24, §6)"
+   },
+   {
+    "formats": {
+     "attn": "mxint8",
+     "ffn_gu": "mxfp4",
+     "ffn_down": "mxint8",
+     "head": "mxint8"
+    },
+    "value": 19.61,
+    "recipe": "gptq+rotation",
+    "needs": [
+     "rotation"
+    ],
+    "note": "gate/up MXFP4 + GPTQ + 块旋转"
+   },
+   {
+    "formats": {
+     "attn": "mxint8",
+     "ffn_gu": "mxfp4",
+     "ffn_down": "mxfp4",
+     "head": "mxint8"
+    },
+    "value": 21.95,
+    "recipe": "direct",
+    "note": "FFN 全 MXFP4 直接舍入"
+   },
+   {
+    "formats": {
+     "attn": "mxint8",
+     "ffn_gu": "mxfp4",
+     "ffn_down": "mxfp4",
+     "head": "mxint8"
+    },
+    "value": 20.17,
+    "recipe": "gptq",
+    "note": "FFN 全 MXFP4 + GPTQ"
+   },
+   {
+    "formats": {
+     "attn": "mxint8",
+     "ffn_gu": "mxfp4",
+     "ffn_down": "mxfp4",
+     "head": "mxint8"
+    },
+    "value": 19.77,
+    "recipe": "gptq+rotation",
+    "needs": [
+     "rotation"
+    ],
+    "note": "FFN 全 MXFP4 + GPTQ + 块旋转"
+   },
+   {
+    "formats": {
+     "attn": "mxint8",
+     "ffn_gu": "mxfp4",
+     "ffn_down": "mxint8",
+     "head": "mxfp4"
+    },
+    "value": 19.76,
+    "recipe": "gptq+rotation",
+    "needs": [
+     "rotation"
+    ],
+    "note": "gu + head 4 位,GPTQ + 旋转(§3 表)"
+   },
+   {
+    "formats": {
+     "attn": "mxint8",
+     "ffn_gu": "mxfp4",
+     "ffn_down": "mxfp4",
+     "head": "mxfp4"
+    },
+    "value": 19.99,
+    "recipe": "gptq+rotation",
+    "needs": [
+     "rotation"
+    ],
+    "note": "FFN + head 4 位,GPTQ + 旋转(§3 表)"
+   },
+   {
+    "formats": {
+     "attn": "mxfp4",
+     "ffn_gu": "mxfp4",
+     "ffn_down": "mxfp4",
+     "head": "mxfp4"
+    },
+    "value": 20.1,
+    "recipe": "gptq+rotation",
+    "needs": [
+     "rotation"
+    ],
+    "note": "全部 4 位,GPTQ + 旋转(§3 表)"
+   }
+ ,
+   {
+    "formats": {
+     "attn": "mxfp8_e4m3",
+     "ffn_gu": "mxfp8_e4m3",
+     "ffn_down": "mxfp8_e4m3",
+     "head": "mxfp8_e4m3"
+    },
+    "value": 19.708,
+    "recipe": "direct",
+    "weight_mib": 485.8,
+    "src": "mx-all aee2292b docs/共享格式库-common-fmt-设计与验证.md §5(qwen_mx_formats_ppl.py,直接舍入、不做 GPTQ)",
+    "note": "全部 proj 层(含 lm_head)MXFP8_E4M3 直接舍入"
+   },
+   {
+    "formats": {
+     "attn": "mxint8",
+     "ffn_gu": "mxfp8_e4m3",
+     "ffn_down": "mxint8",
+     "head": "mxint8"
+    },
+    "value": 19.278,
+    "recipe": "direct",
+    "weight_mib": 485.8,
+    "src": "mx-all aee2292b docs/共享格式库-common-fmt-设计与验证.md §5(qwen_mx_formats_ppl.py,直接舍入、不做 GPTQ)",
+    "note": "只有 gate/up 用 MXFP8_E4M3,其余 MXINT8,直接舍入"
+   },
+   {
+    "formats": {
+     "attn": "mxfp8_e5m2",
+     "ffn_gu": "mxfp8_e5m2",
+     "ffn_down": "mxfp8_e5m2",
+     "head": "mxfp8_e5m2"
+    },
+    "value": 20.581,
+    "recipe": "direct",
+    "weight_mib": 485.8,
+    "src": "mx-all aee2292b docs/共享格式库-common-fmt-设计与验证.md §5(qwen_mx_formats_ppl.py,直接舍入、不做 GPTQ)",
+    "note": "全部 proj 层(含 lm_head)MXFP8_E5M2 直接舍入"
+   },
+   {
+    "formats": {
+     "attn": "mxint8",
+     "ffn_gu": "mxfp8_e5m2",
+     "ffn_down": "mxint8",
+     "head": "mxint8"
+    },
+    "value": 19.401,
+    "recipe": "direct",
+    "weight_mib": 485.8,
+    "src": "mx-all aee2292b docs/共享格式库-common-fmt-设计与验证.md §5(qwen_mx_formats_ppl.py,直接舍入、不做 GPTQ)",
+    "note": "只有 gate/up 用 MXFP8_E5M2,其余 MXINT8,直接舍入"
+   },
+   {
+    "formats": {
+     "attn": "mxfp6_e3m2",
+     "ffn_gu": "mxfp6_e3m2",
+     "ffn_down": "mxfp6_e3m2",
+     "head": "mxfp6_e3m2"
+    },
+    "value": 20.587,
+    "recipe": "direct",
+    "weight_mib": 368.0,
+    "src": "mx-all aee2292b docs/共享格式库-common-fmt-设计与验证.md §5(qwen_mx_formats_ppl.py,直接舍入、不做 GPTQ)",
+    "note": "全部 proj 层(含 lm_head)MXFP6_E3M2 直接舍入"
+   },
+   {
+    "formats": {
+     "attn": "mxint8",
+     "ffn_gu": "mxfp6_e3m2",
+     "ffn_down": "mxint8",
+     "head": "mxint8"
+    },
+    "value": 19.409,
+    "recipe": "direct",
+    "weight_mib": 435.9,
+    "src": "mx-all aee2292b docs/共享格式库-common-fmt-设计与验证.md §5(qwen_mx_formats_ppl.py,直接舍入、不做 GPTQ)",
+    "note": "只有 gate/up 用 MXFP6_E3M2,其余 MXINT8,直接舍入"
+   },
+   {
+    "formats": {
+     "attn": "mxfp6_e2m3",
+     "ffn_gu": "mxfp6_e2m3",
+     "ffn_down": "mxfp6_e2m3",
+     "head": "mxfp6_e2m3"
+    },
+    "value": 19.488,
+    "recipe": "direct",
+    "weight_mib": 368.0,
+    "src": "mx-all aee2292b docs/共享格式库-common-fmt-设计与验证.md §5(qwen_mx_formats_ppl.py,直接舍入、不做 GPTQ)",
+    "note": "全部 proj 层(含 lm_head)MXFP6_E2M3 直接舍入"
+   },
+   {
+    "formats": {
+     "attn": "mxint8",
+     "ffn_gu": "mxfp6_e2m3",
+     "ffn_down": "mxint8",
+     "head": "mxint8"
+    },
+    "value": 19.238,
+    "recipe": "direct",
+    "weight_mib": 435.9,
+    "src": "mx-all aee2292b docs/共享格式库-common-fmt-设计与验证.md §5(qwen_mx_formats_ppl.py,直接舍入、不做 GPTQ)",
+    "note": "只有 gate/up 用 MXFP6_E2M3,其余 MXINT8,直接舍入"
+   },
+   {
+    "formats": {
+     "attn": "mxfp4",
+     "ffn_gu": "mxfp4",
+     "ffn_down": "mxfp4",
+     "head": "mxfp4"
+    },
+    "value": 30.479,
+    "recipe": "direct",
+    "weight_mib": 250.3,
+    "src": "mx-all aee2292b docs/共享格式库-common-fmt-设计与验证.md §5(qwen_mx_formats_ppl.py,直接舍入、不做 GPTQ)",
+    "note": "全部 proj 层(含 lm_head)MXFP4 直接舍入"
+   },
+   {
+    "formats": {
+     "attn": "nvfp4",
+     "ffn_gu": "nvfp4",
+     "ffn_down": "nvfp4",
+     "head": "nvfp4"
+    },
+    "value": 24.016,
+    "recipe": "direct",
+    "weight_mib": 265.0,
+    "src": "mx-all aee2292b docs/共享格式库-common-fmt-设计与验证.md §5(qwen_mx_formats_ppl.py,直接舍入、不做 GPTQ)",
+    "note": "全部 proj 层(含 lm_head)NVFP4 直接舍入"
+   },
+   {
+    "formats": {
+     "attn": "mxint8",
+     "ffn_gu": "nvfp4",
+     "ffn_down": "mxint8",
+     "head": "mxint8"
+    },
+    "value": 19.972,
+    "recipe": "direct",
+    "weight_mib": 392.3,
+    "src": "mx-all aee2292b docs/共享格式库-common-fmt-设计与验证.md §5(qwen_mx_formats_ppl.py,直接舍入、不做 GPTQ)",
+    "note": "只有 gate/up 用 NVFP4,其余 MXINT8,直接舍入"
+   },
+   {
+    "formats": {
+     "attn": "fp8_e4m3_ch",
+     "ffn_gu": "fp8_e4m3_ch",
+     "ffn_down": "fp8_e4m3_ch",
+     "head": "fp8_e4m3_ch"
+    },
+    "value": 19.454,
+    "recipe": "direct",
+    "weight_mib": 472.8,
+    "src": "mx-all aee2292b docs/共享格式库-common-fmt-设计与验证.md §5(qwen_mx_formats_ppl.py,直接舍入、不做 GPTQ)",
+    "note": "全部 proj 层(含 lm_head)FP8_E4M3_CH 直接舍入;按张量缩放:全部 19.444 / 471.1 MiB,gate/up 19.184 / 479.6 MiB(同一条硬件路)"
+   },
+   {
+    "formats": {
+     "attn": "mxint8",
+     "ffn_gu": "fp8_e4m3_ch",
+     "ffn_down": "mxint8",
+     "head": "mxint8"
+    },
+    "value": 19.159,
+    "recipe": "direct",
+    "weight_mib": 480.5,
+    "src": "mx-all aee2292b docs/共享格式库-common-fmt-设计与验证.md §5(qwen_mx_formats_ppl.py,直接舍入、不做 GPTQ)",
+    "note": "只有 gate/up 用 FP8_E4M3_CH,其余 MXINT8,直接舍入;按张量缩放:全部 19.444 / 471.1 MiB,gate/up 19.184 / 479.6 MiB(同一条硬件路)"
+   },
+   {
+    "formats": {
+     "attn": "fp8_e5m2_ch",
+     "ffn_gu": "fp8_e5m2_ch",
+     "ffn_down": "fp8_e5m2_ch",
+     "head": "fp8_e5m2_ch"
+    },
+    "value": 20.188,
+    "recipe": "direct",
+    "weight_mib": 472.8,
+    "src": "mx-all aee2292b docs/共享格式库-common-fmt-设计与验证.md §5(qwen_mx_formats_ppl.py,直接舍入、不做 GPTQ)",
+    "note": "全部 proj 层(含 lm_head)FP8_E5M2_CH 直接舍入;按张量缩放:全部 20.551 / 471.1 MiB,gate/up 19.306 / 479.6 MiB(同一条硬件路)"
+   },
+   {
+    "formats": {
+     "attn": "mxint8",
+     "ffn_gu": "fp8_e5m2_ch",
+     "ffn_down": "mxint8",
+     "head": "mxint8"
+    },
+    "value": 19.381,
+    "recipe": "direct",
+    "weight_mib": 480.5,
+    "src": "mx-all aee2292b docs/共享格式库-common-fmt-设计与验证.md §5(qwen_mx_formats_ppl.py,直接舍入、不做 GPTQ)",
+    "note": "只有 gate/up 用 FP8_E5M2_CH,其余 MXINT8,直接舍入;按张量缩放:全部 20.551 / 471.1 MiB,gate/up 19.306 / 479.6 MiB(同一条硬件路)"
+   }
+  ],
+  "fmtlib_note": "2026-12-04 加了共享格式库那一路(mx-all aee2292b,§5)量的 9 种格式,各两条:全部 proj 层、只有 gate/up。那份脚本的缩放一律按 OCP 的 floor 规则,全 MXINT8 是 19.153(这里原有的 19.14 来自 §3,缩放取 floor / floor+1 里误差小的),gate/up MXFP4 直接舍入是 20.745(与原有 20.74 相同,不重复写);FP32 参照 18.997。weight_mib = 全部 Linear 在 DRAM 里的大小(元素 + 块缩放 + 行 / 张量缩放)。",
+  "head_note": "2026-12-04 lm_head 进层表后加了 head 一类。§3 的表里「没写的层都是 MXINT8」,所以原来各条的 head 都是 MXINT8(FP32 参考那条是 FP16);head 换 4 位的三条要激活旋转,不参与选型。"
+ },
+ "layers": [
+  {
+   "name": "b0_ln1",
+   "type": "ln",
+   "token": 64,
+   "chin": 896
+  },
+  {
+   "name": "b0_q",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 896
+  },
+  {
+   "name": "b0_k",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 128
+  },
+  {
+   "name": "b0_v",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 128
+  },
+  {
+   "name": "b0_qb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b0_q",
+   "only": "mx"
+  },
+  {
+   "name": "b0_kb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 128,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b0_k",
+   "only": "mx"
+  },
+  {
+   "name": "b0_vb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 128,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b0_v",
+   "only": "mx"
+  },
+  {
+   "name": "b0_qk",
+   "type": "mvm",
+   "variant": "f2w",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 14,
+   "head_dim": 64
+  },
+  {
+   "name": "b0_sm",
+   "type": "softmax",
+   "token": 64,
+   "heads": 14
+  },
+  {
+   "name": "b0_av",
+   "type": "mvm",
+   "variant": "trp",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 14,
+   "head_dim": 64
+  },
+  {
+   "name": "b0_o",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 896
+  },
+  {
+   "name": "b0_res1",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b0_ln2",
+   "type": "ln",
+   "token": 64,
+   "chin": 896
+  },
+  {
+   "name": "b0_gate",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 4864
+  },
+  {
+   "name": "b0_up",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 4864
+  },
+  {
+   "name": "b0_silu_mul",
+   "type": "elementwise",
+   "op": "silu_mul",
+   "streams": 3,
+   "cin": 4864,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b0_dn",
+   "type": "proj",
+   "token": 64,
+   "cin": 4864,
+   "cout": 896
+  },
+  {
+   "name": "b0_res2",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b1_ln1",
+   "type": "ln",
+   "token": 64,
+   "chin": 896
+  },
+  {
+   "name": "b1_q",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 896
+  },
+  {
+   "name": "b1_k",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 128
+  },
+  {
+   "name": "b1_v",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 128
+  },
+  {
+   "name": "b1_qb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b1_q",
+   "only": "mx"
+  },
+  {
+   "name": "b1_kb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 128,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b1_k",
+   "only": "mx"
+  },
+  {
+   "name": "b1_vb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 128,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b1_v",
+   "only": "mx"
+  },
+  {
+   "name": "b1_qk",
+   "type": "mvm",
+   "variant": "f2w",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 14,
+   "head_dim": 64
+  },
+  {
+   "name": "b1_sm",
+   "type": "softmax",
+   "token": 64,
+   "heads": 14
+  },
+  {
+   "name": "b1_av",
+   "type": "mvm",
+   "variant": "trp",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 14,
+   "head_dim": 64
+  },
+  {
+   "name": "b1_o",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 896
+  },
+  {
+   "name": "b1_res1",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b1_ln2",
+   "type": "ln",
+   "token": 64,
+   "chin": 896
+  },
+  {
+   "name": "b1_gate",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 4864
+  },
+  {
+   "name": "b1_up",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 4864
+  },
+  {
+   "name": "b1_silu_mul",
+   "type": "elementwise",
+   "op": "silu_mul",
+   "streams": 3,
+   "cin": 4864,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b1_dn",
+   "type": "proj",
+   "token": 64,
+   "cin": 4864,
+   "cout": 896
+  },
+  {
+   "name": "b1_res2",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b2_ln1",
+   "type": "ln",
+   "token": 64,
+   "chin": 896
+  },
+  {
+   "name": "b2_q",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 896
+  },
+  {
+   "name": "b2_k",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 128
+  },
+  {
+   "name": "b2_v",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 128
+  },
+  {
+   "name": "b2_qb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b2_q",
+   "only": "mx"
+  },
+  {
+   "name": "b2_kb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 128,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b2_k",
+   "only": "mx"
+  },
+  {
+   "name": "b2_vb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 128,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b2_v",
+   "only": "mx"
+  },
+  {
+   "name": "b2_qk",
+   "type": "mvm",
+   "variant": "f2w",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 14,
+   "head_dim": 64
+  },
+  {
+   "name": "b2_sm",
+   "type": "softmax",
+   "token": 64,
+   "heads": 14
+  },
+  {
+   "name": "b2_av",
+   "type": "mvm",
+   "variant": "trp",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 14,
+   "head_dim": 64
+  },
+  {
+   "name": "b2_o",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 896
+  },
+  {
+   "name": "b2_res1",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b2_ln2",
+   "type": "ln",
+   "token": 64,
+   "chin": 896
+  },
+  {
+   "name": "b2_gate",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 4864
+  },
+  {
+   "name": "b2_up",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 4864
+  },
+  {
+   "name": "b2_silu_mul",
+   "type": "elementwise",
+   "op": "silu_mul",
+   "streams": 3,
+   "cin": 4864,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b2_dn",
+   "type": "proj",
+   "token": 64,
+   "cin": 4864,
+   "cout": 896
+  },
+  {
+   "name": "b2_res2",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b3_ln1",
+   "type": "ln",
+   "token": 64,
+   "chin": 896
+  },
+  {
+   "name": "b3_q",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 896
+  },
+  {
+   "name": "b3_k",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 128
+  },
+  {
+   "name": "b3_v",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 128
+  },
+  {
+   "name": "b3_qb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b3_q",
+   "only": "mx"
+  },
+  {
+   "name": "b3_kb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 128,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b3_k",
+   "only": "mx"
+  },
+  {
+   "name": "b3_vb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 128,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b3_v",
+   "only": "mx"
+  },
+  {
+   "name": "b3_qk",
+   "type": "mvm",
+   "variant": "f2w",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 14,
+   "head_dim": 64
+  },
+  {
+   "name": "b3_sm",
+   "type": "softmax",
+   "token": 64,
+   "heads": 14
+  },
+  {
+   "name": "b3_av",
+   "type": "mvm",
+   "variant": "trp",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 14,
+   "head_dim": 64
+  },
+  {
+   "name": "b3_o",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 896
+  },
+  {
+   "name": "b3_res1",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b3_ln2",
+   "type": "ln",
+   "token": 64,
+   "chin": 896
+  },
+  {
+   "name": "b3_gate",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 4864
+  },
+  {
+   "name": "b3_up",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 4864
+  },
+  {
+   "name": "b3_silu_mul",
+   "type": "elementwise",
+   "op": "silu_mul",
+   "streams": 3,
+   "cin": 4864,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b3_dn",
+   "type": "proj",
+   "token": 64,
+   "cin": 4864,
+   "cout": 896
+  },
+  {
+   "name": "b3_res2",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b4_ln1",
+   "type": "ln",
+   "token": 64,
+   "chin": 896
+  },
+  {
+   "name": "b4_q",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 896
+  },
+  {
+   "name": "b4_k",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 128
+  },
+  {
+   "name": "b4_v",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 128
+  },
+  {
+   "name": "b4_qb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b4_q",
+   "only": "mx"
+  },
+  {
+   "name": "b4_kb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 128,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b4_k",
+   "only": "mx"
+  },
+  {
+   "name": "b4_vb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 128,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b4_v",
+   "only": "mx"
+  },
+  {
+   "name": "b4_qk",
+   "type": "mvm",
+   "variant": "f2w",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 14,
+   "head_dim": 64
+  },
+  {
+   "name": "b4_sm",
+   "type": "softmax",
+   "token": 64,
+   "heads": 14
+  },
+  {
+   "name": "b4_av",
+   "type": "mvm",
+   "variant": "trp",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 14,
+   "head_dim": 64
+  },
+  {
+   "name": "b4_o",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 896
+  },
+  {
+   "name": "b4_res1",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b4_ln2",
+   "type": "ln",
+   "token": 64,
+   "chin": 896
+  },
+  {
+   "name": "b4_gate",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 4864
+  },
+  {
+   "name": "b4_up",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 4864
+  },
+  {
+   "name": "b4_silu_mul",
+   "type": "elementwise",
+   "op": "silu_mul",
+   "streams": 3,
+   "cin": 4864,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b4_dn",
+   "type": "proj",
+   "token": 64,
+   "cin": 4864,
+   "cout": 896
+  },
+  {
+   "name": "b4_res2",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b5_ln1",
+   "type": "ln",
+   "token": 64,
+   "chin": 896
+  },
+  {
+   "name": "b5_q",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 896
+  },
+  {
+   "name": "b5_k",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 128
+  },
+  {
+   "name": "b5_v",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 128
+  },
+  {
+   "name": "b5_qb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b5_q",
+   "only": "mx"
+  },
+  {
+   "name": "b5_kb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 128,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b5_k",
+   "only": "mx"
+  },
+  {
+   "name": "b5_vb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 128,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b5_v",
+   "only": "mx"
+  },
+  {
+   "name": "b5_qk",
+   "type": "mvm",
+   "variant": "f2w",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 14,
+   "head_dim": 64
+  },
+  {
+   "name": "b5_sm",
+   "type": "softmax",
+   "token": 64,
+   "heads": 14
+  },
+  {
+   "name": "b5_av",
+   "type": "mvm",
+   "variant": "trp",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 14,
+   "head_dim": 64
+  },
+  {
+   "name": "b5_o",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 896
+  },
+  {
+   "name": "b5_res1",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b5_ln2",
+   "type": "ln",
+   "token": 64,
+   "chin": 896
+  },
+  {
+   "name": "b5_gate",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 4864
+  },
+  {
+   "name": "b5_up",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 4864
+  },
+  {
+   "name": "b5_silu_mul",
+   "type": "elementwise",
+   "op": "silu_mul",
+   "streams": 3,
+   "cin": 4864,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b5_dn",
+   "type": "proj",
+   "token": 64,
+   "cin": 4864,
+   "cout": 896
+  },
+  {
+   "name": "b5_res2",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b6_ln1",
+   "type": "ln",
+   "token": 64,
+   "chin": 896
+  },
+  {
+   "name": "b6_q",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 896
+  },
+  {
+   "name": "b6_k",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 128
+  },
+  {
+   "name": "b6_v",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 128
+  },
+  {
+   "name": "b6_qb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b6_q",
+   "only": "mx"
+  },
+  {
+   "name": "b6_kb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 128,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b6_k",
+   "only": "mx"
+  },
+  {
+   "name": "b6_vb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 128,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b6_v",
+   "only": "mx"
+  },
+  {
+   "name": "b6_qk",
+   "type": "mvm",
+   "variant": "f2w",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 14,
+   "head_dim": 64
+  },
+  {
+   "name": "b6_sm",
+   "type": "softmax",
+   "token": 64,
+   "heads": 14
+  },
+  {
+   "name": "b6_av",
+   "type": "mvm",
+   "variant": "trp",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 14,
+   "head_dim": 64
+  },
+  {
+   "name": "b6_o",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 896
+  },
+  {
+   "name": "b6_res1",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b6_ln2",
+   "type": "ln",
+   "token": 64,
+   "chin": 896
+  },
+  {
+   "name": "b6_gate",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 4864
+  },
+  {
+   "name": "b6_up",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 4864
+  },
+  {
+   "name": "b6_silu_mul",
+   "type": "elementwise",
+   "op": "silu_mul",
+   "streams": 3,
+   "cin": 4864,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b6_dn",
+   "type": "proj",
+   "token": 64,
+   "cin": 4864,
+   "cout": 896
+  },
+  {
+   "name": "b6_res2",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b7_ln1",
+   "type": "ln",
+   "token": 64,
+   "chin": 896
+  },
+  {
+   "name": "b7_q",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 896
+  },
+  {
+   "name": "b7_k",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 128
+  },
+  {
+   "name": "b7_v",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 128
+  },
+  {
+   "name": "b7_qb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b7_q",
+   "only": "mx"
+  },
+  {
+   "name": "b7_kb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 128,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b7_k",
+   "only": "mx"
+  },
+  {
+   "name": "b7_vb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 128,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b7_v",
+   "only": "mx"
+  },
+  {
+   "name": "b7_qk",
+   "type": "mvm",
+   "variant": "f2w",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 14,
+   "head_dim": 64
+  },
+  {
+   "name": "b7_sm",
+   "type": "softmax",
+   "token": 64,
+   "heads": 14
+  },
+  {
+   "name": "b7_av",
+   "type": "mvm",
+   "variant": "trp",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 14,
+   "head_dim": 64
+  },
+  {
+   "name": "b7_o",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 896
+  },
+  {
+   "name": "b7_res1",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b7_ln2",
+   "type": "ln",
+   "token": 64,
+   "chin": 896
+  },
+  {
+   "name": "b7_gate",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 4864
+  },
+  {
+   "name": "b7_up",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 4864
+  },
+  {
+   "name": "b7_silu_mul",
+   "type": "elementwise",
+   "op": "silu_mul",
+   "streams": 3,
+   "cin": 4864,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b7_dn",
+   "type": "proj",
+   "token": 64,
+   "cin": 4864,
+   "cout": 896
+  },
+  {
+   "name": "b7_res2",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b8_ln1",
+   "type": "ln",
+   "token": 64,
+   "chin": 896
+  },
+  {
+   "name": "b8_q",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 896
+  },
+  {
+   "name": "b8_k",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 128
+  },
+  {
+   "name": "b8_v",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 128
+  },
+  {
+   "name": "b8_qb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b8_q",
+   "only": "mx"
+  },
+  {
+   "name": "b8_kb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 128,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b8_k",
+   "only": "mx"
+  },
+  {
+   "name": "b8_vb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 128,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b8_v",
+   "only": "mx"
+  },
+  {
+   "name": "b8_qk",
+   "type": "mvm",
+   "variant": "f2w",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 14,
+   "head_dim": 64
+  },
+  {
+   "name": "b8_sm",
+   "type": "softmax",
+   "token": 64,
+   "heads": 14
+  },
+  {
+   "name": "b8_av",
+   "type": "mvm",
+   "variant": "trp",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 14,
+   "head_dim": 64
+  },
+  {
+   "name": "b8_o",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 896
+  },
+  {
+   "name": "b8_res1",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b8_ln2",
+   "type": "ln",
+   "token": 64,
+   "chin": 896
+  },
+  {
+   "name": "b8_gate",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 4864
+  },
+  {
+   "name": "b8_up",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 4864
+  },
+  {
+   "name": "b8_silu_mul",
+   "type": "elementwise",
+   "op": "silu_mul",
+   "streams": 3,
+   "cin": 4864,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b8_dn",
+   "type": "proj",
+   "token": 64,
+   "cin": 4864,
+   "cout": 896
+  },
+  {
+   "name": "b8_res2",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b9_ln1",
+   "type": "ln",
+   "token": 64,
+   "chin": 896
+  },
+  {
+   "name": "b9_q",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 896
+  },
+  {
+   "name": "b9_k",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 128
+  },
+  {
+   "name": "b9_v",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 128
+  },
+  {
+   "name": "b9_qb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b9_q",
+   "only": "mx"
+  },
+  {
+   "name": "b9_kb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 128,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b9_k",
+   "only": "mx"
+  },
+  {
+   "name": "b9_vb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 128,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b9_v",
+   "only": "mx"
+  },
+  {
+   "name": "b9_qk",
+   "type": "mvm",
+   "variant": "f2w",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 14,
+   "head_dim": 64
+  },
+  {
+   "name": "b9_sm",
+   "type": "softmax",
+   "token": 64,
+   "heads": 14
+  },
+  {
+   "name": "b9_av",
+   "type": "mvm",
+   "variant": "trp",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 14,
+   "head_dim": 64
+  },
+  {
+   "name": "b9_o",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 896
+  },
+  {
+   "name": "b9_res1",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b9_ln2",
+   "type": "ln",
+   "token": 64,
+   "chin": 896
+  },
+  {
+   "name": "b9_gate",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 4864
+  },
+  {
+   "name": "b9_up",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 4864
+  },
+  {
+   "name": "b9_silu_mul",
+   "type": "elementwise",
+   "op": "silu_mul",
+   "streams": 3,
+   "cin": 4864,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b9_dn",
+   "type": "proj",
+   "token": 64,
+   "cin": 4864,
+   "cout": 896
+  },
+  {
+   "name": "b9_res2",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b10_ln1",
+   "type": "ln",
+   "token": 64,
+   "chin": 896
+  },
+  {
+   "name": "b10_q",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 896
+  },
+  {
+   "name": "b10_k",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 128
+  },
+  {
+   "name": "b10_v",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 128
+  },
+  {
+   "name": "b10_qb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b10_q",
+   "only": "mx"
+  },
+  {
+   "name": "b10_kb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 128,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b10_k",
+   "only": "mx"
+  },
+  {
+   "name": "b10_vb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 128,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b10_v",
+   "only": "mx"
+  },
+  {
+   "name": "b10_qk",
+   "type": "mvm",
+   "variant": "f2w",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 14,
+   "head_dim": 64
+  },
+  {
+   "name": "b10_sm",
+   "type": "softmax",
+   "token": 64,
+   "heads": 14
+  },
+  {
+   "name": "b10_av",
+   "type": "mvm",
+   "variant": "trp",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 14,
+   "head_dim": 64
+  },
+  {
+   "name": "b10_o",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 896
+  },
+  {
+   "name": "b10_res1",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b10_ln2",
+   "type": "ln",
+   "token": 64,
+   "chin": 896
+  },
+  {
+   "name": "b10_gate",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 4864
+  },
+  {
+   "name": "b10_up",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 4864
+  },
+  {
+   "name": "b10_silu_mul",
+   "type": "elementwise",
+   "op": "silu_mul",
+   "streams": 3,
+   "cin": 4864,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b10_dn",
+   "type": "proj",
+   "token": 64,
+   "cin": 4864,
+   "cout": 896
+  },
+  {
+   "name": "b10_res2",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b11_ln1",
+   "type": "ln",
+   "token": 64,
+   "chin": 896
+  },
+  {
+   "name": "b11_q",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 896
+  },
+  {
+   "name": "b11_k",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 128
+  },
+  {
+   "name": "b11_v",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 128
+  },
+  {
+   "name": "b11_qb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b11_q",
+   "only": "mx"
+  },
+  {
+   "name": "b11_kb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 128,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b11_k",
+   "only": "mx"
+  },
+  {
+   "name": "b11_vb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 128,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b11_v",
+   "only": "mx"
+  },
+  {
+   "name": "b11_qk",
+   "type": "mvm",
+   "variant": "f2w",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 14,
+   "head_dim": 64
+  },
+  {
+   "name": "b11_sm",
+   "type": "softmax",
+   "token": 64,
+   "heads": 14
+  },
+  {
+   "name": "b11_av",
+   "type": "mvm",
+   "variant": "trp",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 14,
+   "head_dim": 64
+  },
+  {
+   "name": "b11_o",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 896
+  },
+  {
+   "name": "b11_res1",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b11_ln2",
+   "type": "ln",
+   "token": 64,
+   "chin": 896
+  },
+  {
+   "name": "b11_gate",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 4864
+  },
+  {
+   "name": "b11_up",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 4864
+  },
+  {
+   "name": "b11_silu_mul",
+   "type": "elementwise",
+   "op": "silu_mul",
+   "streams": 3,
+   "cin": 4864,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b11_dn",
+   "type": "proj",
+   "token": 64,
+   "cin": 4864,
+   "cout": 896
+  },
+  {
+   "name": "b11_res2",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b12_ln1",
+   "type": "ln",
+   "token": 64,
+   "chin": 896
+  },
+  {
+   "name": "b12_q",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 896
+  },
+  {
+   "name": "b12_k",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 128
+  },
+  {
+   "name": "b12_v",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 128
+  },
+  {
+   "name": "b12_qb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b12_q",
+   "only": "mx"
+  },
+  {
+   "name": "b12_kb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 128,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b12_k",
+   "only": "mx"
+  },
+  {
+   "name": "b12_vb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 128,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b12_v",
+   "only": "mx"
+  },
+  {
+   "name": "b12_qk",
+   "type": "mvm",
+   "variant": "f2w",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 14,
+   "head_dim": 64
+  },
+  {
+   "name": "b12_sm",
+   "type": "softmax",
+   "token": 64,
+   "heads": 14
+  },
+  {
+   "name": "b12_av",
+   "type": "mvm",
+   "variant": "trp",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 14,
+   "head_dim": 64
+  },
+  {
+   "name": "b12_o",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 896
+  },
+  {
+   "name": "b12_res1",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b12_ln2",
+   "type": "ln",
+   "token": 64,
+   "chin": 896
+  },
+  {
+   "name": "b12_gate",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 4864
+  },
+  {
+   "name": "b12_up",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 4864
+  },
+  {
+   "name": "b12_silu_mul",
+   "type": "elementwise",
+   "op": "silu_mul",
+   "streams": 3,
+   "cin": 4864,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b12_dn",
+   "type": "proj",
+   "token": 64,
+   "cin": 4864,
+   "cout": 896
+  },
+  {
+   "name": "b12_res2",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b13_ln1",
+   "type": "ln",
+   "token": 64,
+   "chin": 896
+  },
+  {
+   "name": "b13_q",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 896
+  },
+  {
+   "name": "b13_k",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 128
+  },
+  {
+   "name": "b13_v",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 128
+  },
+  {
+   "name": "b13_qb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b13_q",
+   "only": "mx"
+  },
+  {
+   "name": "b13_kb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 128,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b13_k",
+   "only": "mx"
+  },
+  {
+   "name": "b13_vb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 128,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b13_v",
+   "only": "mx"
+  },
+  {
+   "name": "b13_qk",
+   "type": "mvm",
+   "variant": "f2w",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 14,
+   "head_dim": 64
+  },
+  {
+   "name": "b13_sm",
+   "type": "softmax",
+   "token": 64,
+   "heads": 14
+  },
+  {
+   "name": "b13_av",
+   "type": "mvm",
+   "variant": "trp",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 14,
+   "head_dim": 64
+  },
+  {
+   "name": "b13_o",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 896
+  },
+  {
+   "name": "b13_res1",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b13_ln2",
+   "type": "ln",
+   "token": 64,
+   "chin": 896
+  },
+  {
+   "name": "b13_gate",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 4864
+  },
+  {
+   "name": "b13_up",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 4864
+  },
+  {
+   "name": "b13_silu_mul",
+   "type": "elementwise",
+   "op": "silu_mul",
+   "streams": 3,
+   "cin": 4864,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b13_dn",
+   "type": "proj",
+   "token": 64,
+   "cin": 4864,
+   "cout": 896
+  },
+  {
+   "name": "b13_res2",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b14_ln1",
+   "type": "ln",
+   "token": 64,
+   "chin": 896
+  },
+  {
+   "name": "b14_q",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 896
+  },
+  {
+   "name": "b14_k",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 128
+  },
+  {
+   "name": "b14_v",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 128
+  },
+  {
+   "name": "b14_qb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b14_q",
+   "only": "mx"
+  },
+  {
+   "name": "b14_kb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 128,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b14_k",
+   "only": "mx"
+  },
+  {
+   "name": "b14_vb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 128,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b14_v",
+   "only": "mx"
+  },
+  {
+   "name": "b14_qk",
+   "type": "mvm",
+   "variant": "f2w",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 14,
+   "head_dim": 64
+  },
+  {
+   "name": "b14_sm",
+   "type": "softmax",
+   "token": 64,
+   "heads": 14
+  },
+  {
+   "name": "b14_av",
+   "type": "mvm",
+   "variant": "trp",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 14,
+   "head_dim": 64
+  },
+  {
+   "name": "b14_o",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 896
+  },
+  {
+   "name": "b14_res1",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b14_ln2",
+   "type": "ln",
+   "token": 64,
+   "chin": 896
+  },
+  {
+   "name": "b14_gate",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 4864
+  },
+  {
+   "name": "b14_up",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 4864
+  },
+  {
+   "name": "b14_silu_mul",
+   "type": "elementwise",
+   "op": "silu_mul",
+   "streams": 3,
+   "cin": 4864,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b14_dn",
+   "type": "proj",
+   "token": 64,
+   "cin": 4864,
+   "cout": 896
+  },
+  {
+   "name": "b14_res2",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b15_ln1",
+   "type": "ln",
+   "token": 64,
+   "chin": 896
+  },
+  {
+   "name": "b15_q",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 896
+  },
+  {
+   "name": "b15_k",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 128
+  },
+  {
+   "name": "b15_v",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 128
+  },
+  {
+   "name": "b15_qb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b15_q",
+   "only": "mx"
+  },
+  {
+   "name": "b15_kb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 128,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b15_k",
+   "only": "mx"
+  },
+  {
+   "name": "b15_vb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 128,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b15_v",
+   "only": "mx"
+  },
+  {
+   "name": "b15_qk",
+   "type": "mvm",
+   "variant": "f2w",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 14,
+   "head_dim": 64
+  },
+  {
+   "name": "b15_sm",
+   "type": "softmax",
+   "token": 64,
+   "heads": 14
+  },
+  {
+   "name": "b15_av",
+   "type": "mvm",
+   "variant": "trp",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 14,
+   "head_dim": 64
+  },
+  {
+   "name": "b15_o",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 896
+  },
+  {
+   "name": "b15_res1",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b15_ln2",
+   "type": "ln",
+   "token": 64,
+   "chin": 896
+  },
+  {
+   "name": "b15_gate",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 4864
+  },
+  {
+   "name": "b15_up",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 4864
+  },
+  {
+   "name": "b15_silu_mul",
+   "type": "elementwise",
+   "op": "silu_mul",
+   "streams": 3,
+   "cin": 4864,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b15_dn",
+   "type": "proj",
+   "token": 64,
+   "cin": 4864,
+   "cout": 896
+  },
+  {
+   "name": "b15_res2",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b16_ln1",
+   "type": "ln",
+   "token": 64,
+   "chin": 896
+  },
+  {
+   "name": "b16_q",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 896
+  },
+  {
+   "name": "b16_k",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 128
+  },
+  {
+   "name": "b16_v",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 128
+  },
+  {
+   "name": "b16_qb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b16_q",
+   "only": "mx"
+  },
+  {
+   "name": "b16_kb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 128,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b16_k",
+   "only": "mx"
+  },
+  {
+   "name": "b16_vb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 128,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b16_v",
+   "only": "mx"
+  },
+  {
+   "name": "b16_qk",
+   "type": "mvm",
+   "variant": "f2w",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 14,
+   "head_dim": 64
+  },
+  {
+   "name": "b16_sm",
+   "type": "softmax",
+   "token": 64,
+   "heads": 14
+  },
+  {
+   "name": "b16_av",
+   "type": "mvm",
+   "variant": "trp",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 14,
+   "head_dim": 64
+  },
+  {
+   "name": "b16_o",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 896
+  },
+  {
+   "name": "b16_res1",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b16_ln2",
+   "type": "ln",
+   "token": 64,
+   "chin": 896
+  },
+  {
+   "name": "b16_gate",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 4864
+  },
+  {
+   "name": "b16_up",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 4864
+  },
+  {
+   "name": "b16_silu_mul",
+   "type": "elementwise",
+   "op": "silu_mul",
+   "streams": 3,
+   "cin": 4864,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b16_dn",
+   "type": "proj",
+   "token": 64,
+   "cin": 4864,
+   "cout": 896
+  },
+  {
+   "name": "b16_res2",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b17_ln1",
+   "type": "ln",
+   "token": 64,
+   "chin": 896
+  },
+  {
+   "name": "b17_q",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 896
+  },
+  {
+   "name": "b17_k",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 128
+  },
+  {
+   "name": "b17_v",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 128
+  },
+  {
+   "name": "b17_qb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b17_q",
+   "only": "mx"
+  },
+  {
+   "name": "b17_kb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 128,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b17_k",
+   "only": "mx"
+  },
+  {
+   "name": "b17_vb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 128,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b17_v",
+   "only": "mx"
+  },
+  {
+   "name": "b17_qk",
+   "type": "mvm",
+   "variant": "f2w",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 14,
+   "head_dim": 64
+  },
+  {
+   "name": "b17_sm",
+   "type": "softmax",
+   "token": 64,
+   "heads": 14
+  },
+  {
+   "name": "b17_av",
+   "type": "mvm",
+   "variant": "trp",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 14,
+   "head_dim": 64
+  },
+  {
+   "name": "b17_o",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 896
+  },
+  {
+   "name": "b17_res1",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b17_ln2",
+   "type": "ln",
+   "token": 64,
+   "chin": 896
+  },
+  {
+   "name": "b17_gate",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 4864
+  },
+  {
+   "name": "b17_up",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 4864
+  },
+  {
+   "name": "b17_silu_mul",
+   "type": "elementwise",
+   "op": "silu_mul",
+   "streams": 3,
+   "cin": 4864,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b17_dn",
+   "type": "proj",
+   "token": 64,
+   "cin": 4864,
+   "cout": 896
+  },
+  {
+   "name": "b17_res2",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b18_ln1",
+   "type": "ln",
+   "token": 64,
+   "chin": 896
+  },
+  {
+   "name": "b18_q",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 896
+  },
+  {
+   "name": "b18_k",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 128
+  },
+  {
+   "name": "b18_v",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 128
+  },
+  {
+   "name": "b18_qb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b18_q",
+   "only": "mx"
+  },
+  {
+   "name": "b18_kb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 128,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b18_k",
+   "only": "mx"
+  },
+  {
+   "name": "b18_vb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 128,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b18_v",
+   "only": "mx"
+  },
+  {
+   "name": "b18_qk",
+   "type": "mvm",
+   "variant": "f2w",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 14,
+   "head_dim": 64
+  },
+  {
+   "name": "b18_sm",
+   "type": "softmax",
+   "token": 64,
+   "heads": 14
+  },
+  {
+   "name": "b18_av",
+   "type": "mvm",
+   "variant": "trp",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 14,
+   "head_dim": 64
+  },
+  {
+   "name": "b18_o",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 896
+  },
+  {
+   "name": "b18_res1",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b18_ln2",
+   "type": "ln",
+   "token": 64,
+   "chin": 896
+  },
+  {
+   "name": "b18_gate",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 4864
+  },
+  {
+   "name": "b18_up",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 4864
+  },
+  {
+   "name": "b18_silu_mul",
+   "type": "elementwise",
+   "op": "silu_mul",
+   "streams": 3,
+   "cin": 4864,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b18_dn",
+   "type": "proj",
+   "token": 64,
+   "cin": 4864,
+   "cout": 896
+  },
+  {
+   "name": "b18_res2",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b19_ln1",
+   "type": "ln",
+   "token": 64,
+   "chin": 896
+  },
+  {
+   "name": "b19_q",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 896
+  },
+  {
+   "name": "b19_k",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 128
+  },
+  {
+   "name": "b19_v",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 128
+  },
+  {
+   "name": "b19_qb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b19_q",
+   "only": "mx"
+  },
+  {
+   "name": "b19_kb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 128,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b19_k",
+   "only": "mx"
+  },
+  {
+   "name": "b19_vb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 128,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b19_v",
+   "only": "mx"
+  },
+  {
+   "name": "b19_qk",
+   "type": "mvm",
+   "variant": "f2w",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 14,
+   "head_dim": 64
+  },
+  {
+   "name": "b19_sm",
+   "type": "softmax",
+   "token": 64,
+   "heads": 14
+  },
+  {
+   "name": "b19_av",
+   "type": "mvm",
+   "variant": "trp",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 14,
+   "head_dim": 64
+  },
+  {
+   "name": "b19_o",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 896
+  },
+  {
+   "name": "b19_res1",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b19_ln2",
+   "type": "ln",
+   "token": 64,
+   "chin": 896
+  },
+  {
+   "name": "b19_gate",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 4864
+  },
+  {
+   "name": "b19_up",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 4864
+  },
+  {
+   "name": "b19_silu_mul",
+   "type": "elementwise",
+   "op": "silu_mul",
+   "streams": 3,
+   "cin": 4864,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b19_dn",
+   "type": "proj",
+   "token": 64,
+   "cin": 4864,
+   "cout": 896
+  },
+  {
+   "name": "b19_res2",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b20_ln1",
+   "type": "ln",
+   "token": 64,
+   "chin": 896
+  },
+  {
+   "name": "b20_q",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 896
+  },
+  {
+   "name": "b20_k",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 128
+  },
+  {
+   "name": "b20_v",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 128
+  },
+  {
+   "name": "b20_qb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b20_q",
+   "only": "mx"
+  },
+  {
+   "name": "b20_kb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 128,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b20_k",
+   "only": "mx"
+  },
+  {
+   "name": "b20_vb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 128,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b20_v",
+   "only": "mx"
+  },
+  {
+   "name": "b20_qk",
+   "type": "mvm",
+   "variant": "f2w",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 14,
+   "head_dim": 64
+  },
+  {
+   "name": "b20_sm",
+   "type": "softmax",
+   "token": 64,
+   "heads": 14
+  },
+  {
+   "name": "b20_av",
+   "type": "mvm",
+   "variant": "trp",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 14,
+   "head_dim": 64
+  },
+  {
+   "name": "b20_o",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 896
+  },
+  {
+   "name": "b20_res1",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b20_ln2",
+   "type": "ln",
+   "token": 64,
+   "chin": 896
+  },
+  {
+   "name": "b20_gate",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 4864
+  },
+  {
+   "name": "b20_up",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 4864
+  },
+  {
+   "name": "b20_silu_mul",
+   "type": "elementwise",
+   "op": "silu_mul",
+   "streams": 3,
+   "cin": 4864,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b20_dn",
+   "type": "proj",
+   "token": 64,
+   "cin": 4864,
+   "cout": 896
+  },
+  {
+   "name": "b20_res2",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b21_ln1",
+   "type": "ln",
+   "token": 64,
+   "chin": 896
+  },
+  {
+   "name": "b21_q",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 896
+  },
+  {
+   "name": "b21_k",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 128
+  },
+  {
+   "name": "b21_v",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 128
+  },
+  {
+   "name": "b21_qb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b21_q",
+   "only": "mx"
+  },
+  {
+   "name": "b21_kb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 128,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b21_k",
+   "only": "mx"
+  },
+  {
+   "name": "b21_vb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 128,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b21_v",
+   "only": "mx"
+  },
+  {
+   "name": "b21_qk",
+   "type": "mvm",
+   "variant": "f2w",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 14,
+   "head_dim": 64
+  },
+  {
+   "name": "b21_sm",
+   "type": "softmax",
+   "token": 64,
+   "heads": 14
+  },
+  {
+   "name": "b21_av",
+   "type": "mvm",
+   "variant": "trp",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 14,
+   "head_dim": 64
+  },
+  {
+   "name": "b21_o",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 896
+  },
+  {
+   "name": "b21_res1",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b21_ln2",
+   "type": "ln",
+   "token": 64,
+   "chin": 896
+  },
+  {
+   "name": "b21_gate",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 4864
+  },
+  {
+   "name": "b21_up",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 4864
+  },
+  {
+   "name": "b21_silu_mul",
+   "type": "elementwise",
+   "op": "silu_mul",
+   "streams": 3,
+   "cin": 4864,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b21_dn",
+   "type": "proj",
+   "token": 64,
+   "cin": 4864,
+   "cout": 896
+  },
+  {
+   "name": "b21_res2",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b22_ln1",
+   "type": "ln",
+   "token": 64,
+   "chin": 896
+  },
+  {
+   "name": "b22_q",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 896
+  },
+  {
+   "name": "b22_k",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 128
+  },
+  {
+   "name": "b22_v",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 128
+  },
+  {
+   "name": "b22_qb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b22_q",
+   "only": "mx"
+  },
+  {
+   "name": "b22_kb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 128,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b22_k",
+   "only": "mx"
+  },
+  {
+   "name": "b22_vb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 128,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b22_v",
+   "only": "mx"
+  },
+  {
+   "name": "b22_qk",
+   "type": "mvm",
+   "variant": "f2w",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 14,
+   "head_dim": 64
+  },
+  {
+   "name": "b22_sm",
+   "type": "softmax",
+   "token": 64,
+   "heads": 14
+  },
+  {
+   "name": "b22_av",
+   "type": "mvm",
+   "variant": "trp",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 14,
+   "head_dim": 64
+  },
+  {
+   "name": "b22_o",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 896
+  },
+  {
+   "name": "b22_res1",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b22_ln2",
+   "type": "ln",
+   "token": 64,
+   "chin": 896
+  },
+  {
+   "name": "b22_gate",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 4864
+  },
+  {
+   "name": "b22_up",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 4864
+  },
+  {
+   "name": "b22_silu_mul",
+   "type": "elementwise",
+   "op": "silu_mul",
+   "streams": 3,
+   "cin": 4864,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b22_dn",
+   "type": "proj",
+   "token": 64,
+   "cin": 4864,
+   "cout": 896
+  },
+  {
+   "name": "b22_res2",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b23_ln1",
+   "type": "ln",
+   "token": 64,
+   "chin": 896
+  },
+  {
+   "name": "b23_q",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 896
+  },
+  {
+   "name": "b23_k",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 128
+  },
+  {
+   "name": "b23_v",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 128
+  },
+  {
+   "name": "b23_qb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b23_q",
+   "only": "mx"
+  },
+  {
+   "name": "b23_kb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 128,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b23_k",
+   "only": "mx"
+  },
+  {
+   "name": "b23_vb",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 128,
+   "h": 64,
+   "w": 1,
+   "bias_of": "b23_v",
+   "only": "mx"
+  },
+  {
+   "name": "b23_qk",
+   "type": "mvm",
+   "variant": "f2w",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 14,
+   "head_dim": 64
+  },
+  {
+   "name": "b23_sm",
+   "type": "softmax",
+   "token": 64,
+   "heads": 14
+  },
+  {
+   "name": "b23_av",
+   "type": "mvm",
+   "variant": "trp",
+   "token": 64,
+   "width_in": 64,
+   "width_out": 64,
+   "heads": 14,
+   "head_dim": 64
+  },
+  {
+   "name": "b23_o",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 896
+  },
+  {
+   "name": "b23_res1",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b23_ln2",
+   "type": "ln",
+   "token": 64,
+   "chin": 896
+  },
+  {
+   "name": "b23_gate",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 4864
+  },
+  {
+   "name": "b23_up",
+   "type": "proj",
+   "token": 64,
+   "cin": 896,
+   "cout": 4864
+  },
+  {
+   "name": "b23_silu_mul",
+   "type": "elementwise",
+   "op": "silu_mul",
+   "streams": 3,
+   "cin": 4864,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "b23_dn",
+   "type": "proj",
+   "token": 64,
+   "cin": 4864,
+   "cout": 896
+  },
+  {
+   "name": "b23_res2",
+   "type": "elementwise",
+   "op": "add",
+   "streams": 3,
+   "cin": 896,
+   "h": 64,
+   "w": 1
+  },
+  {
+   "name": "ln_f",
+   "type": "ln",
+   "token": 1,
+   "chin": 896
+  },
+  {
+   "name": "lm_head",
+   "type": "proj",
+   "token": 1,
+   "cin": 896,
+   "cout": 151936
+  }
+ ],
+ "source": {
+  "calibration_note": "2026-09-22:attention 补 heads/head_dim 并改成真实 token×token 维度;softmax 补 heads;FFN 激活标 streams=2;补 48 笔残差加(elementwise 双目)。见 docs/DSE-逐算子标定.md",
+  "qkv_note": "2026-12-04:注意力投影原来是一次 896→2688(按多头注意力 3×D 写的),Qwen2.5-0.5B 是 GQA(14 个 Q 头、2 个 KV 头、head_dim 64),固件 acc_qwen.c 的 block_decode 分三次调用 q 896→896、k 896→128、v 896→128;改成照实际的三次调用。verify_calib.py 的 qwen_decode_layers / qwen_mx_layers 本来就是按 GQA 写的。见 docs/DSE-逐算子标定.md §5.4.6",
+  "tok_note": "2026-12-04:为了让「解码每 token」能和板上整 token 比:加了 q/k/v 的 bias 加(只有 MX 固件有、走逐元素引擎,only = mx;2026-12-08 之前 MX 固件 prefill 时是 CPU 加,DSE 只在解码时算它)、silu·mul 按一次双输入的 op(op = silu_mul)、ln_f 和 lm_head(只对最后一个 token,token = 1)、CPU 每 token 常数(cpu_per_token)。见 docs/DSE-逐算子标定.md §5.4.7"
+ },
+ "cpu_per_token": {
+  "_doc": "解码一个 token 时 CPU 上的活(不在层表里,DSE 的「解码」把它加上,报告里单列)。板上测时版固件的计数器:总数减去加速器那几行(投影 / 注意力轮询 / RMSNorm / 逐元素)。按固件分:用到 MX 格式的方案用 mx,否则用 fp16。2026-12-09 起按 -DQKAVSPLIT 直接量的口径(docs/rtl-cleanup/2026-12-09-board-investigations.md §1):注意力那一行是 QKᵀ / softmax / AV 的轮询拍数(不再是 p_mvm 减投影窗口的差值),所以 HW_ARGMAX 在 softmax 引擎上的 26.6 万拍只在这里算一次;MX 固件的投影行是 MX 算子本身(CAL_MX_CALL = 310),q / k / v 偏置加前后的 cache 刷写和写寄存器在这里。",
+  "mx": {
+   "cycles": 2697446,
+   "what": "总数 19,275,100 − MX 算子本身(注意力投影 1,457,847 + FFN 10,191,253 + lm_head 4,406,568)− 注意力轮询 381,660 − 逐元素 55,097 − RMSNorm 85,229;含 RoPE、argmax(连同 softmax 引擎上的 26.6 万拍)、嵌入、KV 写回、cache 刷写、偏置加前后的刷写",
+   "what_en": "total 19,275,100 - MX op itself (attention proj 1,457,847 + FFN 10,191,253 + lm_head 4,406,568) - attention polls 381,660 - element-wise 55,097 - RMSNorm 85,229; covers RoPE, argmax (incl. its 266k cycles on the softmax engine), embedding, KV write-back, cache flushes, the flushes around the bias adds",
+   "source": "zcu102_llm_mx_pso.bit(交付 8 行)+ acc_qwen -DMXW -DPROF 对照测时版,7 个 token 里总数居中的那一个(gen id=279),formal/board/data-2026-12-09/board_inv/i1_qwen_mx_prof_ctrl_llm_mx_pso.txt;MX 算子本身 = 窗口 − 同一位置 -DQKAVSPLIT 量出的窗口内不进 p_mvm 的时间(109,408 / 7,568 / 58),注意力轮询出自 i1_qwen_mx_qkav_llm_mx_pso.txt(qkav_split.py)"
+  },
+  "fp16": {
+   "cycles": 2659500,
+   "what": "总数 39,970,948 − 三个投影窗口 − 注意力轮询 383,013 − 逐元素 − RMSNorm;含 RoPE、argmax(连同 softmax 引擎上的 26.6 万拍)、嵌入、KV 写回、cache 刷写",
+   "what_en": "total 39,970,948 - the three projection windows - attention polls 383,013 - element-wise - RMSNorm; covers RoPE, argmax (incl. its 266k cycles on the softmax engine), embedding, KV write-back, cache flushes",
+   "source": "zcu102_llm_pso.bit + acc_qwen -DPROF 对照测时版,7 个 token 里总数居中的那一个,formal/board/data-2026-12-09/board_inv/i1_qwen_fp16_prof_ctrl_llm_pso.txt;注意力轮询出自 i1_qwen_fp16_qkav_llm_pso.txt(qkav_split.py)"
+  }
+ },
+ "cpu_prefill": {
+  "_doc": "预填充(首 token)时 CPU 上的活,同 gpt2_small.json 的 cpu_prefill。计数从 sdk/baremetal/examples/acc_qwen.c 数出来(L = 24、D = 896、NH = 14、NKV = 2、HD = 64、KVD = 128,交付宏 -DKV_CACHE -DKT_CACHE -DROPE_TAB -DHW_RMS -DHW_SILU -DMULTITILE),单价全部来自 GPT-2 固件的计数器和 GPT-2 MX 的首 token(dse.CAL_CPU_UNIT)—— Qwen 的首 token 没有参与定任何一个数。",
+  "fp16": {
+   "per_token": {
+    "hmove": 31616,
+    "word": 13184,
+    "bias_ch": 24
+   },
+   "per_call": {
+    "wb": 2092,
+    "hmove": 896
+   },
+   "pad_heads": 336,
+   "what": "每个提示 token:attention() 每个 Q 头 arrange_kT(GQA 也按 14 个 Q 头各排一遍,24 × 14 × 64 = 21,504)、scale8_feat(24 × 128 = 3,072)、g_kv_prefill 写 K / V 缓存(24 × 128 × 2 = 6,144)、token_embed(896)→ hmove 31,616;RoPE 的 rotate_half 字宽搬运(24 × 16 头 × 32 = 12,288 字)、ROPE_TAB 的预填充表每次请求重铺一次(56 组 × 8 字 × 2 = 896 字) → word 13,184;set_bias_ch 每层一次 = 24。每次预填充:cache_wb 2,092 次(每层 87:注意力每头 5 次 × 14 + 1,其余 16)、取最后一个 token 896 个 hmove;prefill_pad 每层每头补 T × (⌈T/16⌉·16 − T) 个 FP16(pad_heads = 24 × 14)",
+   "what_en": "per prompt token: arrange_kT per Q head inside attention() (GQA still re-arranges per each of the 14 Q heads, 24 x 14 x 64 = 21,504), scale8_feat (24 x 128 = 3,072), the g_kv_prefill K / V stash (24 x 128 x 2 = 6,144), token_embed (896) -> 31,616 hmoves; RoPE rotate_half word moves (24 x 16 heads x 32 = 12,288 words) and the ROPE_TAB prefill table re-tiled once per request (56 groups x 8 words x 2 = 896 words) -> 13,184 words; set_bias_ch once per layer = 24. Per prefill: 2,092 cache_wb calls (87 per layer: 5 per head x 14 + 1 in attention, 16 elsewhere), 896 hmoves for the last token; prefill_pad writes T x (ceil(T/16)*16 - T) FP16 per head per layer (pad_heads = 24 x 14)",
+   "source": "acc_qwen.c block() / attention() / apply_rope(ROPE_TAB)/ token_embed / forward_next(没有 -DPROF 的预填充计数器,计数是读源码数的)"
+  },
+  "mx": {
+   "per_token": {
+    "hmove": 31616,
+    "word": 13184,
+    "elem_call": 72,
+    "elem_grp": 1728
+   },
+   "per_call": {
+    "wb": 2236,
+    "hmove": 896
+   },
+   "pad_heads": 336,
+   "what": "每个提示 token:attention() 每个 Q 头 arrange_kT(GQA 也按 14 个 Q 头各排一遍,24 × 14 × 64 = 21,504)、scale8_feat(24 × 128 = 3,072)、g_kv_prefill 写 K / V 缓存(24 × 128 × 2 = 6,144)、token_embed(896)→ hmove 31,616;RoPE 的 rotate_half 字宽搬运(24 × 16 头 × 32 = 12,288 字)、ROPE_TAB 的预填充表每次请求重铺一次(56 组 × 8 字 × 2 = 896 字)→ word 13,184;2026-12-17 起 q / k / v 偏置由 mx_proj_bias 加(MX 输出按 token 主序进 A_PART,逐元素引擎每个 token 一次):每 token 每层 3 次 × 24 = 72 次(elem_call),(56 + 8 + 8) × 24 = 1,728 个 1 拍通道片(elem_grp);CPU 不再铺偏置(原来 13,824 字)。每次预填充:cache_wb 2,236 次(每层 93:q / k / v 投影前后比 FP16 多 6)、最后一个 token 896 个 hmove;prefill_pad 同 fp16。",
+   "what_en": "per prompt token: arrange_kT per Q head inside attention() (GQA still re-arranges per each of the 14 Q heads, 24 x 14 x 64 = 21,504), scale8_feat (24 x 128 = 3,072), the g_kv_prefill K / V stash (24 x 128 x 2 = 6,144), token_embed (896) -> 31,616 hmoves; RoPE rotate_half word moves (24 x 16 heads x 32 = 12,288 words) and the ROPE_TAB prefill table re-tiled once per request (56 groups x 8 words x 2 = 896 words) -> 13,184 words; since 2026-12-17 the q / k / v biases are added by mx_proj_bias (MX output token-major into A_PART, one element-wise call per token): 3 calls per token per layer x 24 = 72 (elem_call), (56 + 8 + 8) x 24 = 1,728 one-beat channel slices (elem_grp); the CPU no longer tiles the bias (was 13,824 words). Per prefill: 2,236 cache_wb calls (93 per layer: 6 more around the q / k / v projections than FP16), 896 hmoves for the last token; prefill_pad as fp16",
+   "source": "acc_qwen.c(-DMXW,SEP_BIAS_EMBED)mx_proj_bias / block()(2026-12-17 起);没有 -DPROF 的预填充计数器,计数是读源码数的"
+  }
+ }
+}

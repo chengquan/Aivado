@@ -1,0 +1,31 @@
+{
+  "name": "vgg16-cifar100",
+  "port": "COM12",
+  "baud": 1000000,
+  "bit": "fpga/zcu102_psddr/zcu102_cnn_pso_p64w4.bit",
+  "bit_build": "cd fpga/zcu102_psddr && vivado -mode batch -source build_cnn_pso_p64w4.tcl   (几档并行时:powershell -File fpga/zcu102_psddr/run_cnn_ps.ps1 -Cfg p64w4 -Plat only,bit 出在 cnn_pso_p64w4/ 子目录里;64×32、1 MB、INT4 权重 CONV_WT_FMT_SET=16'h0001、卷积权重装载 256 位 = 交付的 p64w4rd512 去掉 ACC_CONV_WT_RD512 / CONV_HP23)",
+  "prog": "sdk/baremetal/build/acc_vgg16_pc_t64_w4_n130.bin",
+  "go": "0x80000000",
+  "until": "VGG-PC feat",
+  "cap_sec": 240,
+  "selftest": true,
+  "loads": [
+    {
+      "tag": "blob",
+      "file": "models/vgg16_pc_t64_w4.bin",
+      "addr": "0x81000000",
+      "skippable": true
+    }
+  ],
+  "golden": "VGG-PC feat byte-exact: 130/130 -> PASS (includes img124): 前 130 张图的 512 维卷积特征 == W4A8 模型的整数 golden(打包时写进 blob)",
+  "expect": [
+    "VGG-PC feat byte-exact: 130/130  ->  PASS"
+  ],
+  "firmware_build": "bash sdk/baremetal/build_qwen.sh acc_vgg16_pc_t64 '-DNRUN=130 -DWT_CACHE_BYTES=1048576 -DC8_WTDW=4' acc_vgg16_pc_t64_w4_n130   (MUST build in WSL;-DC8_WTDW=4 让每个输出组的权重字节减半,并拒绝 header 第 4 个字不是 4 的 blob)",
+  "firmware_md5": "f7c3b4abec0102a99e6e748d18a40b2b",
+  "bit_program": "xsct fpga/zcu102_psddr/board/boot_ps_program.tcl fpga/zcu102_psddr/zcu102_cnn_pso_p64w4.bit",
+  "blob_build": "WSL, models/: W4=1 python3 vgg16_pc_ptq.py 10000 (GPTQ INT4 逐通道权重,256 张 CIFAR-100 训练图标定,写 vgg16_pc_w4.npz;打印 10k 测试集上的整数 top-1) && CKIMG=124 python3 pack_vgg16_pc_t64.py vgg16_pc_w4.npz vgg16_pc_t64_w4.bin   (20,882,048 字节,md5 88f8c04ef7f59b101b15deb1a2c34f7a;TIN=64 布局,和 t32 的 blob 不可互换。CKIMG=124 是固件逐层定位用的那张图,INT8 那份交付的 blob 是按 CKIMG=0 打的,所以它的板上日志里 L* conv 是 MISS,不影响判据)",
+  "verified": "pending-rebuild(DSE 排序实验的研究 bit,docs/重建清单-2026-12-09.md「排序实验」):还没建、没上板;建好后填 bit_md5,按 fpga/zcu102_psddr/board/run_all_manifests.ps1 -Ranking 上板。",
+  "note": "**不是交付件**:DSE 硬件排序实验(改进清单第 53 条,2026-12-10 定的是完整档;docs/rtl-cleanup/2026-12-10-dse-validation.md §8)的研究清单。板上那一步的名字、DSE 事先登记的预测见 models/dse_validation_prereg.json 的 ranking 段。和交付的 vgg16.json 只差 bit:卷积权重装载 256 位(DSE 对 VGG-16 排第 6,估 517,836 拍 / 张;和交付那颗(第 2,406,092)比的就是卷积 512 装载的收益)。固件、权重包、装载地址、判据全同;排序实验跑的是测时版固件(--prog,md5 见 run_all_manifests.ps1),512 / 256 KB 两档缓存用同一颗 bit + 按那一档切批的固件模拟(硬件只提供容量,DSE 的缓存档就是按切批算的)。",
+  "bit_md5": ""
+}

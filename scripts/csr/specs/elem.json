@@ -1,0 +1,52 @@
+{
+  "spec": "aivado-csr/1",
+  "op": "elem",
+  "version": 2,
+  "rtl_dir": "src/operator/ops/elem",
+  "start_guard": "n 不为 0 且不超过 1,048,560(组数 ⌈n/16⌉ 要放得进 16 位);rows、t 不为 0(为 0 时「x − 1」绕成计数器的最大值:那一层循环走满位宽才结束、地址越过缓冲区,或者一直收不了尾)",
+  "desc": "逐元素运算(FP16):rows 行 × 每行 t 个 token × n 个通道,输出 = A op B。运算种类由子功能号选;寄存器按矩阵口径(CSR v2)。",
+  "subfuncs": [
+    {"code": 0, "name": "add", "desc": "A + B"},
+    {"code": 1, "name": "sub", "desc": "A - B"},
+    {"code": 2, "name": "mul", "desc": "A x B"},
+    {"code": 3, "name": "act_mul", "desc": "lut(A) x B(查表 = SiLU);定义 ELEM_GELU 时表换成 GELU 且输出只是 lut(A)"},
+    {"code": 4, "name": "adaln", "desc": "A x (1 + s) + t(ELEM_VLA)"},
+    {"code": 5, "name": "gate_res", "desc": "A + B x s(ELEM_VLA)"},
+    {"code": 6, "name": "relu", "desc": "ReLU(A)(ELEM_VLA)"},
+    {"code": 7, "name": "scale1p", "desc": "A x (1 + B)(ELEM_VLA)"}
+  ],
+  "fmt_set": {"act": ["FP16"], "wt": ["FP16"], "out": ["FP16"]},
+  "groups": {
+    "addr": [
+      {"name": "a_base", "index": 0, "desc": "A 的首地址;A、B、输出都排成 [⌈n/16⌉ 组][rows 行][t 个 token][16 路] FP16",
+       "fields": [{"name": "a_base", "lsb": 0, "width": 32, "legacy": {"name": "A_feature_in_base_addr", "reg": 3, "lsb": 0, "where": "Elementwise 窗口(128+)"}}]},
+      {"name": "b_base", "index": 1, "desc": "B 的首地址(和 A 同一套步长)",
+       "fields": [{"name": "b_base", "lsb": 0, "width": 32, "legacy": {"name": "B_feature_in_base_addr", "reg": 12, "lsb": 0, "where": "Elementwise 窗口(128+)"}}]},
+      {"name": "out_base", "index": 2, "desc": "输出首地址",
+       "fields": [{"name": "out_base", "lsb": 0, "width": 32, "legacy": {"name": "feature_out_base_addr", "reg": 6, "lsb": 0, "where": "Elementwise 窗口(128+)"}}]},
+      {"name": "in_gstride", "index": 3, "desc": "A、B 相邻通道组的字节距离(紧排时 = rows × t × 32)",
+       "fields": [{"name": "in_gstride", "lsb": 0, "width": 32, "v1": "`in_surface_stride`", "legacy": {"name": "feature_in_surface_stride", "reg": 4, "lsb": 0, "where": "Elementwise 窗口(128+)"}}]},
+      {"name": "in_rstride", "index": 4, "desc": "A、B 相邻两行的字节距离(紧排时 = t × 32;rows = 1 时不用)",
+       "fields": [{"name": "in_rstride", "lsb": 0, "width": 32, "v1": "`in_line_stride`", "legacy": {"name": "feature_in_line_stride", "reg": 5, "lsb": 0, "where": "Elementwise 窗口(128+)"}}]},
+      {"name": "out_gstride", "index": 5, "desc": "输出相邻通道组的字节距离",
+       "fields": [{"name": "out_gstride", "lsb": 0, "width": 32, "v1": "`out_surface_stride`", "legacy": {"name": "feature_out_surface_stride", "reg": 7, "lsb": 0, "where": "Elementwise 窗口(128+)"}}]},
+      {"name": "out_rstride", "index": 6, "desc": "输出相邻两行的字节距离",
+       "fields": [{"name": "out_rstride", "lsb": 0, "width": 32, "v1": "`out_line_stride`", "legacy": {"name": "feature_out_line_stride", "reg": 8, "lsb": 0, "where": "Elementwise 窗口(128+)"}}]}
+    ],
+    "shape": [
+      {"name": "n", "index": 0, "desc": "通道数(元素个数,20 位:最多 1,048,560 个 = 65535 组;Qwen 的 lm_head 一次 151,936 个);组数 ⌈n/16⌉ 由硬件算",
+       "fields": [{"name": "n", "lsb": 0, "width": 20, "v1": "`ch_div_tout` × 16", "legacy": {"name": "CHin_div_Tout", "reg": 9, "lsb": 0, "scale": 16, "where": "Elementwise 窗口(128+)"}}]},
+      {"name": "rows", "index": 1, "desc": "行数(transformer 里一律 1)",
+       "fields": [{"name": "rows", "lsb": 0, "width": 16, "v1": "`hin`", "legacy": {"name": "Hin", "reg": 10, "lsb": 0, "where": "Elementwise 窗口(128+)"}}]},
+      {"name": "t", "index": 2, "desc": "每行的 token 数",
+       "fields": [{"name": "t", "lsb": 0, "width": 16, "v1": "`win`", "legacy": {"name": "Win", "reg": 11, "lsb": 0, "where": "Elementwise 窗口(128+)"}}]}
+    ],
+    "mode": [
+      {"name": "bcast", "index": 0, "desc": "广播标量(子功能 4 / 5 / 7)",
+       "fields": [
+         {"name": "bc_s", "lsb": 0, "width": 16, "desc": "s(FP16)", "legacy": {"name": "bc_s_scalar", "reg": 15, "lsb": 0, "where": "Elementwise 窗口(128+)"}},
+         {"name": "bc_t", "lsb": 16, "width": 16, "desc": "t(FP16)", "legacy": {"name": "bc_t_scalar", "reg": 15, "lsb": 16, "where": "Elementwise 窗口(128+)"}}
+       ]}
+    ]
+  }
+}

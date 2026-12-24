@@ -1,0 +1,6 @@
+cnn_t32          rc=0    8.6 min OK jobs=1
+cnn_t32_dw       rc=0   10.1 min OK jobs=1
+cnn_t64          rc=0   13.3 min OK jobs=1
+llm_t16          rc=0   12.2 min OK jobs=1
+flat_all         rc=0   10.7 min OK jobs=1
+llm_t16_notout   rc=0   11.8 min OK jobs=1

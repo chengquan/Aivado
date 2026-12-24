@@ -1,0 +1,39 @@
+{
+  "name": "qwen2.5-0.5b",
+  "port": "COM12",
+  "baud": 1000000,
+  "bit": "fpga/zcu102_psddr/zcu102_llm_pso.bit",
+  "bit_md5": "46f90ad4e8f3d19f6838c4b39aa6c3d2",
+  "bit_build": "cd fpga/zcu102_psddr && vivado -mode batch -source build_llm_pso.tcl   (几档并行时:powershell -File fpga/zcu102_psddr/run_cnn_ps.ps1 -Cfg llm,bit 出在 llm_pso/ 子目录里)",
+  "prog": "sdk/baremetal/build/acc_qwen.bin",
+  "go": "0x80000000",
+  "until": "Qwen done",
+  "cap_sec": 900,
+  "selftest": false,
+  "loads": [
+    {
+      "tag": "weights",
+      "file": "models/qwen_hw.bin",
+      "addr": "0xC0000000",
+      "skippable": true
+    }
+  ],
+  "first_time": "Weights (qwen_hw.bin, 943MB) load ONCE and then persist across bit/ELF swaps -- afterwards always deploy with --skip-weights. Preferred: SD fast-load, `xsct fpga/zcu102_psddr/board/load_sd_any.tcl qwen` (~2 min); it also programs the matching bit. It checks the copier's full-byte sum32 against ed54fa9d (== `python fpga/zcu102_psddr/board/blob_sum.py models/qwen_hw.bin`) and refuses to program the bit on a mismatch. Equivalent but slower: full JTAG, `xsct fpga/zcu102_psddr/board/load_jtag_any.tcl qwen` (~78 min). Both paths were board-verified to the same golden on 2026-09-06.",
+  "golden": "8 first tokens: 12095, 13, 1084, 374, 279, 7772, 3283, 304  (\" Paris. It is the largest city in\")",
+  "expect": [
+    "gen id=12095 ",
+    "gen id=13 ",
+    "gen id=1084 ",
+    "gen id=374 ",
+    "gen id=279 ",
+    "gen id=7772 ",
+    "gen id=3283 ",
+    "gen id=304 "
+  ],
+  "firmware_build": "python3 models/gen_llm_firmware.py models/fw_specs/llm/acc_qwen.json && bash sdk/baremetal/build_qwen.sh acc_qwen '-DINVAL_FENCE -DBOARD -DMULTITILE -DHW_RMS -DKV_CACHE -DKT_CACHE -DNO_SETTLE -DHW_ARGMAX -DHW_SILU -DROPE_TAB'   (WSL 里编;宏就是 build_qwen.sh 不给宏时的那一组,现在由生成器按 DSE 映射写明。加 -DELEM_SLICED 是 2026-12-05 之前的逐元素调用形状,重编得回原来的 51a43e6a)",
+  "firmware_md5": "8fa7dd0149393586ae3da9075f6afa18",
+  "firmware_md5_note": "★2026-12-08:首 token 之后多打一行 [TTFT_RAW cycles=N](片上 raw mcycle)(新 md5 见 firmware_md5);寄存器写入逐行标注是纯注释,不影响二进制。这份固件还没上板(和 CSR v2 的 bit 一起上)。★md5 = 用本清单 firmware_build 那条命令、在 2026-09-22 的工具链(WSL + xPack riscv-none-elf-gcc 14.2.0-3)下重编出来的值,每一个都当天在板上验过(见 verified)。⚠ 换工具链或改 sdk/baremetal/link.ld 都会改变 md5(2026-09-22 就因为 ISA28 往公用 link.ld 加了 .text 8B 对齐,让 deit/gpt2 等的 md5 集体漂移,见踩坑总账 §9.28)。 2026-12-09(DSE 定稿,改进清单第 38 条):模板 qwen2_decoder.c.tmpl 的 CYC_PER_MS 缺省 50000 → 100000(交付 bit 都是 100 MHz,串口印的 prefill / decode 毫秒数以前是实际的 2 倍;TTFT_RAW 等原始拍数不变),固件重新生成,固件换了(旧的是 85e250ec,新的见 firmware_md5)(只差这一个常数:同一棵树换回旧模板重编,6 份 Qwen 清单都重现旧 md5)。新固件还没上板,和统一重建后的 bit 一起验。",
+  "bit_program": "xsct fpga/zcu102_psddr/board/load_sd_any.tcl qwen   (同时灌权重 + 烧匹配的 bit,自动比对 sum32)",
+  "verified": "2026-12-18 板验(2026-12-10 批重建的 bit llm_pso,post-route WNS +0.308 ns,md5 = bit_md5 字段;firmware_md5 那份固件;rebuild 工作树的 run_all_manifests.ps1 跑,日志 formal/board/data-2026-12-18/paper7/board_qwen05b.txt):8 个 token 与 golden 相同(verdict PASS);主机墙钟 0.397 s/token,片上 TTFT 57,419,570 拍 = 574.2 ms。片上每 token 解码拍数是 12-17 用同一份源码加 -DTOKCYC 量的:39,754,605 拍 = 397.5 ms(论文表 V 脚注里 FP16 的数;formal/board/data-2026-12-17/supp/board_S_qwen_fp16_tokcyc.txt)。bit_md5 这次从 12-07 那颗换成重建的这颗。 之前的记录:2026-12-07 板验(从 6f5128f4 重建的 bit:CPU 缓存维护两处修复 + C3 / C4 / C5,post-route WNS +0.153 ns;firmware_md5 那份固件;fpga/zcu102_psddr/board/run_all_manifests.ps1 跑,日志 formal/board/data-2026-12-07/cachefix/,记录 docs/rtl-cleanup/2026-12-07-cache-fix.md):8 token 与 golden 相同(SD),0.397 s/token,首 token 0.705 s(verdict PASS)。下面是上一颗 bit(B5-CNN 时从 0a148c5f 建的那颗,已归档,不在仓库里)的板验:2026-12-06 refactor-b5 的 CNN 一侧板验(B5b 两套卷积合成一个参数化骨架、B5c 公共读写 DMA、B5e 池化换公共 MCIF、GPT-2 去掉 prefill_pad;从最终 head 0a148c5f 重建的纯 PS bit zcu102_llm_pso.bit,post-route WNS +0.154 ns;firmware_md5 那份固件):SD 拷贝 sum32 ed54fa9d,8 个 token 全对;0.398 s/token,首 token 0.692 s(verdict PASS)。",
+  "note": "2026-12-05 起默认交付的是**纯 PS 平台**这颗(zcu102_llm_pso.bit):板上不用 PL DDR4,SoC 的全部 DRAM 地址都经 S_AXI_HP0 进 PS-DDR(0x8000_0000.. → PS 0x4000_0000..,0xC000_0000.. → PS 0x0..)。固件、权重、SD 拷贝程序都不变(权重仍在 PS 0x0);混合平台那颗(zcu102_llm_soc100_clean.bit)2026-12-09 随混合平台删了。记录:docs/PS-DDR统一-CNN迁移.md。以下是之前写的说明:  2026-09-06 board A/B, same firmware and weights, only the bit differs: plain zcu102_qwen_from_src.bit 0.472 s/tok (2.12 tok/s); zcu102_llm_from_src_mo.bit 0.403 s/tok (2.48 tok/s, +14.6%) -- the latter reproduces the published 401 ms/tok (2.49). Tokens identical on both. Wall clock is authoritative; the firmware's printed 'decode=NNNms' uses a 25/50MHz CYC_PER_MS label and reads high.  2026-10-01: the delivered LLM bit switched to zcu102_llm_soc100_clean.bit (slow-corner WNS +0.065 / 0 failing endpoints, was -1.391 / 1664). Board A/B in one session: Qwen golden 8/8, 0.404 vs 0.403 s/tok -- unchanged. Zero RTL change; cost is CLB registers +12.3%. See 踩坑总账 section 9.60."
+}

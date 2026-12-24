@@ -1,0 +1,42 @@
+{
+  "name": "qwen2.5-0.5b-base",
+  "port": "COM12",
+  "baud": 1000000,
+  "bit": "fpga/zcu102_psddr/zcu102_llm_pso.bit",
+  "bit_md5": "46f90ad4e8f3d19f6838c4b39aa6c3d2",
+  "bit_build": "cd fpga/zcu102_psddr && vivado -mode batch -source build_llm_pso.tcl   (几档并行时:powershell -File fpga/zcu102_psddr/run_cnn_ps.ps1 -Cfg llm,bit 出在 llm_pso/ 子目录里)",
+  "prog": "sdk/baremetal/build/acc_qwen_qwen05b_base.bin",
+  "go": "0x80000000",
+  "until": "Qwen done",
+  "cap_sec": 900,
+  "selftest": false,
+  "loads": [
+    {
+      "tag": "weights",
+      "file": "models/qwen05b_base_hw.bin",
+      "addr": "0xC0000000",
+      "skippable": true
+    }
+  ],
+  "first_time": "权重(models/qwen05b_base_hw.bin,943 MB)要先灌进 PS-DDR,之后跨 bit / 固件一直在,以后 deploy 都加 --skip-weights。两条路(都顺带烧 bit):① SD 卡(约 2 分钟):SD 卡根目录放 models/qwen05b_base_hw.bin、文件名用 qwen_bs.bin(11 个字符,和 qwen_hw.bin 并存),再 `xsct fpga/zcu102_psddr/board/load_sd_any.tcl qwenbase`(核对本包的 sum32 dfd018da 和大小);② JTAG(约 78 分钟,不用 SD 卡):`AIVADO_BLOB=models/qwen05b_base_hw.bin xsct fpga/zcu102_psddr/board/load_jtag_any.tcl qwen`(从这个文件本身取 4 个字回读比对)。sum32 可以复算:python fpga/zcu102_psddr/board/blob_sum.py models/qwen05b_base_hw.bin。也可以不加 --skip-weights 让 deploy 走串口灌(1 Mbaud 下约 2.7 小时)。",
+  "golden": "gen ids 12095,13,1084,374,279,7772,3283,304 (prompt 'The capital of France is', 8 greedy tokens; == FP32 numpy reference qwen_ref.py on this checkpoint)",
+  "expect": [
+    "gen id=12095 ",
+    "gen id=13 ",
+    "gen id=1084 ",
+    "gen id=374 ",
+    "gen id=279 ",
+    "gen id=7772 ",
+    "gen id=3283 ",
+    "gen id=304 "
+  ],
+  "firmware_build": "python3 models/gen_llm_firmware.py models/fw_specs/llm/acc_qwen.json && bash sdk/baremetal/build_qwen.sh acc_qwen '-DINVAL_FENCE -DBOARD -DMULTITILE -DHW_RMS -DKV_CACHE -DKT_CACHE -DNO_SETTLE -DHW_ARGMAX -DHW_SILU -DROPE_TAB -DQWEN_LAYOUT=qwen_layout_qwen05b_base.h' acc_qwen_qwen05b_base   (WSL 里编;要先有 sdk/baremetal/examples/qwen_layout_qwen05b_base.h(aivado new 生成))",
+  "firmware_md5": "db2ab76ae66c1fa474fb4b9638cc3511",
+  "firmware_md5_note": "★2026-12-08:首 token 之后多打一行 [TTFT_RAW cycles=N](片上 raw mcycle)(新 md5 见 firmware_md5);寄存器写入逐行标注是纯注释,不影响二进制。这份固件还没上板(和 CSR v2 的 bit 一起上)。用 firmware_build 那条命令编出来的值(aivado new,riscv-none-elf-gcc (xPack GNU RISC-V Embedded GCC x86_64) 14.2.0)。源码就是交付的 acc_qwen.c,只换了布局头文件。2026-12-02 上板验过(见 verified)。 2026-12-09(DSE 定稿,改进清单第 38 条):模板 qwen2_decoder.c.tmpl 的 CYC_PER_MS 缺省 50000 → 100000(交付 bit 都是 100 MHz,串口印的 prefill / decode 毫秒数以前是实际的 2 倍;TTFT_RAW 等原始拍数不变),固件重新生成,固件换了(旧的是 413e2d38,新的见 firmware_md5)(只差这一个常数:同一棵树换回旧模板重编,6 份 Qwen 清单都重现旧 md5)。新固件还没上板,和统一重建后的 bit 一起验。",
+  "bit_program": "xsct fpga/zcu102_psddr/board/load_sd_any.tcl qwenbase   (从 SD 卡的 qwen_bs.bin 灌权重 + 核对 sum32 + 烧 bit,约 2 分钟;卡上没有这份文件时用 JTAG:AIVADO_BLOB=models/qwen05b_base_hw.bin xsct fpga/zcu102_psddr/board/load_jtag_any.tcl qwen,约 72 分钟)",
+  "blob_build": "TS_INT4=0 python models/pack_qwen.py <HF 目录>/Qwen2.5-0.5B/model.safetensors models/qwen05b_base_hw.bin <HF 目录>/Qwen2.5-0.5B/config.json   (<HF 目录> = 下载 Hugging Face 的 Qwen/Qwen2.5-0.5B 放的地方;等价于 python aivado.py new qwen2 <HF 目录>/Qwen2.5-0.5B --name qwen05b_base)",
+  "blob_sum32": "dfd018da",
+  "verified": "bit_md5 在 2026-12-18 换成 2026-12-10 批重建的这颗(同一颗 bit 上 qwen05b 当天板验 PASS,见那份清单);本清单自己在重建的 bit 上没有重跑。 之前的记录:2026-12-07 板验(从 6f5128f4 重建的 bit:CPU 缓存维护两处修复 + C3 / C4 / C5,post-route WNS +0.153 ns;firmware_md5 那份固件;fpga/zcu102_psddr/board/run_all_manifests.ps1 跑,日志 formal/board/data-2026-12-07/cachefix/,记录 docs/rtl-cleanup/2026-12-07-cache-fix.md):8 token 与 golden 相同(SD),0.398 s/token,首 token 0.699 s(verdict PASS)。下面是上一颗 bit(B5-CNN 时从 0a148c5f 建的那颗,已归档,不在仓库里)的板验:2026-12-06 refactor-b5 的 CNN 一侧板验(B5b 两套卷积合成一个参数化骨架、B5c 公共读写 DMA、B5e 池化换公共 MCIF、GPT-2 去掉 prefill_pad;从最终 head 0a148c5f 重建的纯 PS bit zcu102_llm_pso.bit,post-route WNS +0.154 ns;firmware_md5 那份固件):JTAG 灌本包(4,302 s),8 个 token 全对;0.398 s/token,首 token 0.701 s(verdict PASS)。",
+  "source": "Hugging Face Qwen/Qwen2.5-0.5B(base,不是 Instruct;交付的 qwen05b 就是 Instruct 版)",
+  "note": "2026-12-05 起默认交付的是**纯 PS 平台**这颗(zcu102_llm_pso.bit):板上不用 PL DDR4,SoC 的全部 DRAM 地址都经 S_AXI_HP0 进 PS-DDR(0x8000_0000.. → PS 0x4000_0000..,0xC000_0000.. → PS 0x0..)。固件、权重、SD 拷贝程序都不变(权重仍在 PS 0x0);混合平台那颗(zcu102_llm_soc100_clean.bit)2026-12-09 随混合平台删了。记录:docs/PS-DDR统一-CNN迁移.md。以下是之前写的说明:  由 `aivado new qwen2` 生成:24 层、D=896、14/2 头、FFN=4864、词表 151936。固件、bit 与 qwen05b 相同(只换布局头文件)。提示词固定在 acc_qwen.c 里(\"The capital of France is\",Qwen2 词表编号),固件开头的 banner 仍写 Qwen2.5-0.5B。"
+}

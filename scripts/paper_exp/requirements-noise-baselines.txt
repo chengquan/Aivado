@@ -1,0 +1,10 @@
+# nb_space.py / nb_noise.py: numpy only (plus the repo's own models/dse.py).
+# nb_baselines.py: scikit-learn (GP), pymoo (NSGA-II), optuna (TPE).
+# nb_report.py: matplotlib for the two figures (the report is written without it too).
+# Versions the recorded results were produced with:
+numpy==2.5.5
+scipy==1.18.1
+scikit-learn==1.10.0
+pymoo==0.6.2
+optuna==5.1.0
+matplotlib==3.11.2

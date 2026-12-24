@@ -1,0 +1,32 @@
+{
+  "name": "vgg16-cifar100-int8",
+  "port": "COM12",
+  "baud": 1000000,
+  "bit": "fpga/zcu102_psddr/zcu102_cnn_pso_p64.bit",
+  "bit_md5": "1921761764cc44e1713120e1a317a521",
+  "bit_build": "cd fpga/zcu102_psddr && vivado -mode batch -source build_cnn_pso_p64.tcl   (几档并行时:powershell -File fpga/zcu102_psddr/run_cnn_ps.ps1 -Cfg p64 -Plat only,bit 出在 cnn_pso_p64/ 子目录里)",
+  "prog": "sdk/baremetal/build/acc_vgg16_pc_t64_n130.bin",
+  "go": "0x80000000",
+  "until": "VGG-PC feat",
+  "cap_sec": 240,
+  "selftest": true,
+  "loads": [
+    {
+      "tag": "blob",
+      "file": "models/vgg16_pc_t64.bin",
+      "addr": "0x81000000",
+      "skippable": true
+    }
+  ],
+  "golden": "VGG-PC feat byte-exact: 130/130 -> PASS (includes img124)",
+  "expect": [
+    "VGG-PC feat byte-exact: 130/130  ->  PASS"
+  ],
+  "firmware_build": "bash sdk/baremetal/build_qwen.sh acc_vgg16_pc_t64 '-DNRUN=130 -DWT_CACHE_BYTES=1048576' && cp sdk/baremetal/build/acc_vgg16_pc_t64.bin sdk/baremetal/build/acc_vgg16_pc_t64_n130.bin   (MUST build in WSL)",
+  "firmware_md5": "d0bd768d32774246c14208db8eebdd4f",
+  "firmware_md5_note": "★md5 = 用本清单 firmware_build 那条命令重编出来的值。2026-09-23 起 vgg16 系列改用 `sdk/baremetal/link_lowstack.ld`(栈顶 0x80FFFFF0,压到 blob 起点 0x81000000 之下 —— 修掉「blob 盖住裸机栈」那条隐患,踩坑总账 §9.32),所以这两个 md5 与 2026-09-22 那版不同;**其余 7 个固件一个字节没动**。⚠ 换工具链或改链接脚本都会让 md5 变。 2026-12-01:INT8 卷积超时时把配置错误寄存器(reg 39)打出来,固件重编,md5 随之更新;只改了超时那一条路径,正常运行的输出不变。新 md5 2026-12-02 在硬件分支 hw-fixes 重建的 bit 上上板验证过,结果与 golden 相同(原始输出 formal/board/data-2026-12-02/demos/,记录 docs/archive/全部demo板级验证-2026-12-02.md)。 2026-12-02 又改一次:正常结束时跑完回装载器(sdk/baremetal/bm.h 的 finish_to_loader),板上不用重烧 bit 就能再跑;md5 随之更新。当天在硬件分支的 bit 上烧一次 bit、连着 deploy 两次,两次都与 golden 相同(formal/board/data-2026-12-02/demos/r41ldr_*)。 2026-12-02 晚再改一次:加 -DWT_CACHE_BYTES=1048576。这颗 bit 的片上权重缓存是 1 MB(WT_BUF_LOG2_OVR=23),固件原来按默认 256 KB 切块,每张图多 8.9%(873,002 → 795,492 拍,NRUN=20 的 -DPROF 版实测,docs/性能优化与问题定位-台账.md 第 2 节)。新 md5 在 bits_r41_ace86cf 的这颗 bit 上 deploy:130/130 逐字节通过。 2026-12-05(integ-1205):固件开机横幅由旧项目名改成「==== Aivado …」,只改了这一串字,md5 随之更新;新 md5 当天在 integ-1205 重建的纯 PS bit 上板验(见 verified)。 2026-12-06:sdk/baremetal/bm.h 的 dcache_invalidate() 改成不丢任何行(现有 bit 上 `csrw 0x3a2` 丢的是 CPU 最后碰过的那一行,见 docs/性能优化与问题定位-台账.md §2),固件重编,firmware_md5 随之更新;这一版还没上板,板验待排。",
+  "bit_program": "xsct fpga/zcu102_psddr/board/boot_ps_program.tcl fpga/zcu102_psddr/zcu102_cnn_pso_p64.bit   (FSBL 拉起 PS-DDR,再烧 bit;之后 deploy 经串口把程序和数据写进 PS-DDR)",
+  "verified": "2026-12-07 晚板验(从 2c3289d8 重建的 bit:CSR 的 err 改成只认上升沿;post-route WNS +0.052 ns;firmware_md5 那份固件;fpga/zcu102_psddr/board/run_all_manifests.ps1 跑,日志 formal/board/data-2026-12-07/csrfix_p64/,记录 docs/rtl-cleanup/2026-12-07-cache-fix.md §10):130/130 byte-exact;测时固件 acc_vgg16_pc_t64_hwcnt.bin 837,870 拍 / 张(TCLKRAW 108,923,063 / 130)(verdict PASS)。下面是上一颗 bit(从 6f5128f4 建的那颗,已归档,不在仓库里)的板验:2026-12-07 板验(从 6f5128f4 重建的 bit:CPU 缓存维护两处修复 + C3 / C4 / C5,post-route WNS +0.078 ns;firmware_md5 那份固件;fpga/zcu102_psddr/board/run_all_manifests.ps1 跑,日志 formal/board/data-2026-12-07/cachefix/,记录 docs/rtl-cleanup/2026-12-07-cache-fix.md):feat byte-exact 130/130;同一次上板的 -DHW_CNT 测时版(1 MB 切批)838,154 拍 / 张(verdict PASS)。",
+  "blob_build": "python models/pack_vgg16_pc_t64.py  (TIN=64 layout; not interchangeable with the t32 blob)",
+  "note": "2026-12-09 起是 INT8 对照清单,不再交付:按「每个模型交付容许损失内最快的精度」(top-1 掉不超过 0.5 个点),这个模型交付的是 INT4 权重(GPTQ,激活仍是 INT8)那份 models/deploy/vgg16.json;本清单留着做 INT8 的对照和板上测时基准(同一个模型、同一份固件源码、同样的装载地址),记录 docs/rtl-cleanup/2026-12-09-cnn-w4.md。以下是改名前的说明,原样保留:  2026-12-05 起默认交付的是**纯 PS 平台**这颗(zcu102_cnn_pso_p64.bit,post-route WNS +0.069 ns):板上不用 PL DDR4,SoC 的全部 DRAM 地址都经 S_AXI_HP0 进 PS-DDR(0x8000_0000.. → PS 0x4000_0000..,0xC000_0000.. → PS 0x0..,fpga/zcu102_psddr/fpga_rtl_psonly/axi_router_psonly.v)。固件、装载地址、算子侧宏集都与 PL 版相同,golden 判据也相同;PL DDR4 那颗留在 models/deploy/vgg16_pl.json(2026-12-08 删了:PL 平台已被纯 PS 取代,那份清单的固件和 bit 早已不配套)。记录:docs/PS-DDR统一-CNN迁移.md。以下是 PL 时期写的说明,算子/固件部分照样成立:  PL DDR4 平台版(2026-12-05 之前的交付,留着让旧平台可复现):默认交付 models/deploy/vgg16.json 已换成纯 PS 平台的 zcu102_cnn_pso_p64.bit(同一份固件、同样的装载地址,见 docs/PS-DDR统一-CNN迁移.md)。 VGG 的默认配置 = **DSE 自己搜出来的** Tout=32 / base_Tin=64(+1MB 片上权重缓存),板验 7.95 ms/张(2026-12-02 起的交付固件,1 MB 权重缓存:795,492 拍 / 张;2026-09 时是 8.23 ms;跨图批处理 4.39 ms 是 2026-08 的数,没有重测),特征逐字节 130/130。2026-09-23 起 models/dse_to_build.py 的 build_config 会发出与本 bit 逐字一致的宏集 (CI8_TIN_T64 / TIN_T64 / CI8_ARR_TIN=64 / CI8_ARR_TOUT=32 / WT_BUF_LOG2_OVR=23);在此之前它把 DSE 选的 Tin 覆盖成 Tout,所以一直推荐 32×32 那颗(9.33 ms)。bit 必须带 -DDISABLE_DEPTHWISE:Tin=64 下多挂一个算子会把 WNS 从 +0.003 打到 −1.385(2417 个违例端点),见该 tcl 头注。⚠ blob 是 TIN=64 布局,与 t32 的 blob **不可互换**;段对齐仍须 4KB。32×32 那一档保留在 models/deploy/vgg16_t32.json —— 逐算子标定的板级锚点是在那颗上量的。"
+}
