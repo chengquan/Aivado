@@ -71,6 +71,10 @@ goes with them. Which blob each model needs, at which address, with which build 
 `deploy/<model>.json` — and `deploy/check_manifests.py` verifies those manifests (including
 firmware md5) as part of `check_all.py`.
 
+The packers are converters: they read a public model file that must already be on disk.
+`python models/fetch_originals.py --all` fetches every one of them to where the scripts look and
+checks the SHA-256 (list, sources and sizes: [docs/original-models.md](../docs/original-models.md)).
+
 ⚠ Segment alignment is **4 KB and not optional** for the CNN blobs: a 256-bit conv DMA burst
 crossing a 4 KB page deadlocks the fabric (this is why VGG needs `vgg16_pc_t32_4k.bin`).
 

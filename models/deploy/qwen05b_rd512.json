@@ -19,6 +19,7 @@
     }
   ],
   "first_time": "Weights (qwen_hw.bin, 943MB) load ONCE and then persist across bit/ELF swaps -- afterwards always deploy with --skip-weights. Preferred: SD fast-load, `xsct fpga/zcu102_psddr/board/load_sd_any.tcl qwen` (~2 min); it also programs the matching bit. It checks the copier's full-byte sum32 against ed54fa9d (== `python fpga/zcu102_psddr/board/blob_sum.py models/qwen_hw.bin`) and refuses to program the bit on a mismatch. Equivalent but slower: full JTAG, `xsct fpga/zcu102_psddr/board/load_jtag_any.tcl qwen` (~78 min). Both paths were board-verified to the same golden on 2026-09-06.",
+  "blob_build": "cd models && TS_INT4=0 python3 pack_qwen.py   (reads models/qwen/model.safetensors + config.json, writes qwen_hw.bin: FP16, 989,204,480 bytes, md5 cc36fbfe6650fa8d0e429ad5250c8ed5. Original: python models/fetch_originals.py qwen ; 2026-12-25: run in a fresh tree on the originals fetched by models/fetch_originals.py, byte-identical to the delivered blob)",
   "golden": "8 first tokens: 12095, 13, 1084, 374, 279, 7772, 3283, 304  (\" Paris. It is the largest city in\")",
   "expect": [
     "gen id=12095 ",

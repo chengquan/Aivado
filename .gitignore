@@ -259,6 +259,22 @@ sdk/baremetal/examples/acc_vgg16_pc_t32_diag*.c
 
 # Gemma-3-270m weights + build artifacts (large / derived)
 models/gemma/
+# Qwen2.5-0.5B base (models/fetch_originals.py qwen-base) and other Hugging Face downloads
+models/hf/
+# side files the packers write next to the blobs (regenerated with them, not tracked)
+models/deit_small_mx512_layout.json
+models/deit_small_mx256_layout.json
+models/vit_small_mx512_layout.json
+models/gpt2_mx512_layout.json
+models/qwen05b_base_mx512_layout.json
+models/mobilenetv2_im2col_segs.json
+models/resnet50_gold.json
+models/resnet50_segs.json
+models/resnet50_w4_segs.json
+models/resnet50_t32_gold.json
+models/resnet50_t32_segs.json
+models/resnet50_t32_w4_segs.json
+models/gpt2_mx256_layout.json
 models/gemma_hw.bin
 models/gemma_hw_layout.json
 

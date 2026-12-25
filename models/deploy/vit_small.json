@@ -24,6 +24,7 @@
       "skippable": false
     }
   ],
+  "blob_build": "TS_TOUT=16 python3 models/pack_deit.py models/vit_small_patch16_224.pth models/vit_small_hw16.bin   (45,393,408 bytes, md5 0bb197df9be05f3307ee08552dd2553b; original: python models/fetch_originals.py vit-small ; 2026-12-25: regenerated in a fresh tree from the original fetched by models/fetch_originals.py, byte-identical to the delivered blob)",
   "golden": "top-5 cls = 259,258,852,248,261",
   "expect": [
     "cls=259 logit*100=1099",

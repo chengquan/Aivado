@@ -79,11 +79,13 @@ gives each item's criterion and its negative control. The formal RTL proofs of t
 ```bash
 python aivado.py build gpt2_small --for-deploy --dry-run    # prints what it would run; drop --dry-run to start Vivado
 python aivado.py prepare gpt2_small                          # what is still missing: bitstream / firmware / weights
+python models/fetch_originals.py gpt2_small                  # fetch the public model the weight script reads (--all: every model)
 python aivado.py deploy gpt2_small --check                   # checks the files against the manifest; drop --check to run
 ```
 
 Model weights and bitstreams are not stored in this repository: they are rebuilt with the commands that `prepare`
-prints. The documents are indexed in to bring your own model, start with
+prints. The weight scripts convert public model files; `models/fetch_originals.py` fetches them and checks their
+SHA-256 ([docs/original-models.md](docs/original-models.md)). The documents are indexed in to bring your own model, start with
 [docs/bring-your-own-model.md](docs/bring-your-own-model.md).
 
 ## Scope

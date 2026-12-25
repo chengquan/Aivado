@@ -24,6 +24,7 @@
       "skippable": false
     }
   ],
+  "blob_build": "TS_TOUT=16 python3 models/pack_deit.py models/deit_small_patch16_224.pth models/deit_small_hw16.bin   (45,393,408 bytes, md5 f72001cabd7ae1fe06e27bcbcb4be365; original: python models/fetch_originals.py deit-small ; 2026-12-25: regenerated in a fresh tree from the original fetched by models/fetch_originals.py, byte-identical to the delivered blob)",
   "golden": "top-1 cls=258 logit 8.76",
   "expect": [
     "cls=258 logit*100=876",

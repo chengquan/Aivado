@@ -216,7 +216,8 @@ def check(man_path, prog_override=None):
         ok = bool(f) and os.path.isfile(_abs(f))
         items.append({"kind": "load", "tag": ld.get("tag", "?"), "path": f, "state": "ok" if ok else "missing",
                       "need": "skippable" if ld.get("skippable") else "required",
-                      "detail": _size(_abs(f)) if ok else "", "how": m.get("blob_build") or m.get("first_time")})
+                      "detail": _size(_abs(f)) if ok else "", "how": m.get("blob_build") or m.get("first_time"),
+                      "first": m.get("first_time") if m.get("blob_build") else None})
     return m, items
 
 
@@ -302,6 +303,12 @@ def report(name, man_path, prog_override=None, cap=None):
             else:
                 print(T("        没有它跑不了。生成:", "        deploy cannot run without it. Generate with:"))
         print("          %s" % (it["how"] or T("(清单里没有记生成办法)", "(the manifest does not record how to generate it)")))
+        if it["kind"] == "load" and it["state"] == "missing" and it.get("first"):
+            print(T("          第一次怎么灌:%s", "          loading it the first time: %s") % it["first"])
+        if it["kind"] == "load" and it["state"] == "missing" and _originals(name):
+            print(T("          生成脚本读的原始模型先取到位:python models/fetch_originals.py %s   (取 %s;地址和校验值见 docs/original-models.md)",
+                    "          fetch the original model the script reads first: python models/fetch_originals.py %s   "
+                    "(fetches %s; sources and checksums: docs/original-models.md)") % (name, ", ".join(_originals(name))))
         if it["kind"] == "bit" and it["state"] == "missing":
             print(T("          或者:python aivado.py build %s --for-deploy   (先加 --dry-run 看它要跑什么;"
                     "IP 还没生成时它会先替你跑 gen_ips*.tcl,直接用上面那条 vivado 命令的话要自己先跑)",
@@ -444,7 +451,23 @@ def report_all():
             "verdict: ready = every file is on disk; conditional = what is missing is the bit or skippable large weights, so deploy "
             "works right away only if the board already has them; cannot run = the firmware or data that is loaded every run is missing."))
     print(T("逐项的生成命令和时长:python aivado.py prepare <模型>。%s", "Per-item commands and durations: python aivado.py prepare <model>. %s") % BIT_TIME)
+    print(T("生成权重的脚本读的原始模型(公开的模型文件和数据集)一条命令取齐:python models/fetch_originals.py --all(约 3.7 GB,见 docs/original-models.md)。",
+            "The original models the weight scripts read (public model files and datasets) come with one command: "
+            "python models/fetch_originals.py --all (about 3.7 GB, see docs/original-models.md)."))
     return rc
+
+
+def _originals(name):
+    """这份清单的权重要从哪几项原始模型生成(models/fetch_originals.py 的项名);不需要或者不认识就是空。"""
+    mdir = os.path.join(ROOT, "models")
+    sys.path.insert(0, mdir)
+    try:
+        import fetch_originals
+        return fetch_originals.items_of_model(name) or []
+    except ImportError:
+        return []
+    finally:
+        sys.path.remove(mdir)
 
 
 def main(argv):

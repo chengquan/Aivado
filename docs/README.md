@@ -8,6 +8,7 @@ Guides, operator and register manuals, and design notes of Aivado. Start with th
 - [user-guide.md](user-guide.md) — Aivado User Guide — Simulation / Verification Layer
 - [bring-your-own-model.md](bring-your-own-model.md) — From your own model to the board
 - [layer-table-and-firmware-spec.md](layer-table-and-firmware-spec.md) — Layer tables and firmware specs: the two model JSON formats
+- [original-models.md](original-models.md) — Original models and datasets
 
 ## Flow and method
 
